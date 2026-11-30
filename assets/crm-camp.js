@@ -238,7 +238,13 @@
     st.textContent = `
 .ca-pm{width:min(1040px,100%)!important}
 .ca-rdsel{width:auto!important;height:30px;font-size:12px;font-weight:700;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
-.ca-sname{width:auto!important;max-width:200px;height:28px;font-size:12px}
+.ca-vbtns{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0}
+.ca-vb{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--t1);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.ca-vb:hover{border-color:var(--accent);color:var(--accent)}
+.ca-vb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ca-vb.add{border-style:dashed;color:var(--accent);background:transparent}
+.ca-vh-t{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.ca-vh-t i{font-style:normal;font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-50);border-radius:5px;padding:1px 6px}
+.ca-vh-k{font-size:12px;color:var(--t2)}
 .ca-info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.ca-info .wide{grid-column:span 2}
 @media (max-width:720px){.ca-info{grid-template-columns:1fr}.ca-info .wide{grid-column:auto}}
 .ca-head{display:grid;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
@@ -356,7 +362,7 @@ textarea.ca-g.sm{min-height:100px}
 .ca-imgbox{display:grid;place-items:center;background:var(--surface-2);border-radius:12px;padding:12px}
 .ca-big{height:calc(var(--ph) - 270px);max-width:100%;aspect-ratio:1080/1350;object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.1)}
 .ca-tbl .cphone{white-space:nowrap}
-.ca-ver{padding:8px 10px;border-radius:10px;background:var(--accent-50)}
+.ca-ver{flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:var(--accent-50)}
 .ca-ver>b{margin-right:0!important}
 .ca-kw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px}
 .ca-kw span{display:inline-flex;gap:6px;align-items:baseline}.ca-kw b{font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-50);border-radius:5px;padding:1px 6px}
@@ -495,14 +501,24 @@ textarea.ca-g.sm{min-height:100px}
       ]);
       const vers = new Map(); (gl.data || []).forEach((g) => { const t = g.fields?.title || '기본'; if (!vers.has(t)) vers.set(t, g); });
       const c = { ...co, ...(ex.data || {}) }, base = { price: '', must: '', opt: '', ...(ex.data?.camp_info || {}) }, brand0 = typeof gb.data?.value === 'string' ? gb.data.value : '';
-      const cur = (t) => { const g = vers.get(t), f = g?.fields || {}; return { title: g ? t : '', price: f.price ?? base.price, must: f.must ?? base.must, opt: f.opt ?? base.opt, store: g?.body || '', brand: f.brand ?? brand0 }; };
+      const cur = (t) => { const g = vers.get(t), f = g?.fields || {}; return { title: g ? t : '', price: f.price ?? base.price, must: f.must ?? base.must, opt: f.opt ?? base.opt, store: g?.body || '', brand: f.brand?.trim() ? f.brand : brand0 }; };
+      if (pick == null && vers.has(base.ver)) pick = base.ver; // 지금 쓰는 버전(발표 상세 ④·모집 팝업에서 마지막으로 고른 것)
       const out = el('textarea', { className: 'fi ca-msg gv-out', readOnly: true });
       const sel = el('select', { className: 'fi', title: '저장된 가이드 버전 · 맨 아래 ＋ 가이드 추가' }, [
         ...(vers.size ? [...vers.keys()].map((t) => el('option', { value: t, text: t, selected: t === pick })) : [el('option', { value: '', text: '저장된 버전 없음 (현재 정보)' })]),
         el('option', { value: '__add', text: '＋ 가이드 추가' })]);
       let last = sel.value;
       const paint = () => { const v = cur(sel.value); out.value = composeGuide({ co: c, address: c.address, info: v, storeGuide: v.store, brandGuide: v.brand }); };
-      sel.onchange = () => { if (sel.value === '__add') { sel.value = last; edit(cur(last)); return; } last = sel.value; paint(); };
+      // 고르면 그 버전으로 전환: 화면 + 업체 현재 가이드(camp_info 금액·키워드·ver) 저장 → 발표 상세 ④도 그 버전으로 열림 (2026-11-30~)
+      sel.onchange = async () => {
+        if (sel.value === '__add') { sel.value = last; edit(cur(last)); return; }
+        last = sel.value; paint();
+        if (!vers.has(sel.value)) return;
+        const v = cur(sel.value), ci = { ...base, price: v.price, must: v.must, opt: v.opt, ver: sel.value };
+        const { error } = await sb.from('companies').update({ camp_info: ci }).eq('id', co.id);
+        if (error) { toast('버전 전환 저장 실패: ' + error.message); return; }
+        Object.assign(base, ci); if (ex.data) ex.data.camp_info = ci; toast(`'${sel.value}' 버전으로 전환`);
+      };
       // 가이드 추가 창: 지금 고른 버전 내용을 채워서 시작 → 이름 + 금액·키워드·특이사항·브랜드 공통 → 미리보기 → 저장
       const edit = (v0) => {
         const f = { title: el('input', { className: 'fi', placeholder: '버전 이름 (예: 기본, 주말 예약 불가, 크리스마스)' }), price: el('input', { className: 'fi', value: v0.price || '', placeholder: '체험 금액 (예: 5만원 상당)' }),
@@ -520,7 +536,7 @@ textarea.ca-g.sm{min-height:100px}
           const { error } = await sb.from('guidelines').insert({ company_id: co.id, kind: '체험단', body: v.store, fields: { title: t, price: v.price, must: v.must, opt: v.opt, brand: v.brand }, created_by: me });
           if (error) { toast('저장 실패: ' + error.message); save.disabled = false; return; }
           // 발표 상세 ④와 같게: 업체 금액·키워드 현재본 + 브랜드 공통 현재본도 갱신
-          await sb.from('companies').update({ camp_info: { ...(ex.data?.camp_info || {}), price: v.price, must: v.must, opt: v.opt } }).eq('id', co.id);
+          await sb.from('companies').update({ camp_info: { ...(ex.data?.camp_info || {}), price: v.price, must: v.must, opt: v.opt, ver: t } }).eq('id', co.id);
           if (v.brand !== brand0) await sb.from('crm_settings').upsert({ key: 'guide_brand:' + brandOf(co), value: v.brand, updated_at: new Date().toISOString(), updated_by: me });
           toast(`가이드 '${t}' 저장 — 발표 상세 ④ 블로거 가이드에서도 바로 씀`); E.close(); load(t);
         } });
@@ -793,6 +809,8 @@ textarea.ca-g.sm{min-height:100px}
       tab: ros.length ? 'owner' : 'list', saved: !!ros.length, ownerEdited: false, imgDirty: true, dup: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
+    // 지금 쓰는 버전 = camp_info.ver (④ 버전 버튼·모집 팝업 드롭다운에서 마지막으로 고른 것), 없으면 최근 저장
+    if (info.ver && notes.has(info.ver)) { const g = notes.get(info.ver); S.storeTitle = info.ver; S.storeGuide = g.body || ''; if (g.fields?.brand?.trim()) S.brandGuide = g.fields.brand; }
     const mno = () => (S.roundNo || 0) + 1; // 메시지 회차
     const live = () => S.rows.filter((r) => !r.off);
     // 같은 브랜드 다른 지점·회차에도 있는 블로거 (블로그 아이디 기준)
@@ -1191,21 +1209,20 @@ textarea.ca-g.sm{min-height:100px}
     // ④ 블로거 가이드
     const bg = el('textarea', { className: 'fi ca-g', value: S.brandGuide, placeholder: `${brandOf(co)} 공통 가이드 (같은 브랜드 모든 지점에 적용)` });
     const sg = el('textarea', { className: 'fi ca-g sm', value: S.storeGuide, placeholder: '이 지점만의 특이사항 (예: 주차 가능, 월요일 휴무)' });
-    const sName = el('select', { className: 'fi ca-sname', title: '저장해 둔 특이사항 고르기' });
-    const paintNames = () => sName.replaceChildren(...[...notes.keys()].map((t) => el('option', { value: t, text: t, selected: t === S.storeTitle })), el('option', { value: '__new', text: '+ 새 버전' }));
-    paintNames();
-    sName.onchange = () => {
-      if (sName.value === '__new') { const t = (prompt('새 버전 이름 (예: 주말 예약 불가, 크리스마스)') || '').trim(); if (!t) { paintNames(); return; } S.storeTitle = t; notes.set(t, null); S.storeGuide = ''; paintNames(); }
-      else {
-        S.storeTitle = sName.value; const g = notes.get(S.storeTitle); S.storeGuide = g?.body || '';
-        // 버전 = 체험 금액·키워드·지점 특이사항·브랜드 공통 한 묶음 (2026-11-24~ 저장분부터 금액·키워드·공통 포함)
-        const f = g?.fields || {};
-        ['price', 'must', 'opt'].forEach((k) => { if (f[k] != null) { info[k] = f[k]; infoF[k].value = f[k]; infoDirty = true; } });
-        if (f.brand != null) { S.brandGuide = f.brand; bg.value = f.brand; }
-        saveInfo();
-      }
-      sg.value = S.storeGuide; guideOut.value = guideTxt(); meta.store = { at: notes.get(S.storeTitle)?.created_at, by: notes.get(S.storeTitle)?.created_by }; paintMeta();
+    // 버전 = 체험 금액·키워드·지점 특이사항·브랜드 공통 한 묶음. 버튼을 누르면 그 버전으로 전환 (2026-11-30~ 드롭다운 → 버튼)
+    const sName = el('div', { className: 'ca-vbtns', role: 'group', 'aria-label': '가이드 버전' });
+    const paintNames = () => sName.replaceChildren(...[...notes.keys()].map((t) => el('button', { type: 'button', className: 'ca-vb' + (t === S.storeTitle ? ' on' : ''), text: t, 'aria-pressed': String(t === S.storeTitle), title: `'${t}' 버전으로 전환`, onclick: () => applyVer(t, notes.get(t)) })),
+      el('button', { type: 'button', className: 'ca-vb add', text: '＋ 새 버전', title: '지금 내용으로 새 버전 만들기 — 고친 뒤 [버전 저장]', onclick: () => { const t = (prompt('새 버전 이름 (예: 주말 예약 불가, 크리스마스)') || '').trim(); if (!t) return; if (notes.has(t)) { applyVer(t, notes.get(t)); return; } S.storeTitle = t; notes.set(t, null); paintNames(); toast(`'${t}' — 내용을 고친 뒤 [버전 저장]`); } }));
+    // row = 저장된 guidelines 행 (그 이름의 최신본 또는 [이전 버전]에서 고른 예전 저장본)
+    const applyVer = (t, row) => {
+      S.storeTitle = t; S.storeGuide = row?.body || '';
+      const f = row?.fields || {};
+      ['price', 'must', 'opt'].forEach((k) => { if (f[k] != null) { info[k] = f[k]; infoF[k].value = f[k]; } });
+      if (f.brand?.trim()) { S.brandGuide = f.brand; bg.value = f.brand; } // 비어 있으면 브랜드 공통 현재본 그대로 (복호두 등)
+      if (row) { info.ver = t; infoDirty = true; saveInfo(); }
+      sg.value = S.storeGuide; guideOut.value = guideTxt(); meta.store = { at: row?.created_at, by: row?.created_by }; paintMeta(); paintNames();
     };
+    paintNames();
     const iF = (k, ph) => { const i = el('input', { className: 'fi', value: info[k] || '', placeholder: ph }); i.oninput = () => { info[k] = i.value; guideOut.value = guideTxt(); infoDirty = true; }; return i; };
     let infoDirty = false;
     const infoF = { price: iF('price', '예: 2인 세트 39,000원'), must: iF('must', '예: 가좌역 맛집, 복호두'), opt: iF('opt', '예: 마포 디저트, 호두과자') };
@@ -1214,7 +1231,7 @@ textarea.ca-g.sm{min-height:100px}
       i.onchange = async () => { const v = i.value.trim(); const { error } = await sb.from('companies').update({ [col]: v || null }).eq('id', co.id); if (error) { toast('업체 정보 저장 실패: ' + error.message); return; } ex[col] = v; if (col === 'store_phone') co.store_phone = v; toast(col === 'address' ? '업체 주소 저장' : '예약 번호 저장'); };
       return i; };
     const addrF = gF('addr', 'address', '예: 서울 마포구 ○○로 12, 1층'), telF = gF('tel', 'store_phone', '예: 02-123-4567', 'tel');
-    const saveInfo = async () => { if (!infoDirty) return; const { error } = await sb.from('companies').update({ camp_info: info }).eq('id', co.id); if (error) { toast('업체 정보 저장 실패: ' + error.message); return; } infoDirty = false; toast('체험 금액 · 키워드 저장'); };
+    const saveInfo = async () => { if (!infoDirty) return; const { error } = await sb.from('companies').update({ camp_info: info }).eq('id', co.id); if (error) { toast('업체 정보 저장 실패: ' + error.message); return; } infoDirty = false; toast(info.ver === S.storeTitle && notes.get(S.storeTitle) ? `'${S.storeTitle}' 버전으로 전환 · 저장` : '체험 금액 · 키워드 저장'); };
     Object.values(infoF).forEach((i) => i.addEventListener('change', saveInfo));
     const guideOut = el('textarea', { className: 'fi ca-msg', readOnly: true });
     bg.oninput = () => { S.brandGuide = bg.value; guideOut.value = guideTxt(); }; sg.oninput = () => { S.storeGuide = sg.value; guideOut.value = guideTxt(); };
@@ -1227,11 +1244,20 @@ textarea.ca-g.sm{min-height:100px}
     const history = async (kind) => {
       const rows = kind === 'brand'
         ? ((await sb.from('guide_history').select('body,saved_at,saved_by,archived_at').eq('brand', brandOf(co)).order('archived_at', { ascending: false }).limit(30)).data || []).map((h) => ({ body: h.body, at: h.saved_at || h.archived_at, by: h.saved_by }))
-        : ((await sb.from('guidelines').select('body,fields,created_at,created_by').eq('company_id', co.id).eq('kind', '체험단').order('created_at', { ascending: false }).limit(200)).data || []).filter((h) => (h.fields?.title || '기본') === S.storeTitle).slice(1).map((h) => ({ body: h.body, at: h.created_at, by: h.created_by }));
+        : ((await sb.from('guidelines').select('body,fields,created_at,created_by').eq('company_id', co.id).eq('kind', '체험단').order('created_at', { ascending: false }).limit(200)).data || []).map((h) => ({ row: h, title: h.fields?.title || '기본', body: h.body, at: h.created_at, by: h.created_by }));
       const target = kind === 'brand' ? bg : sg;
-      const H = layer([el('div', { className: 'pm-h' }, [el('h3', { text: `${kind === 'brand' ? brandOf(co) + ' 공통' : '지점 특이사항 · ' + S.storeTitle} · 이전 버전` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => H.close() })]),
-        el('div', { className: 'ca-body' }, rows.length ? rows.map((h) => el('div', { className: 'ca-hist' }, [el('div', { className: 'ca-sec' }, [el('b', { text: when(h.at, h.by).replace('수정 ', '') }), el('button', { className: 'btn sm', type: 'button', text: '이 버전 불러오기', onclick: () => { target.value = h.body || ''; target.dispatchEvent(new Event('input')); H.close(); toast('불러옴 — [저장]을 눌러야 적용됩니다'); } })]), el('pre', { text: h.body || '(빈 내용)' })]))
-          : [empty('ok', '보관된 이전 버전이 없어요', '저장할 때마다 바로 전 내용이 여기에 쌓입니다.')])]);
+      // 지점(버전): 저장된 버전 전체 — 이름별 최신본 = [이 버전으로 전환], 예전 저장본 = [이 내용 불러오기] (2026-11-30~)
+      const seen = new Set();
+      const verRow = (h) => { const latest = !seen.has(h.title); seen.add(h.title); const f = h.row.fields || {}, on = latest && h.title === S.storeTitle;
+        return el('div', { className: 'ca-hist' }, [
+          el('div', { className: 'ca-sec' }, [el('b', { className: 'ca-vh-t' }, [h.title, latest ? el('i', { text: on ? '지금 버전' : '최신' }) : null, el('small', { className: 'ca-when', text: when(h.at, h.by).replace('수정 ', '') })].filter(Boolean)),
+            on ? null : el('button', { className: 'btn sm' + (latest ? ' primary' : ''), type: 'button', text: latest ? '이 버전으로 전환' : '이 내용 불러오기', onclick: () => { applyVer(h.title, h.row); H.close(); if (!latest) setTimeout(() => toast('예전 내용 불러옴 — [버전 저장]을 눌러야 최신본이 됩니다'), 600); } })].filter(Boolean)),
+          [f.price, f.must, f.opt].some(Boolean) ? el('div', { className: 'ca-vh-k', text: [f.price && '금액 ' + f.price, f.must && '필수 ' + f.must, f.opt && '선택 ' + f.opt].filter(Boolean).join(' · ') }) : null,
+          el('pre', { text: h.body || '(지점 특이사항 없음)' })].filter(Boolean)); };
+      const H = layer([el('div', { className: 'pm-h' }, [el('h3', { text: kind === 'brand' ? `${brandOf(co)} 공통 · 이전 버전` : `${co.name} · 저장된 가이드 버전` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => H.close() })]),
+        el('div', { className: 'ca-body' }, rows.length ? rows.map((h) => kind === 'brand' ? el('div', { className: 'ca-hist' }, [el('div', { className: 'ca-sec' }, [el('b', { text: when(h.at, h.by).replace('수정 ', '') }), el('button', { className: 'btn sm', type: 'button', text: '이 버전 불러오기', onclick: () => { target.value = h.body || ''; target.dispatchEvent(new Event('input')); H.close(); toast('불러옴 — [저장]을 눌러야 적용됩니다'); } })]), el('pre', { text: h.body || '(빈 내용)' })]) : verRow(h))
+          : [kind === 'brand' ? empty('ok', '보관된 이전 버전이 없어요', '저장할 때마다 바로 전 내용이 여기에 쌓입니다.') : empty('ok', '저장된 버전이 없어요', '[버전 저장]으로 금액·키워드·특이사항을 한 버전으로 저장하세요.')])]);
+      H.L.firstChild.dataset.kind = kind;
       H.L.firstChild.classList.add('ca-hpm');
     };
     const histBtn = (kind) => el('button', { className: 'btn sm ghost', type: 'button', text: '이전 버전', onclick: () => history(kind) });
@@ -1241,7 +1267,7 @@ textarea.ca-g.sm{min-height:100px}
       if (!t) return;
       const { data, error } = await sb.from('guidelines').insert({ company_id: co.id, kind: '체험단', body: S.storeGuide, fields: { title: t, price: info.price || '', must: info.must || '', opt: info.opt || '', brand: S.brandGuide || '' }, created_by: me }).select('body,fields,created_at,created_by').single();
       if (error) { toast('저장 실패: ' + error.message); return; }
-      infoDirty = true; await saveInfo(); // 지금 업체 정보로도
+      info.ver = t; S.storeTitle = t; infoDirty = true; await saveInfo(); // 지금 업체 정보로도 (지금 버전 = 저장한 버전)
       const at = new Date().toISOString();
       await sb.from('crm_settings').upsert({ key: 'guide_brand:' + brandOf(co), value: S.brandGuide, updated_at: at, updated_by: me }); // 브랜드 공통 현재본(같은 브랜드 다른 지점 기본값)
       S.storeTitle = t; notes.set(t, data); paintNames();

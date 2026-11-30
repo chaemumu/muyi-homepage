@@ -116,4 +116,42 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '④ 가이드: 버전 버튼으로 전환(camp_info.ver 저장) · [이전 버전] = 저장된 버전 목록 · 다음에 열면 그 버전',
+    async run({ browser, base, shot }) {
+      const gl = [
+        { company_id: CO, kind: '체험단', body: '겨울 특이사항', fields: { title: '겨울', price: '겨울 4만원', must: '겨울 맛집', opt: '', brand: '' }, created_at: '2026-11-28' },
+        { company_id: CO, kind: '체험단', body: '기본 특이사항', fields: { title: '기본', price: '2인 3만원', must: '마포 맛집', opt: '' }, created_at: '2026-11-20' },
+        { company_id: CO, kind: '체험단', body: '기본 예전', fields: { title: '기본', price: '2인 2만원' }, created_at: '2026-11-01' },
+      ];
+      const data = { ...DATA, guidelines: gl, crm_settings: [{ key: 'guide_brand:테스트', value: '브랜드 공통 내용' }] };
+      const p = await adminPage(browser, base, { data, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '블로거 가이드');
+      assert.equal(await p.$('.ca-ver select'), null, '드롭다운 없음');
+      const btns = await p.$$eval('.ca-vb', (bs) => bs.map((b) => b.textContent + (b.classList.contains('on') ? '*' : '')));
+      assert.deepEqual(btns, ['겨울*', '기본', '＋ 새 버전']);
+      if (shot) await shot(p, 'guide-version-buttons');
+      await p.locator('.ca-vb', { hasText: '기본' }).click(); await p.waitForTimeout(300);
+      const out = await p.$eval('.ca-panel:not([hidden]) .ca-msg', (t) => t.value).catch(async () => (await p.$$eval('.ca-msg', (ts) => ts.map((t) => t.value))).join('|'));
+      assert.match(out, /2인 3만원/); assert.match(out, /기본 특이사항/); assert.match(out, /브랜드 공통 내용/, '버전 공통이 비어 있으면 브랜드 공통 그대로');
+      const w = (await writes(p, 'companies')).filter((x) => x.payload?.camp_info);
+      assert.equal(w.at(-1)?.payload.camp_info.ver, '기본', JSON.stringify(w));
+      assert.deepEqual(await p.$$eval('.ca-vb.on', (bs) => bs.map((b) => b.textContent)), ['기본']);
+      // [이전 버전] = 저장된 버전 전체
+      await p.locator('.ca-ver button', { hasText: '이전 버전' }).click(); await p.waitForSelector('.ca-hpm .ca-hist');
+      const rows = await p.$$eval('.ca-hpm .ca-hist', (hs) => hs.map((h) => h.innerText.replace(/\s+/g, ' ')));
+      assert.equal(rows.length, 3, JSON.stringify(rows));
+      assert.match(rows[0], /겨울.*최신.*이 버전으로 전환/); assert.match(rows[1], /기본.*지금 버전/); assert.match(rows[2], /기본.*이 내용 불러오기/);
+      if (shot) await shot(p, 'guide-version-list');
+      await p.locator('.ca-hpm .ca-hist').first().locator('button', { hasText: '이 버전으로 전환' }).click(); await p.waitForTimeout(300);
+      assert.deepEqual(await p.$$eval('.ca-vb.on', (bs) => bs.map((b) => b.textContent)), ['겨울']);
+      assert.deepEqual(p.errors, []); await p.context().close();
+      // 다음에 열면 camp_info.ver 버전으로
+      const d2 = { ...data, companies: [{ ...DATA.companies[0], camp_info: { price: '2인 3만원', must: '마포 맛집', opt: '', ver: '기본' } }] };
+      const q = await adminPage(browser, base, { data: d2, hash: '#calendar' });
+      await openCamp(q, ARGS); await tab(q, '블로거 가이드');
+      assert.deepEqual(await q.$$eval('.ca-vb.on', (bs) => bs.map((b) => b.textContent)), ['기본']);
+      assert.deepEqual(q.errors, []); await q.context().close();
+    },
+  },
 ];
