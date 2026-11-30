@@ -60,6 +60,24 @@ module.exports = [
     },
   },
   {
+    name: '선재계약: 새 계약을 결제 등록해도(계약 회차 자동) 지금 계약 회차 소진 시 1회차로 자동 갱신',
+    async run({ browser, base }) {
+      const co = { id: 'b', name: '결제등록 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_renew_next: 13, camp_renew_next_on: '2026-11-05' };
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-20T10:00:00+09:00', data: {
+        companies: [co],
+        contracts: [{ company_id: 'b', paid_at: '2025-10-11', period_months: 12 }, { company_id: 'b', paid_at: '2026-11-05', period_months: 13 }],
+        camp_tasks: [{ company_id: 'b', cycle_on: '2026-10-05', step: '모집', due_on: '2026-10-05', label: '12', phase: '완' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      // (가짜 DB는 쓰기를 저장 안 해서 갱신 뒤 다시 그린 칩 번호는 여기서 안 봄 → 저장 내용으로 확인)
+      const w = await writes(p);
+      assert.ok(w.some((x) => x.table === 'camp_tasks' && x.payload.company_id === 'b' && x.payload.cycle_on === '2026-11-05' && x.payload.label === '1'), '자동 갱신 회차 저장');
+      assert.ok(w.some((x) => x.table === 'companies' && x.op === 'update' && x.filt.id === 'b' && x.payload.camp_round_total === 13 && x.payload.camp_renew_next === null));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '선재계약: 있으면 빨간 표시·임박 칸 제외 · 회차 다 쓰면 자동 갱신 · 팝업에서 등록',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
