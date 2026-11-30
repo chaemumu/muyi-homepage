@@ -150,14 +150,18 @@ module.exports = [
     },
   },
   {
-    name: '⑤ 체크리스트: 완료 보고 옆 노출 현황 복사란 (필수 키워드 채움, 없으면 [])',
+    name: '⑤ 체크리스트: 완료 보고 옆 노출 현황 복사란 (고정 문구, 키워드는 직접)',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
       await openCamp(p, ARGS); await tab(p, '체크리스트'); await p.waitForTimeout(300);
       const r = await p.$eval('.ca-panel:not([hidden]) .ca-rep', (g) => { const c = [...g.children].map((x) => x.getBoundingClientRect()); return { cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, side: c[1].left >= c[0].right - 1, top: Math.abs(c[0].top - c[1].top) < 2, t: [...g.querySelectorAll('textarea')].map((t) => t.value) }; });
       assert.equal(r.cols, 2); assert.equal(r.side, true); assert.equal(r.top, true);
       assert.match(r.t[0], /리뷰 현황 공유드립니다/);
-      assert.equal(r.t[1], '현재 노출 현황입니다!\n\n마포 맛집 1위,\n[] 1위입니다.');
+      assert.equal(r.t[1], '현재 노출 현황입니다!\n\n[] 1위,\n[] 1위입니다.');
+      const rk = p.locator('.ca-panel:not([hidden]) .ca-rep textarea').nth(1);
+      await rk.fill('현재 노출 현황입니다!\n\n마포 맛집 1위,\n홍대 맛집 1위입니다.');
+      await p.locator('.ca-panel:not([hidden]) .ca-tbl input[type=checkbox]').first().check(); await p.waitForTimeout(300);
+      assert.match(await rk.inputValue(), /마포 맛집 1위/, '체크해도 직접 입력한 키워드 유지');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

@@ -1307,13 +1307,10 @@ textarea.ca-g.sm{min-height:100px}
         ...ok.flatMap((r) => [`${r.nickname || r.name}${r.nickname && r.name ? `(${r.name})` : ''}`, r.phone || '', r.post || r.blog || '', '']),
         '감사합니다:)'].join('\n');
     };
-    // 노출 현황: 필수 키워드(없으면 선택)마다 '키워드 1위,' — 마지막 줄 '1위입니다.' (키워드 없으면 [] 자리)
+    // 노출 현황: 고정 문구 (키워드는 직접 입력)
     const rankT = el('textarea', { className: 'fi ca-g' });
-    const rankTxt = () => {
-      const kws = ((info.must || '').trim() || (info.opt || '').trim()).split(/[,，\n]+/).map((k) => k.trim()).filter(Boolean);
-      while (kws.length < 2) kws.push('[]');
-      return ['현재 노출 현황입니다!', '', ...kws.map((k, i) => `${k} 1위${i === kws.length - 1 ? '입니다.' : ','}`)].join('\n');
-    };
+    const rankTxt = () => '현재 노출 현황입니다!\n\n[] 1위,\n[] 1위입니다.';
+    rankT.value = rankTxt();
     const putRow = async (r, patch) => {
       if (!r.id) { toast('명단을 먼저 저장하세요 (명단 탭)'); return false; }
       const { error } = await sb.from('roster').update(patch).eq('id', r.id);
@@ -1335,7 +1332,7 @@ textarea.ca-g.sm{min-height:100px}
         return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
           el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : '')]);
       }));
-      reportT.value = reportTxt(); rankT.value = rankTxt(); paintKw();
+      reportT.value = reportTxt(); paintKw(); // 노출 현황은 직접 입력하므로 다시 그릴 때 덮지 않음
       ckEmpty.hidden = !!S.rows.length; ckWrap.hidden = !S.rows.length; ckHint.hidden = !S.rows.length || S.saved;
     };
     const ckEmpty = empty('idea', '명단이 없어요', '명단 탭에서 리뷰노트 명단을 저장하면 블로거별로 완료를 체크할 수 있어요.');
