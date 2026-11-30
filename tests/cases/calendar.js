@@ -201,4 +201,35 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '모집 칩 끌기: 같은 달 다른 날 → 매월 모집일 변경 + 회차 행(모|완·모집 팀·회차·명단)도 새 날짜로',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-10T03:00:00Z', data: {
+        companies: [{ id: 'c1', name: '끌기 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5, 20], camp_round_total: 10 }],
+        camp_tasks: [{ id: 't1', company_id: 'c1', cycle_on: '2026-11-20', step: '모집', due_on: '2026-11-20', label: '4', phase: '모', target: 8 }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const drag = async (from, to) => p.evaluate(([f, t]) => {
+        const chip = document.querySelector(`.cal-day[data-d="${f}"] .cc`), cell = document.querySelector(`.cal-day[data-d="${t}"]`), dt = new DataTransfer();
+        chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      }, [from, to]);
+      await drag('2026-11-20', '2026-11-25'); await p.waitForTimeout(800);
+      const w = await writes(p, 'camp_tasks'), co = await writes(p, 'companies'), rd = await writes(p, 'rounds');
+      const mv = w.find((x) => x.op === 'update' && x.payload.cycle_on === '2026-11-25');
+      assert.ok(mv, '회차 행 전체를 새 날짜로: ' + JSON.stringify(w));
+      const up = w.find((x) => x.op === 'upsert');
+      assert.equal(up.payload.cycle_on, '2026-11-25'); assert.equal(up.payload.phase, '모'); assert.equal(up.payload.target, 8); assert.equal(up.payload.label, '4');
+      assert.deepEqual(co.find((x) => x.op === 'update').payload.recruit_days, [5, 25]);
+      assert.ok(rd.some((x) => x.op === 'update' && x.payload.recruit_on === '2026-11-25'), '명단 회차 모집일도 같이');
+      // 다른 달로 끌면 예전처럼 이번 회차 날짜만 (모집일 그대로)
+      await p.evaluate(() => { window.__writes.length = 0; });
+      await drag('2026-11-05', '2026-12-02'); await p.waitForTimeout(800);
+      assert.ok(!(await writes(p, 'companies')).some((x) => x.payload.recruit_days), '다른 달 = 모집일 안 바꿈');
+      assert.ok((await writes(p, 'camp_tasks')).some((x) => x.op === 'upsert' && x.payload.cycle_on === '2026-11-05' && x.payload.due_on === '2026-12-02'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];

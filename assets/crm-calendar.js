@@ -516,7 +516,33 @@
   }
   async function dropCamp(e, d) {
     if (d === e.due) return;
-    if (await moveStep(e, d)) { await draw(); flash([d]); }
+    const r = e.step === '모집' ? await moveRecruit(e, d) : null;
+    if (r === false) return;
+    if (r || await moveStep(e, d)) { await draw(); flash([d]); }
+  }
+  // 모집 칩을 같은 달 다른 날로 끌면 (2026-11-30~): 매월 모집일도 그 날로 바꾸고 이 회차를 새 날짜로 옮김
+  //  → 다른 달 자동 모집일도 새 날짜 · 이 회차의 모|완·모집 팀·회차·발표·마감·명단은 그대로 따라감 (예전엔 날짜만 옮겨져 모집일을 바꾸면 새 날짜에 빈 회차가 생겼음)
+  //  회차 번호: 이 회차 번호를 기준점(label)으로 남겨 다음 달부터 +1 · 다른 달로 끌거나, 매월 모집일이 아닌 회차·그 날짜에 이미 회차가 있으면 예전처럼 이번 회차 날짜만
+  async function moveRecruit(e, d) {
+    const co = e.co, days = (co.recruit_days || []).map(Number), dim = (c) => new Date(+c.slice(0, 4), +c.slice(5, 7), 0).getDate();
+    if (e.extra || monthOf(d) !== monthOf(e.cycle) || !days.length) return null;
+    const oldDay = days.find((x) => Math.min(x, dim(e.cycle)) === +e.cycle.slice(8)), newDay = +d.slice(8);
+    if (oldDay == null || days.some((x) => Math.min(x, dim(d)) === newDay)) return null;
+    const { data: busy } = await sb.from('camp_tasks').select('id').eq('company_id', co.id).eq('cycle_on', d).limit(1);
+    if ((busy || []).length) return null;
+    const nd = [...new Set(days.map((x) => (x === oldDay ? newDay : x)))].sort((a, b) => a - b);
+    const tk = await sb.from('camp_tasks').update({ cycle_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle);
+    if (tk.error) { toast('저장 실패: ' + tk.error.message); return false; }
+    const lb = String(e.task?.label ?? ''), keep = lb === '-' || /^\d+$/.test(lb) ? lb : e.rno && !e.renewed ? String(e.rno) : null; // 회차 기준점 (모집일이 바뀌어도 다음 달 번호가 이어지게)
+    const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' });
+    if (error) { toast('저장 실패: ' + error.message); return false; }
+    await sb.from('rounds').update({ cycle_on: d, recruit_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle); // 명단 내용·회차 번호는 그대로, 모집일만
+    const patch = { recruit_days: nd }; if (co.camp_round_cycle === e.cycle) patch.camp_round_cycle = d;
+    const up = await sb.from('companies').update(patch).eq('id', co.id);
+    if (up.error) { toast('저장 실패: ' + up.error.message); return false; }
+    [co, ...(S.coAll || []).filter((c) => c.id === co.id && c !== co)].forEach((c) => Object.assign(c, patch));
+    toast(`${co.name} 모집 ${md(e.cycle)} → ${md(d)} · 매월 모집일 ${nd.join(', ')}일로 변경`);
+    return true;
   }
 
   // 마감 연장 → 마감일을 +14일로 옮김 (2026-11-24~, 예전엔 2차마감을 따로 만들었음). 리뷰노트가 참여자 전원에게 연장 연락을 보내므로,
