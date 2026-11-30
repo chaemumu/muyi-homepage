@@ -992,8 +992,11 @@
     mt.filter((t) => !t.skipped && coBy.has(t.company_id) && !regular(coBy.get(t.company_id), t.cycle_on)).forEach((t) => { if (!cyc.has(t.company_id)) cyc.set(t.company_id, new Set()); cyc.get(t.company_id).add(t.cycle_on); }); // 직접 추가한 모집 회차도 모집 수에
     // 계약 회차: 업체에 직접 정한 값 > 최근 계약 기간(개월 + 연장) × 매월 모집 횟수
     const cts = []; for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('contracts').select('company_id,paid_at,period_months,extension_text').in('company_id', ids.slice(i, i + 150)); cts.push(...(data || [])); }
-    const lastCt = new Map(); cts.filter((c) => Number(c.period_months) > 0).forEach((c) => { const l = lastCt.get(c.company_id); if (!l || String(c.paid_at || '') > String(l.paid_at || '')) lastCt.set(c.company_id, c); });
-    const totalOf = (co) => { if (co.camp_round_total === 0) return [null, false]; if (co.camp_round_total) return [co.camp_round_total, false]; const c = lastCt.get(co.id), ext = Number(String(c?.extension_text || '').match(/\d+/)?.[0] || 0); const t = c ? Math.round((Number(c.period_months) + ext) * Math.max(1, (co.recruit_days || []).length)) : null; return [t, !!t]; };
+    // 선재계약이 있으면 '지금 계약' = 선재계약일 이전 최근 계약 (선재계약을 결제 등록하면 새 계약이 최근 계약이 돼 소진을 못 잡던 문제, 2026-11-30)
+    const lastCt = (co) => { const on = preQ(co) && co.camp_renew_next_on, all = cts.filter((c) => c.company_id === co.id && Number(c.period_months) > 0);
+      const pick = (xs) => xs.reduce((l, c) => (!l || String(c.paid_at || '') > String(l.paid_at || '') ? c : l), null);
+      return (on && pick(all.filter((c) => c.paid_at && String(c.paid_at).slice(0, 10) < on))) || pick(all); };
+    const totalOf = (co) => { if (co.camp_round_total === 0) return [null, false]; if (co.camp_round_total) return [co.camp_round_total, false]; const c = lastCt(co), ext = Number(String(c?.extension_text || '').match(/\d+/)?.[0] || 0); const t = c ? Math.round((Number(c.period_months) + ext) * Math.max(1, (co.recruit_days || []).length)) : null; return [t, !!t]; };
     rec.forEach((e) => { [e.total, e.totalAuto] = totalOf(e.co); e.perm = e.co.camp_round_total === 0; }); // 영구 지점 = 계약 회차 없음 → 재계약 임박 대상 아님
     evs.forEach((e) => { // 회차 규칙 = assets/crm-rounds.js (rn-import와 같은 파일)
       const rs = by.get(e.co.id) || [], seen = cyc.get(e.co.id) || new Set();
