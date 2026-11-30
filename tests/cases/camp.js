@@ -116,4 +116,37 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '회차 드롭다운: 추가 명단이 따로 항목 → 고르면 그 명단·그 마감일로 점주 안내',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '명단'); await p.waitForTimeout(300);
+      const opts = await p.$$eval('.ca-body select.fi:not(.ca-rdsel) option', (o) => o.map((x) => x.textContent));
+      assert.match(opts[0], /본 명단 · 2명/); assert.match(opts[1], /^3회차 추가 명단 · 마감 12\/20 · 1명$/);
+      const sel = p.locator('.ca-body select.fi:not(.ca-rdsel)').first();
+      await sel.selectOption({ index: 1 }); await p.waitForSelector('.ca-xbadge'); await p.waitForTimeout(300);
+      assert.match(await p.locator('.ca-xbadge').innerText(), /추가 명단 · 마감 12\/20/);
+      await tab(p, '점주 안내');
+      const msg = await p.locator('.ca-panel:not([hidden]) textarea').first().inputValue();
+      assert.match(msg, /4회차 추가 명단 마감일은 \[ 12월 20일\]/); assert.match(msg, /추가C/); assert.doesNotMatch(msg, /블로거A/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '팝업 열면: 이 모집일 회차 명단이 없고 같은 번호 텍스트 회차에만 있으면 바로 표시',
+    async run({ browser, base }) {
+      const D = { companies: DATA.companies, rounds: [
+        { id: 'r1', company_id: CO, round_no: 3, round_label: '3', cycle_on: CYCLE, recruit_on: CYCLE, teams: 10, state: '진행', import_key: null },
+        { id: 't3', company_id: CO, round_no: 3, round_label: '3회차', cycle_on: null, recruit_on: null, teams: 2, state: '완료', import_key: `txt:${CO}:01:003` },
+      ], roster: [
+        { id: 'q1', round_id: 't3', nickname: '텍스트A', name: '가', phone: '010-1000-2000', blog_url: 'https://blog.naver.com/ta', created_at: '2026-11-27' },
+        { id: 'q2', round_id: 't3', nickname: '텍스트B', name: '나', phone: '010-3000-4000', blog_url: 'https://blog.naver.com/tb', created_at: '2026-11-27' },
+      ] };
+      const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+      await openCamp(p, ARGS); await p.waitForTimeout(800);
+      const msg = await p.locator('.ca-panel:not([hidden]) textarea').first().inputValue();
+      assert.match(msg, /텍스트A/); assert.match(msg, /텍스트B/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];

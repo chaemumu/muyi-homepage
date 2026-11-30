@@ -390,6 +390,7 @@ textarea.ca-g.sm{min-height:100px}
 .ra-g .ca-tbl{margin:0}.ra-g .ca-tbl td{padding:6px 12px}
 .ra-x{border-top:2px dashed color-mix(in srgb,var(--accent) 45%,var(--line))}
 .ra-xh{display:flex;align-items:center;gap:10px;padding:7px 12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));font-size:12px}.ra-xh span{color:var(--t2,var(--t3))}.ra-xh .btn{margin-left:auto}
+.ca-xbadge{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--accent);color:#fff;font-size:13px;font-weight:800;white-space:nowrap}.ca-xbadge.sup{background:#C2410C}
 .ra-xt{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
 .ra-x.sup{border-top-color:color-mix(in srgb,#D9572B 55%,var(--line))}.ra-x.sup .ra-xh{background:color-mix(in srgb,#D9572B 8%,var(--surface))}.ra-x.sup .ra-xt{background:#C2410C}
 @media (max-width:600px){.ra-h,.ra-xh{flex-wrap:wrap;gap:4px 8px}}
@@ -765,15 +766,18 @@ textarea.ca-g.sm{min-height:100px}
     ros.forEach((x) => { const id = blogId(x.blog_url); if (!id) return; const r = rBy.get(x.round_id); if (!out.has(id)) out.set(id, []); out.get(id).push({ name: cBy.get(r.company_id)?.name || '', round_no: r.round_no, cycle_on: r.cycle_on }); });
     return out;
   }
-  async function open({ co, cycle, cfg, announce, deadline, rn, extra, rno, rnoNone }) {
-    const p = period(cycle, cfg, { announce, deadline });
+  async function open({ co, cycle, cfg, announce, deadline, rn, extra, rno, rnoNone, xid }) {
+    // xid = 추가·보충 명단(rounds state '추가') 보기 (2026-11-30~): 그 명단·그 마감일로 점주 안내·체크리스트·재촉 문자를 따로
+    const xr = xid ? (await sb.from('rounds').select('*').eq('id', xid).maybeSingle()).data : null;
+    const XN = xr ? (/보충/.test(xr.round_label || '') ? '보충' : '추가') : '';
+    const p = period(cycle, cfg, { announce, deadline: xr?.deadline || deadline });
     const [rd, gl, gb] = await Promise.all([
       sb.from('rounds').select('*').eq('company_id', co.id).eq('cycle_on', cycle).maybeSingle(),
       sb.from('guidelines').select('body,fields,created_at,created_by').eq('company_id', co.id).eq('kind', '체험단').order('created_at', { ascending: false }).limit(200),
       sb.from('crm_settings').select('value,updated_at,updated_by').eq('key', 'guide_brand:' + brandOf(co)).maybeSingle(),
     ]);
     // 이 회차(모집일)에 저장된 명단만 보여준다. 북마크 명단이 다른 모집일에 붙어 있으면 [북마크 명단 불러오기]로 직접 고름 (자동으로 가까운 것 불러오던 기능 삭제 — 다른 회차 명단이 뜨던 원인)
-    let round = rd.data, moved = null;
+    let round = xr || rd.data, moved = null;
     const today = todayKst();
     const [ros, exQ, lbQ] = await Promise.all([
       round ? sb.from('roster').select('*').eq('round_id', round.id).order('created_at').then((r) => r.data || []) : Promise.resolve([]),
@@ -790,7 +794,7 @@ textarea.ca-g.sm{min-height:100px}
     const S = {
       roundNo: roundNo0, teams: round?.teams || lbQ.data?.target || co.camp_teams || 10, // 모집 팝업 '모집 팀'(camp_tasks 모집 target) weeks: round?.review_weeks || 4,
       rows: ros.map((r) => ({ id: r.id, nickname: r.nickname || '', name: r.name || '', phone: r.phone || '', blog: r.blog_url || '', post: r.post_url || '', note: r.note || '', grade: r.grade || '', visits: r.visits, msg: '', off: r.cancelled, done: !!r.done })),
-      tab: ros.length ? 'owner' : 'list', saved: !!ros.length, ownerEdited: false, imgDirty: true, dup: new Map(),
+      tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
     const mno = () => (S.roundNo || 0) + 1; // 메시지 회차
@@ -806,7 +810,7 @@ textarea.ca-g.sm{min-height:100px}
     async function setRound(v) {
       const n = v ? +v : null;
       S.roundNo = n; rdBadge.replaceChildren(...rnoOpts()); F.no.replaceChildren(...rlOpts());
-      if (S.ownerEdited) ownerT.value = ownerT.value.replace(/\d+회차 마감일은/, `${mno()}회차 마감일은`);
+      if (S.ownerEdited) ownerT.value = ownerT.value.replace(/\d+회차( \S+ 명단)? 마감일은/, (m0, g) => `${mno()}회차${g || ''} 마감일은`);
       changed(); try { paintCheck(); } catch { /* 아직 탭 준비 전 */ }
       const lb = n ? String(n) : '-';
       const { data: t } = await sb.from('camp_tasks').select('id').eq('company_id', co.id).eq('cycle_on', cycle).eq('step', '모집').maybeSingle();
@@ -822,7 +826,7 @@ textarea.ca-g.sm{min-height:100px}
     rdBadge.onchange = () => setRound(rdBadge.value);
     const allBtn = el('button', { className: 'btn sm', type: 'button', text: '전체 회차 명단', title: '이 업체의 모든 회차 명단 (이름·전화·블로그 검색)', onclick: () => rosterAll(co, { cycle }) });
     const head = el('div', { className: 'ca-head' }, [
-      el('div', { className: 'ca-title' }, [el('h3', { text: co.name }), rdBadge, el('div', { className: 'ca-extra' }, [allBtn, ...(extra || [])]), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => P.close() })]),
+      el('div', { className: 'ca-title' }, [el('h3', { text: co.name }), rdBadge, xr && el('span', { className: 'ca-xbadge' + (XN === '보충' ? ' sup' : ''), text: `${XN} 명단 · 마감 ${mdw(p.deadline)}` }), el('div', { className: 'ca-extra' }, [allBtn, ...(extra || [])]), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => P.close() })].filter(Boolean)),
       el('div', { className: 'ca-tl' }, [chip('모집', `모집 ${mdw(p.recruitFrom)} ~ ${mdw(p.recruitTo)}`), chip('발표', `발표 ${mdw(p.announce)}`), chip('체험', `체험+리뷰 ${mdw(p.reviewFrom)} ~ ${mdw(p.reviewTo)}`), chip('마감', `마감 ${mdw(p.deadline)} ♥`)]),
     ]);
 
@@ -831,7 +835,7 @@ textarea.ca-g.sm{min-height:100px}
     const rosterTxt = () => S.rows.flatMap((r) => [...person(r), '']).join('\n').trimEnd();
     const ownerMsg = () => [
       `안녕하세요 사장님, 무이(MUYI) 선정 명단 공유드립니다😊`,
-      `${mno()}회차 마감일은 [ ${kmd(p.deadline)}] 입니다.`, '',
+      `${mno()}회차${XN ? ' ' + XN + ' 명단' : ''} 마감일은 [ ${kmd(p.deadline)}] 입니다.`, '',
       ...live().flatMap((r) => [...person(r), '']),
     ].join('\n').trimEnd();
     // 블로거 가이드 (샘플): 업체 정보 + 키워드 + 확인 사항(지점 특이사항 → 브랜드 공통)
@@ -898,7 +902,9 @@ textarea.ca-g.sm{min-height:100px}
     // 명단 탭 '회차 명단' (2026-11-25~): 전체 회차(1~N)를 드롭다운 — 고르면 그 회차로 이동
     //  모집일 회차가 있으면 그 회차 상세 · 예전 텍스트 회차면 그 명단 보기 · 명단이 없는 회차는 이동만(빈 명단, 여기서 넣으면 그 회차로 저장)
     //  보기 중 [저장] = 그 회차 행(모집일 없음)에만 저장, 이 모집일 회차·달력은 그대로. '이 회차' = 돌아가기. 회차 번호 지정은 우상단
-    const RL = { rs: [], cnt: new Map(), cyc: new Map() };
+    const RL = { rs: [], xs: [], cnt: new Map(), cyc: new Map() };
+    // 이 회차에 붙은 추가·보충 명단: recruit_on = 이 모집일 · recruit_on 없으면 마감일이 이 모집일 ~ +45일 (loadExtras와 같은 기준)
+    const isMineX = (x) => x.recruit_on ? x.recruit_on === cycle : !!x.deadline && x.deadline >= cycle && x.deadline < addDays(cycle, 45);
     const rlName = (r) => r.round_label && /재계약|^\d+-\d+$/.test(r.round_label) ? r.round_label : r.round_no ? `${r.round_no}회차` : '회차 없음';
     const ctr = (r) => +((String(r.import_key || '').match(/:(\d{2}):\d{3}$/) || [])[1] || 0);
     const lastC = () => Math.max(1, ...RL.rs.filter((r) => !r.cycle_on).map(ctr));
@@ -907,10 +913,11 @@ textarea.ca-g.sm{min-height:100px}
     const rlOpts = () => {
       const nums = RL.rs.map((r) => r.round_no || 0).concat([...RL.cyc.keys()]);
       const max = Math.max(20, S.roundNo || 0, ...nums);
-      const cur = el('option', { value: 'cur', text: `이 회차${S.roundNo ? ' · ' + S.roundNo + '회차' : ''} (모집 ${md(cycle)}) · ${S.view ? '' : S.rows.length + '명'}`.replace(/ · $/, ''), selected: !S.view });
-      const out = [cur];
+      const cur = el('option', { value: 'cur', text: `이 회차${S.roundNo ? ' · ' + S.roundNo + '회차' : ''} (모집 ${md(cycle)})${RL.xs.length ? ' 본 명단' : ''}${S.view ? (S.view.x ? ` · ${RL.cnt.get(rd.data?.id) || 0}명` : '') : ' · ' + S.rows.length + '명'}`, selected: !S.view || (S.view.cur && !S.view.x) });
+      // 추가·보충 명단 = 회차 번호는 그대로, 드롭다운에 따로 (마감일이 달라 안내 문자도 따로) (2026-11-30~)
+      const out = [cur, ...RL.xs.map((x) => { const xn = /보충/.test(x.round_label || '') ? '보충' : '추가'; return el('option', { value: 'x:' + x.id, text: `${x.round_no || S.roundNo || ''}회차 ${xn} 명단 · 마감 ${x.deadline ? md(x.deadline) : '—'} · ${RL.cnt.get(x.id) || 0}명`, selected: S.view?.x === x.id }); })];
       for (let n = 1; n <= max; n++) {
-        if (n === S.roundNo && !S.view) continue;
+        if (n === S.roundNo && (!S.view || S.view.x || S.view.cur)) continue;
         const d = datedOf(n), t = txtOf(n), c = RL.cyc.get(n);
         const k = d && RL.cnt.get(d.id) ? ` · 모집 ${md(d.cycle_on)} · ${RL.cnt.get(d.id)}명` : t && RL.cnt.get(t.id) ? ` · 예전 텍스트 · ${RL.cnt.get(t.id)}명` : (d || c) ? ` · 모집 ${md((d || {}).cycle_on || c)} · 명단 없음` : ' · 명단 없음';
         out.push(el('option', { value: 'n:' + n, text: `${n}회차${k}`, selected: S.view?.no === n && !S.view.id }));
@@ -920,31 +927,33 @@ textarea.ca-g.sm{min-height:100px}
       return out;
     };
     async function loadRL() {
-      const [{ data: rs }, { data: tk }] = await Promise.all([sb.from('rounds').select('id,round_no,round_label,cycle_on,import_key,teams,state').eq('company_id', co.id).limit(400), sb.from('camp_tasks').select('cycle_on,label').eq('company_id', co.id).eq('step', '모집').not('label', 'is', null).limit(400)]);
-      RL.rs = rs || []; RL.cnt = new Map(); RL.cyc = new Map();
+      const [{ data: rs }, { data: tk }] = await Promise.all([sb.from('rounds').select('id,round_no,round_label,cycle_on,recruit_on,deadline,created_at,import_key,teams,state').eq('company_id', co.id).limit(400), sb.from('camp_tasks').select('cycle_on,label').eq('company_id', co.id).eq('step', '모집').not('label', 'is', null).limit(400)]);
+      RL.rs = (rs || []).filter((r) => r.state !== '추가'); RL.xs = (rs || []).filter((x) => x.state === '추가' && isMineX(x)).sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || ''))); RL.cnt = new Map(); RL.cyc = new Map();
       (tk || []).forEach((t) => { if (/^\d+$/.test(t.label) && t.cycle_on !== cycle) { const n = +t.label; if (!RL.cyc.has(n) || t.cycle_on > RL.cyc.get(n)) RL.cyc.set(n, t.cycle_on); } });
-      const ids = RL.rs.map((r) => r.id);
+      const ids = [...RL.rs, ...RL.xs].map((r) => r.id);
       (await fetchIn(ids, (part) => sb.from('roster').select('round_id').in('round_id', part).order('id'))).forEach((x) => RL.cnt.set(x.round_id, (RL.cnt.get(x.round_id) || 0) + 1));
       F.no.replaceChildren(...rlOpts());
+      autoTxt();
     }
     const F = { no: el('select', { className: 'fi', title: '회차를 고르면 그 회차 명단으로 이동 (회차 번호 지정은 우상단)' }), teams: el('input', { className: 'fi', type: 'number', min: 1, value: S.teams }), weeks: el('input', { className: 'fi', type: 'number', min: 1, value: S.weeks }) };
-    const openCycle = async (cy, n) => {
+    const openCycle = async (cy, n, xid) => {
       const { data: ts } = await sb.from('camp_tasks').select('step,due_on').eq('company_id', co.id).eq('cycle_on', cy).in('step', ['발표', '마감']);
       const due = (st) => (ts || []).find((t) => t.step === st)?.due_on || undefined;
-      P.close(); open({ co, cycle: cy, cfg, announce: due('발표'), deadline: due('마감'), rno: n || undefined, extra });
+      P.close(); open({ co, cycle: cy, cfg, announce: due('발표'), deadline: due('마감'), rno: n || undefined, extra, xid });
     };
     // 다른 회차 보기: 그 회차 명단만 (없으면 빈 명단)
-    const viewRound = async (row, n) => {
-      if (S.rows.length && !S.saved && !S.view && !confirm('저장하지 않은 명단이 있습니다. 다른 회차로 이동할까요?')) { F.no.replaceChildren(...rlOpts()); return; }
+    const viewRound = async (row, n, { cur = false } = {}) => {
+      if (S.rows.length && !S.saved && !S.view && !cur && !confirm('저장하지 않은 명단이 있습니다. 다른 회차로 이동할까요?')) { F.no.replaceChildren(...rlOpts()); return; }
       const ro = row ? ((await sb.from('roster').select('*').eq('round_id', row.id).order('created_at')).data || []) : [];
-      S.view = { no: row?.round_no || n, id: row && ctr(row) !== lastC() ? row.id : null, row: row || null };
+      S.view = { no: row?.round_no || n, id: row && ctr(row) !== lastC() ? row.id : null, row: row || null, cur };
       S.rows = ro.map((x) => ({ id: x.id, nickname: x.nickname || '', name: x.name || '', phone: x.phone || '', blog: x.blog_url || '', post: x.post_url || '', note: x.note || '', grade: x.grade || '', visits: x.visits, msg: '', off: x.cancelled, done: !!x.done }));
       S.saved = true; S.ownerEdited = false; paintRows(); paintSteps(); go('list'); F.no.replaceChildren(...rlOpts());
-      status.textContent = `${row ? rlName(row) : n + '회차'} 명단 보기 — ${S.rows.length ? S.rows.length + '명' : '명단 없음 · [텍스트로 넣기]나 엑셀로 넣고 [저장]하면 이 회차 명단으로 저장'} · '이 회차'를 고르면 돌아감`;
+      status.textContent = cur ? `${rlName(row)} 명단 (텍스트로 넣은 명단) — 고쳐서 [저장]하면 그 명단에 저장` : `${row ? rlName(row) : n + '회차'} 명단 보기 — ${S.rows.length ? S.rows.length + '명' : '명단 없음 · [텍스트로 넣기]나 엑셀로 넣고 [저장]하면 이 회차 명단으로 저장'} · '이 회차'를 고르면 돌아감`;
     };
     F.no.onchange = async () => {
       const v = F.no.value;
-      if (v === 'cur') { if (S.view) openCycle(cycle, S.roundNo); return; }
+      if (v === 'cur') { if (S.view?.cur) { viewRound(S.view.row, S.view.no, { cur: true }); return; } if (S.view) openCycle(cycle, S.roundNo); return; }
+      if (v.startsWith('x:')) { openCycle(cycle, S.roundNo, v.slice(2)); return; }
       if (v.startsWith('id:')) { const r = RL.rs.find((x) => x.id === v.slice(3)); if (r) viewRound(r); return; }
       const n = +v.slice(2), d = datedOf(n), t = txtOf(n), c = RL.cyc.get(n);
       if (d && RL.cnt.get(d.id)) return openCycle(d.cycle_on, n); // 그 모집일 회차 상세
@@ -952,6 +961,9 @@ textarea.ca-g.sm{min-height:100px}
       if (d || c) return openCycle((d || {}).cycle_on || c, n);   // 명단 없는 모집일 회차 → 이동만
       viewRound(t || null, n);                                     // 모집일도 명단도 없는 회차 → 빈 명단
     };
+    // 팝업을 열었는데 이 모집일 회차에 명단이 없고, 같은 번호 회차 명단이 텍스트 회차(모집일 없음)에만 있으면 바로 보여줌 (2026-11-30~, 드롭다운을 한 번 옮겨야 보이던 문제)
+    let autoDone = !!ros.length || !!xr || !!rn;
+    function autoTxt() { if (autoDone || S.rows.length || !S.roundNo) return; autoDone = true; const t = txtOf(S.roundNo); if (t && RL.cnt.get(t.id)) viewRound(t, S.roundNo, { cur: true }).then(() => go('owner')); }
     loadRL();
     F.teams.oninput = () => { S.teams = num(F.teams.value); changed(); }; F.weeks.oninput = () => { S.weeks = num(F.weeks.value); changed(); };
     const file = el('input', { type: 'file', accept: '.xlsx,.xls,.csv', hidden: true });
@@ -1023,7 +1035,7 @@ textarea.ca-g.sm{min-height:100px}
     async function loadExtras() {
       // 붙인 회차가 텍스트 회차(모집일 없음)라 recruit_on이 비어 있는 추가·보충 명단도: 마감일이 이 모집일 ~ +45일이면 이 회차에 표시 (2026-11-27~)
       const { data } = await sb.from('rounds').select('id,recruit_on,round_no,round_label,deadline,teams,rn_campaign_id,created_at').eq('company_id', co.id).eq('state', '추가').order('created_at');
-      const xs = (data || []).filter((x) => x.recruit_on ? x.recruit_on === cycle : !!x.deadline && x.deadline >= cycle && x.deadline < addDays(cycle, 45)); xList.hidden = !xs.length; if (!xs.length) { xList.replaceChildren(); return; }
+      const xs = (data || []).filter((x) => isMineX(x) && x.id !== xr?.id); xList.hidden = !xs.length; if (!xs.length) { xList.replaceChildren(); return; }
       const ros = (await sb.from('roster').select('round_id,nickname,name,phone,blog_url,cancelled').in('round_id', xs.map((x) => x.id)).order('created_at')).data || [];
       xList.replaceChildren(el('b', { text: xs.some((x) => /보충/.test(x.round_label || '')) ? '추가 · 보충 명단' : '추가 명단' }), ...xs.map((x) => {
         const XN = /보충/.test(x.round_label || '') ? '보충' : '추가', rs = ros.filter((r) => r.round_id === x.id), t = rs.flatMap((r) => [(r.nickname || r.name) + (r.cancelled ? ' (취소)' : ''), r.name, r.phone, r.blog_url, '']).join('\n').trimEnd();
@@ -1031,6 +1043,7 @@ textarea.ca-g.sm{min-height:100px}
         const tb = rs.length ? el('table', { className: 'ca-tbl' }, el('tbody', {}, rs.map((r) => el('tr', { className: r.cancelled ? 'off' : '' }, [el('td', { className: 'nick', text: r.nickname || '' }), el('td', { text: r.name || '' }), el('td', { className: 'cphone', text: r.phone || '' }),
           el('td', {}, r.blog_url ? el('a', { href: r.blog_url, target: '_blank', rel: 'noopener', text: blogId(r.blog_url) || '블로그' }) : ''), el('td', { text: r.cancelled ? '취소' : '' })])))) : null;
         return el('div', { className: 'ca-xg' + (XN === '보충' ? ' sup' : '') }, [el('div', { className: 'ca-xr' }, [el('b', { className: 'ra-xt', text: `${x.round_no}회차 ${XN} 명단` }), el('span', { text: `마감 ${x.deadline ? mdw(x.deadline) : '—'} · ${rs.filter((r) => !r.cancelled).length}명${x.rn_campaign_id ? ' · 북마크' : ''}` }), el('span', { className: 'sp' }),
+          el('button', { className: 'btn sm', type: 'button', text: '열기', title: '이 명단만 따로 (마감일·점주 안내·재촉 문자)', onclick: () => openCycle(cycle, S.roundNo, x.id) }),
           el('button', { className: 'btn sm ghost', type: 'button', text: 'TXT 복사', onclick: () => copy(t, XN + ' 명단') }),
           el('button', { className: 'btn sm ghost', type: 'button', text: '번호 복사', onclick: () => copy(rs.filter((r) => !r.cancelled && r.phone).map((r) => r.phone).join(', '), XN + ' 명단 번호') }),
           el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: async () => { if (!confirm(`${x.round_no}회차 ${XN} 명단 ${rs.length}명을 삭제할까요?`)) return; const { error } = await sb.from('rounds').delete().eq('id', x.id); if (error) { toast('삭제 실패: ' + error.message); return; } toast(XN + ' 명단 삭제'); loadExtras(); loadRL(); } })]), tb].filter(Boolean));
