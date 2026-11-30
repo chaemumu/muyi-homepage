@@ -892,7 +892,7 @@
   //  자동 값(기록으로 계산)은 옵션 글자 뒤 '·자동'. 발표일은 발표 달력에서
   function recruitPopup(e, cfg) {
     const save = async (patch, msg) => {
-      const { data, error } = await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: e.cycle, step: '모집', due_on: e.task?.due_on || e.due || e.cycle, label: e.task?.label ?? (e.rno ? String(e.rno) : null), phase: e.task?.phase ?? null, ...patch }, { onConflict: 'company_id,cycle_on,step' }).select().single();
+      const { data, error } = await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: e.cycle, step: '모집', due_on: e.task?.due_on || e.due || e.cycle, label: e.task?.label ?? null, phase: e.task?.phase ?? null, ...patch }, { onConflict: 'company_id,cycle_on,step' }).select().single(); // 모집 팀·모|완만 저장할 땐 자동 회차를 label로 굳히지 않음 (굳히면 앞 회차를 바꿔도 이 달은 옛 번호로 남음)
       if (error) { toast('저장 실패: ' + error.message); return false; }
       e.task = data; P.mark(); toast(`${e.co.name} ${md(e.cycle)} → ${msg}`); return true;
     };
@@ -903,6 +903,7 @@
       const v = rSel.value || null, n = /^\d+$/.test(v || '') ? +v : null; // '' = 자동 · '-' = 회차 없음
       if (!(await save({ label: v }, n ? n + '회차' : v === '-' ? '회차 없음' : '회차 자동'))) return;
       if (n) await sb.from('rounds').update({ round_no: n, round_label: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
+      await clearLater(e.co.id, e.cycle);
       e.rno = n; e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); });
     };
     const tSel = el('select', { className: 'fi rc-sel', title: '계약 회차 (업체 공통 · 비우면 계약 기간으로 자동 · 영구 = 회차 계속, 재계약 임박 없음)' }, opts(Math.max(36, e.total || 0), e.total, e.totalAuto, '회 계약', '계약 —'));
@@ -971,6 +972,19 @@
   }
   // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단도 같은 번호, 메시지는 +1)
   //  저장된 회차(모집 label, '-' = 회차 없음) > 이 회차 명단(rounds) > 지난 기준점 + 그 뒤 모집 수 > 끝난 회차(camp_round_done @ camp_round_cycle) + 그 뒤 모집 수
+  // 회차를 바꾸면 그 뒤(오늘 이후) 모집 회차에 굳어 있던 번호(label)를 지워 이 회차 기준으로 다시 계산 → 어느 달·어느 달력에서 봐도 같은 번호 (2026-11-30)
+  //  명단이 있는 회차(rounds.round_no)와 '회차 없음'(-)은 그대로 둠
+  async function clearLater(coId, cycle) {
+    const from = cycle > todayKst() ? cycle : todayKst();
+    const [{ data: tk }, { data: rs }] = await Promise.all([
+      sb.from('camp_tasks').select('id,cycle_on,label').eq('company_id', coId).eq('step', '모집').limit(1000),
+      sb.from('rounds').select('cycle_on,round_no').eq('company_id', coId).limit(1000),
+    ]);
+    const held = new Set((rs || []).filter((r) => r.round_no != null && r.cycle_on).map((r) => r.cycle_on));
+    const ids = (tk || []).filter((t) => t.cycle_on > from && /^\d+$/.test(t.label || '') && !held.has(t.cycle_on)).map((t) => t.id);
+    if (ids.length) await sb.from('camp_tasks').update({ label: null }).in('id', ids);
+    return ids.length;
+  }
   const recLabel = (e) => String((e.step === '모집' ? e.task : e.rec)?.label || '');
   async function fillRounds(evs) {
     if (!evs.length) return;
@@ -1235,7 +1249,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=32');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=33');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
@@ -1385,5 +1399,5 @@
     return { ev: ev.filter((e) => !e.done), toggle };
   }
 
-  window.CRM_CALENDAR = { mount, todayCamp, execAlerts, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
+  window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
