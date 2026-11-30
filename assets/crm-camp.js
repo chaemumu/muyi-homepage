@@ -409,6 +409,12 @@ textarea.ca-g.sm{min-height:100px}
 .fx-item{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:12.5px}
 .fx-item small{color:var(--t3)}
 .fx-item.done{opacity:.6}
+.fx-post{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.fx-post .lbl{margin:0}
+.fx-post-a{flex:1 1 200px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:12.5px}
+.fx-post .btn{text-decoration:none}
+.fx-post-none{color:var(--t3);font-size:12.5px}
+.fx-item .fx-post-a{display:block;flex:none}
 .fx-item .acts{display:flex;gap:6px;justify-content:flex-end}
 @media (max-width:900px){.ca-row{grid-template-columns:1fr 1fr 1fr}.ca-row .grow{grid-column:1/-1}.ca-out,.ca-img,.ca-two,.ca-imgp{grid-template-columns:1fr}.ca-big{height:auto;width:100%}textarea.ca-msg{height:360px}.ca-pm{height:auto}}
 `;
@@ -1547,11 +1553,15 @@ textarea.ca-g.sm{min-height:100px}
     const paintMsg = () => { if (!S.msgEdited) msg.value = msgTxt(); };
     const info = el('div', { className: 'ca-hint' });
     const hist = el('div', { className: 'fx-hist' });
-    const paintWho = () => { const r = who(); info.replaceChildren(...(r ? [`${r.name || ''} · ${r.phone || '번호 없음'}`, r.post_url ? el('a', { href: r.post_url, target: '_blank', rel: 'noopener', text: ' · 글 보기 ›' }) : ' · 글 링크 없음'] : [S.who === 'manual' ? '닉네임이나 전화번호를 넣어주세요' : '블로거를 고르세요'])); paintMsg(); };
+    // 고른 블로거의 포스팅 링크 (2026-11-30~): 주소 전체를 보여주고 누르면 새 탭
+    const post = el('div', { className: 'fx-post' });
+    const postLink = (u) => el('a', { className: 'fx-post-a', href: u, target: '_blank', rel: 'noopener', title: u, text: u });
+    const paintWho = () => { const r = who(); info.replaceChildren(r ? `${r.name || ''} · ${r.phone || '번호 없음'}` : (S.who === 'manual' ? '닉네임이나 전화번호를 넣어주세요' : '블로거를 고르세요'));
+      post.hidden = !r; post.replaceChildren(el('span', { className: 'lbl', text: '포스팅 링크' }), ...(r?.post_url ? [postLink(r.post_url), el('a', { className: 'btn sm', href: r.post_url, target: '_blank', rel: 'noopener', text: '글 열기 ↗' })] : [el('span', { className: 'fx-post-none', text: '글 링크 없음 — ⑤ 체크리스트나 🔍 링크 확인으로 넣을 수 있어요' })])); paintMsg(); };
     const paintHist = () => hist.replaceChildren(...(S.hist.length ? S.hist.map((h) => {
       const ok = el('button', { className: 'btn sm' + (h.fixed_at ? '' : ' primary'), type: 'button', text: h.fixed_at ? '✓ 수정 완료' : '수정 완료', onclick: async () => { const v = h.fixed_at ? null : new Date().toISOString(); const { error } = await sb.from('review_fixes').update({ fixed_at: v }).eq('id', h.id); if (error) { toast('저장 실패: ' + error.message); return; } h.fixed_at = v; paintHist(); } });
       const del = el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: async () => { if (!confirm('이 수정 요청 기록을 지울까요?')) return; const { error } = await sb.from('review_fixes').delete().eq('id', h.id); if (error) { toast('삭제 실패: ' + error.message); return; } S.hist = S.hist.filter((x) => x !== h); paintHist(); } });
-      return el('div', { className: 'fx-item' + (h.fixed_at ? ' done' : '') }, [el('div', {}, [el('b', { text: h.blogger || '-' }), el('small', { text: ` ${kstShort(h.created_at)}${h.created_by && admins[h.created_by] ? ' · ' + admins[h.created_by] : ''}` })]), el('div', { text: (h.reasons || []).join(', ') }), h.memo ? el('small', { text: h.memo }) : null, el('div', { className: 'acts' }, [ok, del])].filter(Boolean));
+      return el('div', { className: 'fx-item' + (h.fixed_at ? ' done' : '') }, [el('div', {}, [el('b', { text: h.blogger || '-' }), el('small', { text: ` ${kstShort(h.created_at)}${h.created_by && admins[h.created_by] ? ' · ' + admins[h.created_by] : ''}` })]), el('div', { text: (h.reasons || []).join(', ') }), (() => { const u = S.rows.find((r) => r.id === h.roster_id)?.post_url; return u ? postLink(u) : null; })(), h.memo ? el('small', { text: h.memo }) : null, el('div', { className: 'acts' }, [ok, del])].filter(Boolean));
     }) : [el('div', { className: 'ca-hint', text: '이 회차에 저장된 수정 요청이 없습니다.' })]));
     const loadRound = async () => {
       const [ro, hs] = S.rid ? await Promise.all([sb.from('roster').select('*').eq('round_id', S.rid).order('created_at'), sb.from('review_fixes').select('*').eq('round_id', S.rid).order('created_at', { ascending: false })])
@@ -1577,7 +1587,7 @@ textarea.ca-g.sm{min-height:100px}
       el('div', { className: 'ca-hint', text: '태그 누락·생성형 이미지·타 지점 언급 등 리뷰를 다시 확인해 수정 요청을 보냅니다' + (rd ? '' : ' · 저장된 명단이 없으면 블로거를 직접 입력해 저장할 수 있습니다') })]);
     const lab = (t, x) => el('label', { className: 'ca-f' }, [el('span', { className: 'lbl', text: t }), x]);
     const body = el('div', { className: 'ca-body' }, el('div', { className: 'ca-panel ca-two' }, [
-      el('div', { className: 'ca-col' }, [lab('체험단 회차', rSel), lab('블로거', bSel), man, info, el('span', { className: 'lbl', text: '수정 사유 (여러 개 선택)' }), rsn, etc, lab('메모', memo)]),
+      el('div', { className: 'ca-col' }, [lab('체험단 회차', rSel), lab('블로거', bSel), man, info, post, el('span', { className: 'lbl', text: '수정 사유 (여러 개 선택)' }), rsn, etc, lab('메모', memo)]),
       el('div', { className: 'ca-col' }, [el('div', { className: 'ca-sec' }, [el('b', { text: '보낼 문구' }), el('button', { className: 'btn sm ghost', type: 'button', text: '다시 만들기', onclick: () => { S.msgEdited = false; paintMsg(); } })]), msg,
         el('div', { className: 'ca-sec' }, [el('b', { text: '이 회차 수정 요청 기록' })]), hist]),
     ]));

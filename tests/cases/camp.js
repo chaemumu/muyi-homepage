@@ -193,4 +193,24 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '2차마감 수정 요청: 고른 블로거의 포스팅 링크 표시 · 새 탭',
+    async run({ browser, base }) {
+      const D = JSON.parse(JSON.stringify(DATA)); D.roster[0].post_url = 'https://blog.naver.com/aaa/224000000001';
+      const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+      await p.evaluate(async (a) => {
+        if (!window.CRM_CAMP) await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = '/assets/crm-camp.js?test'; s.onload = ok; s.onerror = ng; document.head.append(s); });
+        window.CRM_CAMP.fixReq(a);
+      }, { co: ARGS.co, cycle: CYCLE });
+      await p.waitForSelector('.fx-pm select'); await p.waitForTimeout(300);
+      const sel = p.locator('.fx-pm select').nth(1);
+      await sel.selectOption('p1'); await p.waitForTimeout(150);
+      const a = await p.evaluate(() => { const x = document.querySelector('.fx-post .fx-post-a'); return x && { href: x.href, text: x.textContent, target: x.target, shown: !x.closest('.fx-post').hidden }; });
+      assert.ok(a, '링크 표시'); assert.equal(a.href, 'https://blog.naver.com/aaa/224000000001'); assert.equal(a.target, '_blank'); assert.equal(a.shown, true);
+      if (process.env.SHOT) await p.locator('.fx-pm').screenshot({ path: process.env.SHOT });
+      await sel.selectOption('p2'); await p.waitForTimeout(150);
+      assert.match(await p.locator('.fx-post').innerText(), /글 링크 없음/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
