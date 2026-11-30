@@ -1,7 +1,7 @@
 // 북마크 명단 합치기 (rn-import putRoster, 2026-11-30~)
 // 예전: 그 회차 명단을 지우고 새로 넣음 → 완료 체크(done)·행 id가 사라지고, 인원이 같으면 '이미 저장됨'으로 끝나 새 글 링크가 안 들어감
 // 지금: 같은 블로거(전화 > 블로그 아이디 > 이름)를 찾아 그 행을 고침 — 글 링크는 새 값이 있으면 덮어씀, 취소는 한 번 표시되면 유지, done 유지
-//   새로 생긴 사람 = 추가 · 이번 명단에 없는 사람 = 기록(글 링크·완료·취소)이 있으면 남기고, 없으면 지움(예전처럼 교체)
+//   새로 생긴 사람 = 추가 · 이번 명단에 없는 사람 = 그대로 남김(지우지 않음)
 // Deno(side-effect import)·Node(require) 둘 다 읽히게 globalThis.RN_MERGE에 붙인다
 (function (root) {
   const blogId = (u) => { const m = String(u || '').match(/blog\.naver\.com\/([A-Za-z0-9_-]+)/); return m ? m[1].toLowerCase() : null; };
@@ -14,7 +14,6 @@
     if (ba && bb) return ba === bb;
     return !!(a.name && b.name && a.name === b.name);
   }
-  const hasRecord = (o) => !!(o.post_url || o.done || o.cancelled);
   // cur = 이 회차의 지금 명단(DB 행, id 포함) · rows = 북마크 새 명단 · carry = 다른 회차에서 옮겨 오는 예전 명단(글 링크·취소만 가져옴)
   // → { updates: [{ id, patch }], inserts: [row], deletes: [id], kept: n, posts: n(새로 들어오거나 바뀐 글 링크), cancels: n(새 취소), changes: [문구] }
   function mergeRoster(cur, rows, carry = []) {
@@ -34,7 +33,8 @@
       const patch = {}; Object.keys(v).forEach((k) => { if ((v[k] ?? null) !== (o[k] ?? null)) patch[k] = v[k]; });
       if (Object.keys(patch).length) out.updates.push({ id: o.id, patch });
     });
-    cur.forEach((o) => { if (!left.has(o.id)) return; if (hasRecord(o)) out.kept++; else out.deletes.push(o.id); });
+    // 이번 명단에 없는 사람은 지우지 않음(2026-11-30~, 미작성 이력 보존 — 예전 텍스트 명단·리뷰노트 표 일부만 읽힌 경우도 안전)
+    cur.forEach((o) => { if (left.has(o.id)) out.kept++; });
     return out;
   }
   root.RN_MERGE = { mergeRoster, same, blogId };
