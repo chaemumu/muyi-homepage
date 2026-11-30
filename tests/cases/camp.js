@@ -149,4 +149,20 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+{
+    name: '블로거 이력 배지: 미작성·취소 있으면 빨간색 + 명단·체크리스트 닉네임 옆',
+    async run({ browser, base }) {
+      const hist = [{ blog_id: 'aaa', picked: 5, posted: 3, missed: 1, cancelled: 1, open: 0, recent: [{ co: '다른 지점', round: '7', on: '2026-10-20', st: '미작성' }] },
+        { blog_id: 'bbb', picked: 2, posted: 2, missed: 0, cancelled: 0, open: 0, recent: [] }];
+      const p = await adminPage(browser, base, { data: { ...DATA, __rpc: { blogger_history: hist } }, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '명단'); await p.waitForTimeout(500);
+      const b = await p.$$eval('.ca-panel:not([hidden]) .ca-hist', (l) => l.map((x) => ({ t: x.textContent, bad: x.classList.contains('bad'), tip: x.title })));
+      assert.equal(b.length, 2);
+      assert.equal(b[0].t, '이력 5 · 미작성 1 · 취소 1'); assert.equal(b[0].bad, true); assert.match(b[0].tip, /미작성 다른 지점 7회차/);
+      assert.equal(b[1].t, '이력 2 · 작성 2'); assert.equal(b[1].bad, false);
+      await tab(p, '체크리스트'); await p.waitForTimeout(200);
+      assert.equal(await p.locator('.ca-panel:not([hidden]) .ca-hist').count(), 2);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
