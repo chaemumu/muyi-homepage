@@ -343,6 +343,9 @@ textarea.ca-txt{width:100%;min-height:200px;margin-top:8px;font-family:inherit;f
 textarea.ca-msg{width:100%;height:calc(var(--ph) - 300px);min-height:260px;resize:none;font-family:inherit;font-size:13px;line-height:1.6;white-space:pre-wrap}
 textarea.ca-g{width:100%;min-height:220px;font-family:inherit;font-size:13px;line-height:1.55}
 textarea.ca-g.sm{min-height:100px}
+.ca-rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.ca-ck{grid-template-columns:minmax(0,1fr)}.ca-ck .ca-sec{flex-wrap:wrap}
+@media (max-width:720px){.ca-rep{grid-template-columns:minmax(0,1fr)}}
 .ca-send{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .ca-send>div{display:grid;gap:4px;justify-items:start;min-width:0}
 .ca-send b{font-size:13px}
@@ -1304,6 +1307,13 @@ textarea.ca-g.sm{min-height:100px}
         ...ok.flatMap((r) => [`${r.nickname || r.name}${r.nickname && r.name ? `(${r.name})` : ''}`, r.phone || '', r.post || r.blog || '', '']),
         '감사합니다:)'].join('\n');
     };
+    // 노출 현황: 필수 키워드(없으면 선택)마다 '키워드 1위,' — 마지막 줄 '1위입니다.' (키워드 없으면 [] 자리)
+    const rankT = el('textarea', { className: 'fi ca-g' });
+    const rankTxt = () => {
+      const kws = ((info.must || '').trim() || (info.opt || '').trim()).split(/[,，\n]+/).map((k) => k.trim()).filter(Boolean);
+      while (kws.length < 2) kws.push('[]');
+      return ['현재 노출 현황입니다!', '', ...kws.map((k, i) => `${k} 1위${i === kws.length - 1 ? '입니다.' : ','}`)].join('\n');
+    };
     const putRow = async (r, patch) => {
       if (!r.id) { toast('명단을 먼저 저장하세요 (명단 탭)'); return false; }
       const { error } = await sb.from('roster').update(patch).eq('id', r.id);
@@ -1325,7 +1335,7 @@ textarea.ca-g.sm{min-height:100px}
         return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
           el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : '')]);
       }));
-      reportT.value = reportTxt(); paintKw();
+      reportT.value = reportTxt(); rankT.value = rankTxt(); paintKw();
       ckEmpty.hidden = !!S.rows.length; ckWrap.hidden = !S.rows.length; ckHint.hidden = !S.rows.length || S.saved;
     };
     const ckEmpty = empty('idea', '명단이 없어요', '명단 탭에서 리뷰노트 명단을 저장하면 블로거별로 완료를 체크할 수 있어요.');
@@ -1335,10 +1345,13 @@ textarea.ca-g.sm{min-height:100px}
     // 키워드 (마감 노출 현황 확인용) — 블로거 가이드의 필수·선택 키워드
     const kwBar = el('div', { className: 'ca-kw' });
     const paintKw = () => { const must = (info.must || '').trim(), opt = (info.opt || '').trim(); kwBar.replaceChildren(...(must || opt ? [must ? el('span', {}, [el('b', { text: '필수' }), must]) : null, opt ? el('span', {}, [el('b', { text: '선택' }), opt]) : null, el('button', { className: 'btn sm ghost', type: 'button', text: '키워드 복사', onclick: () => copy([must && '필수 키워드 : ' + must, opt && '선택 키워드 : ' + opt].filter(Boolean).join('\n'), '키워드') })].filter(Boolean) : [el('span', { className: 'ca-hint', text: '키워드 없음 — ④ 블로거 가이드에서 입력' })])); };
-    panels.check = el('div', { className: 'ca-panel' }, [kwBar,
+    panels.check = el('div', { className: 'ca-panel ca-ck' }, [kwBar,
       el('div', { className: 'ca-sec' }, [ckSum, el('button', { className: 'btn sm', type: 'button', text: '전체 번호 복사', onclick: copyAll }), el('button', { className: 'btn sm', type: 'button', text: '미완료 번호 복사', onclick: copyRest })]),
       ckHint, ckEmpty, ckWrap,
-      el('div', { className: 'ca-sec' }, [el('b', { text: '점주님께 보낼 완료 보고' }), el('button', { className: 'btn sm ghost', type: 'button', text: '다시 만들기', onclick: () => { reportT.value = reportTxt(); } })]), reportT,
+      el('div', { className: 'ca-rep' }, [
+        el('div', { className: 'ca-col' }, [el('div', { className: 'ca-sec' }, [el('b', { text: '점주님께 보낼 완료 보고' }), el('button', { className: 'btn sm ghost', type: 'button', text: '다시 만들기', onclick: () => { reportT.value = reportTxt(); } }), el('button', { className: 'btn sm', type: 'button', text: '복사', onclick: () => copy(reportT.value, '완료 보고') })]), reportT]),
+        el('div', { className: 'ca-col' }, [el('div', { className: 'ca-sec' }, [el('b', { text: '노출 현황' }), el('button', { className: 'btn sm ghost', type: 'button', text: '다시 만들기', onclick: () => { rankT.value = rankTxt(); } }), el('button', { className: 'btn sm', type: 'button', text: '복사', onclick: () => copy(rankT.value, '노출 현황') })]), rankT]),
+      ]),
     ]);
     foots.check = [el('span', { className: 'ca-hint', text: '체크·링크는 바로 저장 · 미완료 = ⑥ 재촉 문자 대상' }), el('span', { className: 'sp' }), el('button', { className: 'btn', type: 'button', text: '미완료 번호 복사', onclick: copyRest }), el('button', { className: 'btn primary', type: 'button', text: '완료 보고 복사', onclick: () => copy(reportT.value, '완료 보고') })];
 

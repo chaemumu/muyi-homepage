@@ -1,4 +1,4 @@
-// 체험단 발표 상세 (assets/crm-camp.js): ① 명단 추가명단 · ④ 블로거 가이드 주소·예약 번호
+// 체험단 발표 상세 (assets/crm-camp.js): ① 명단 추가명단 · ④ 블로거 가이드 주소·예약 번호 · ⑤ 노출 현황
 const assert = require('node:assert/strict');
 const { adminPage, writes, openCamp, tab } = require('../lib');
 
@@ -149,7 +149,31 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
-{
+  {
+    name: '⑤ 체크리스트: 완료 보고 옆 노출 현황 복사란 (필수 키워드 채움, 없으면 [])',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '체크리스트'); await p.waitForTimeout(300);
+      const r = await p.$eval('.ca-panel:not([hidden]) .ca-rep', (g) => { const c = [...g.children].map((x) => x.getBoundingClientRect()); return { cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, side: c[1].left >= c[0].right - 1, top: Math.abs(c[0].top - c[1].top) < 2, t: [...g.querySelectorAll('textarea')].map((t) => t.value) }; });
+      assert.equal(r.cols, 2); assert.equal(r.side, true); assert.equal(r.top, true);
+      assert.match(r.t[0], /리뷰 현황 공유드립니다/);
+      assert.equal(r.t[1], '현재 노출 현황입니다!\n\n마포 맛집 1위,\n[] 1위입니다.');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '⑤ 체크리스트: 키워드 없으면 노출 현황 기본 문구 · 모바일은 세로',
+    async run({ browser, base }) {
+      const data = { ...DATA, companies: [{ ...DATA.companies[0], camp_info: { price: '', must: '', opt: '' } }] };
+      const p = await adminPage(browser, base, { data, hash: '#calendar' });
+      await p.setViewportSize({ width: 390, height: 800 });
+      await openCamp(p, ARGS); await tab(p, '체크리스트'); await p.waitForTimeout(300);
+      const r = await p.$eval('.ca-panel:not([hidden]) .ca-rep', (g) => ({ cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, t: g.querySelectorAll('textarea')[1].value }));
+      assert.equal(r.cols, 1); assert.equal(r.t, '현재 노출 현황입니다!\n\n[] 1위,\n[] 1위입니다.');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '블로거 이력 배지: 미작성·취소 있으면 빨간색 + 명단·체크리스트 닉네임 옆',
     async run({ browser, base }) {
       const hist = [{ blog_id: 'aaa', picked: 5, posted: 3, missed: 1, cancelled: 1, open: 0, recent: [{ co: '다른 지점', round: '7', on: '2026-10-20', st: '미작성' }] },
