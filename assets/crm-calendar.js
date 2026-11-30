@@ -831,7 +831,7 @@
   // 상세 열기: 모집 = 발표일·모집일 정하기 / 발표·마감·2차마감 = 같은 상세(명단·안내·가이드) + 링크 확인 · +14 연장
   async function openDetail(e, cfg) {
     if (e.step === '모집') return recruitPopup(e, cfg);
-    if (e.extra) { const { data: ts } = await sb.from('camp_tasks').select('step,due_on').eq('company_id', e.co.id).eq('cycle_on', e.cycle).in('step', ['발표', '마감']); const due = (st) => (ts || []).find((t) => t.step === st)?.due_on || undefined; return openCamp({ co: e.co, cycle: e.cycle, cfg, announce: due('발표'), deadline: due('마감'), rno: e.rno, rnoNone: e.rnoNone }); } // 추가 명단 마감 → 그 회차 상세(명단 탭 아래 '추가 명단')만 — 연장·삭제·링크 확인은 회차 마감 칩에서
+    if (e.extra) { const { data: ts } = await sb.from('camp_tasks').select('step,due_on').eq('company_id', e.co.id).eq('cycle_on', e.cycle).in('step', ['발표', '마감']); const due = (st) => (ts || []).find((t) => t.step === st)?.due_on || undefined; return openCamp({ co: e.co, cycle: e.cycle, cfg, announce: due('발표'), deadline: due('마감'), rno: e.rno, rnoNone: e.rnoNone, xid: e.extra.id }); } // 추가 명단 마감 → 그 추가 명단만 따로 연 상세(2026-11-30~) — 연장·삭제·링크 확인은 회차 마감 칩에서
     let close = e.step === '마감' ? e : null;
     if (!close) {
       const { data: t } = await sb.from('camp_tasks').select('*').eq('company_id', e.co.id).eq('cycle_on', e.cycle).eq('step', '마감').maybeSingle();
@@ -1252,7 +1252,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=33');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=34');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
