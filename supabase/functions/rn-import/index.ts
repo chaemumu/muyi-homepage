@@ -20,6 +20,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v10(2026-11-27): sup:true(extra와 함께) = 보충 명단 — 추가 명단과 같은 저장(state '추가', 회차 안 늘림)인데 이름 'N회차 보충', 마감일이 없으면 그 회차 마감일. 취소 상태 글자 넓힘(취소·포기·cancel·drop·withdraw·give up). bm<10이면 다시 설치 안내
 // v11(2026-11-27): 회차 자동 +1 — 확인 창 기본값 = max(명단 있는 마지막 회차 + 1, 모집 달력 최근 회차(완료·명단 있으면 +1)), 상한 없음.
 //   새 명단 저장 = 그 모집 회차 label = 회차 · phase '모'(모집 중). 고른 모집 회차가 이미 다른 번호면 덮지 않고 다음 회차로. 회차 번호 규칙은 달력 fillRounds와 같게(지난 모집 label 기준점 · 직접 추가 회차 포함)
+// v12(2026-11-30): 명단 저장 = 합치기(merge.js, 지우지 않음) · 같은 회차에 다른 캠페인 번호 명단이 있으면 막지 않고 합침 · 같은 번호 텍스트 회차가 있으면 그 행에 합침
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -240,6 +241,7 @@ Deno.serve(async (req) => {
       const moveOld = moveFrom ? ((await sb.from("roster").select("name,phone,blog_url,post_url,cancelled").eq("round_id", moveFrom.id)).data || []) : [];
       const releaseMove = async () => { if (!moveFrom) return; if (moveFrom.state === "추가") await sb.from("rounds").delete().eq("id", moveFrom.id); else { await sb.from("roster").delete().eq("round_id", moveFrom.id); await sb.from("rounds").update({ rn_campaign_id: null }).eq("id", moveFrom.id); } };
       let co: any, cycle: string | null, round: any = prev, byDate = false;
+      const takeover: string[] = [];
       if (prev) {
         co = (cos || []).find((c: any) => c.id === prev.company_id) || (await sb.from("companies").select("id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle").eq("id", prev.company_id).single()).data; cycle = prev.cycle_on;
         // 추가 명단 갱신: 마감일 = 북마크 일정 · 명단 교체
@@ -314,8 +316,21 @@ Deno.serve(async (req) => {
         if (!wantNo && !cycle && D.rs) { cycle = D.rs; byDate = true; const { data: tm } = await sb.from("camp_tasks").select("cycle_on").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", "모집").maybeSingle(); if (!tm) await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: cycle, step: "모집", due_on: cycle, skipped: false }, { onConflict: "company_id,cycle_on,step" }); }
         if (!cycle) cycle = lastCycle(co);
         if (!cycle) { results.push({ ...out, status: "no_cycle", company: co.name, msg: "CRM에 매월 모집일이 없습니다 — 캘린더 '모집일 미설정'에서 넣은 뒤 다시" }); continue; }
-        const { data: r0 } = await sb.from("rounds").select("id,round_no,rn_campaign_id").eq("company_id", co.id).eq("cycle_on", cycle).maybeSingle();
-        if (r0?.rn_campaign_id && r0.rn_campaign_id !== rid) { results.push({ ...out, status: "conflict", company: co.name, msg: `${cycle} 회차에 다른 캠페인 명단이 이미 있습니다`, link: linkOf(co.id, cycle) }); continue; }
+        let { data: r0 } = await sb.from("rounds").select("id,round_no,rn_campaign_id").eq("company_id", co.id).eq("cycle_on", cycle).maybeSingle();
+        // v12(2026-11-30): 전에 올린 명단에 덮어쓰기(합치기)
+        //  ① 그 회차에 다른 캠페인 번호로 저장된 명단 = 같은 회차 명단(리뷰노트 주소 번호와 API 번호가 다르거나 캠페인을 다시 연 경우) → 막지 않고 그 명단에 합침
+        //  ② 그 회차(모집일)에 행이 없고 같은 번호의 텍스트 회차(인수인계·[텍스트로 넣기] 명단)가 있으면 그 행을 이 모집일 회차로 붙여 합침 (새 행을 따로 만들면 같은 회차 명단이 둘이 됨)
+        if (r0?.rn_campaign_id && r0.rn_campaign_id !== rid) takeover.push(`${r0.round_no || ""}회차 기존 명단(캠페인 ${r0.rn_campaign_id})에 합침`);
+        if (!r0 && wantNo) {
+          const { data: tx } = await sb.from("rounds").select("id,round_no,import_key,deadline").eq("company_id", co.id).is("cycle_on", null).eq("round_no", wantNo).neq("state", "추가").order("deadline", { ascending: false, nullsFirst: false }).limit(5);
+          for (const t of tx || []) {
+            const { count } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", t.id);
+            if (!count) continue;
+            const ad = await sb.from("rounds").update({ cycle_on: cycle, recruit_on: cycle }).eq("id", t.id).select("id,round_no,rn_campaign_id").single();
+            if (!ad.error) { r0 = ad.data; takeover.push(`${wantNo}회차 기존 텍스트 명단(${count}명)에 합침`); }
+            break;
+          }
+        }
         round = r0;
         if (moveFrom && round?.id === moveFrom.id) moveFrom = null; // 같은 행이면 옮길 것 없음
       }
@@ -351,8 +366,8 @@ Deno.serve(async (req) => {
       const roundId = saved.data.id;
       const ins = await putRoster(co.id, roundId, rows, moveOld);
       if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
-      await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${prev ? "갱신" : moveFrom ? "옮겨 저장" : "저장"} (북마크 · ${roundNo ? roundNo + "회차 · " : ""}발표 ${ann.slice(5)}${applied.length ? " · 달력 " + applied.join(", ") : ""})` });
-      results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, posts: ins.m?.posts || 0, ...(prev && mergeMsg(ins.m) ? { msg: mergeMsg(ins.m) } : {}), cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
+      await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${prev ? "갱신" : moveFrom ? "옮겨 저장" : "저장"} (북마크 · 캠페인 ${rid} · ${roundNo ? roundNo + "회차 · " : ""}발표 ${ann.slice(5)}${applied.length ? " · 달력 " + applied.join(", ") : ""}${takeover.length ? " · " + takeover.join(", ") : ""})` });
+      results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, posts: ins.m?.posts || 0, ...((prev || takeover.length) && (mergeMsg(ins.m) || takeover.length) ? { msg: [...takeover, mergeMsg(ins.m)].filter(Boolean).join(" — ") } : {}), cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
     }
     // v9: 예전 북마크(bm 없음)는 회차 드롭다운·'＋ 추가 명단 생성'이 없음 → 결과마다 다시 설치 안내 (예전 북마크도 msg는 그대로 보여 줌)
     if (!(Number(body.bm) >= 10)) results.forEach((r) => { r.msg = "⚠ 예전 북마크입니다 — CRM 체험단 명단 탭 [리뷰노트 북마크 설치]로 다시 설치하면 '＋ 보충 명단'·취소 인원 가져오기가 됩니다. " + (r.msg || ""); });
