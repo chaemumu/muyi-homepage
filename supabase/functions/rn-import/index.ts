@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@0.68";
 import "./rounds.js"; // 회차 번호 규칙 = assets/crm-rounds.js 복사본 (scripts/sync-rounds.js) → globalThis.CRM_ROUNDS
+import "./merge.js"; // 명단 합치기 → globalThis.RN_MERGE (2026-11-30~)
 const R = (globalThis as any).CRM_ROUNDS;
 
 // 리뷰노트 북마크 → 선정 명단을 CRM에 바로 저장 (rounds + roster).
@@ -191,12 +192,23 @@ Deno.serve(async (req) => {
       const nkMap = Object.fromEntries(ids.map((id, i) => [id, nk[i]]));
       rows.forEach((r: any, i: number) => { const id = blogId(r.blog); if (!r.nickname && id && nkMap[id]) r.nickname = nkMap[id]; r.note = (nt as any)[i] || ""; });
     };
-    // 명단 저장 (그 회차 행의 명단을 새 명단으로 교체) — 예전 명단(old)의 글 링크·취소는 지킴 (전화번호·이름으로 맞춤)
-    const putRoster = async (roundId: string, rows: any[], old: any[]) => {
-      const keep = (r: any) => old.find((o: any) => (o.phone && o.phone === r.phone) || (o.name && o.name === r.name));
-      await sb.from("roster").delete().eq("round_id", roundId);
-      return await sb.from("roster").insert(rows.map((r: any) => { const o = keep(r); return { round_id: roundId, nickname: r.nickname || null, name: r.name || null, phone: r.phone || null, blog_url: r.blog || null, post_url: o?.post_url || r.post || null, note: r.note || null, grade: r.grade || null, visits: r.visits, cancelled: !!(o?.cancelled || r.cancelled) }; }));
+    // 명단 저장 = 합치기 (2026-11-30~, merge.js): 같은 블로거 행은 고침(글 링크 덮어쓰기 · 취소 유지 · 완료 체크 유지), 새 사람은 추가, 빠진 사람은 기록 있으면 유지
+    //   carry = 다른 회차에서 옮겨 오는 예전 명단(글 링크·취소만) · 바뀐 내용은 업체 기록(company_events)에 남김 = 덮어쓰기 전 값 백업
+    const putRoster = async (coId: string, roundId: string, rows: any[], carry: any[] = []) => {
+      const { data: cur, error: e0 } = await sb.from("roster").select("id,nickname,name,phone,blog_url,post_url,note,grade,visits,cancelled,done").eq("round_id", roundId);
+      if (e0) return { error: e0, m: null as any };
+      const m = (globalThis as any).RN_MERGE.mergeRoster(cur || [], rows, carry);
+      for (const u of m.updates) { const r = await sb.from("roster").update(u.patch).eq("id", u.id); if (r.error) return { error: r.error, m }; }
+      if (m.inserts.length) { const r = await sb.from("roster").insert(m.inserts.map((v: any) => ({ round_id: roundId, ...v }))); if (r.error) return { error: r.error, m }; }
+      if (m.deletes.length) await sb.from("roster").delete().in("id", m.deletes);
+      const before = (cur || []).filter((o: any) => m.updates.some((u: any) => u.id === o.id && ("post_url" in u.patch || "cancelled" in u.patch)) || m.deletes.includes(o.id));
+      if (m.changes.length || m.deletes.length) await sb.from("company_events").insert({ company_id: coId, actor: k.user_id, kind: "system",
+        body: `리뷰노트 북마크 명단 합치기: 글 링크 ${m.posts} · 새 취소 ${m.cancels} · 새 인원 ${m.inserts.length} · 빠짐(기록 있어 유지) ${m.kept} · 빠짐(지움) ${m.deletes.length}` +
+          (m.changes.length ? "\n" + m.changes.slice(0, 60).join(", ") : "") +
+          (before.length ? "\n[바뀌기 전] " + before.slice(0, 60).map((o: any) => `${o.nickname || o.name || o.phone}: ${o.post_url || "링크 없음"}${o.cancelled ? " · 취소" : ""}`).join(" | ") : "") });
+      return { error: null, m };
     };
+    const mergeMsg = (m: any) => m ? [m.posts && `글 링크 ${m.posts}개`, m.cancels && `취소 ${m.cancels}명`, m.inserts.length && `새 인원 ${m.inserts.length}명`, m.kept && `명단에 없는 ${m.kept}명 기록 유지`].filter(Boolean).join(" · ") : "";
     const results: any[] = [];
     for (const cp of camps) {
       const rid = String(cp.id || "").slice(0, 40), title = String(cp.title || "").slice(0, 200);
@@ -225,7 +237,7 @@ Deno.serve(async (req) => {
         const same = !otherCo && (extra ? prev.state === "추가" : prev.state !== "추가" && (!wantNo || wantNo === prev.round_no));
         if (!same) { moveFrom = prev; prev = null; }
       }
-      const moveOld = moveFrom ? ((await sb.from("roster").select("name,phone,post_url,cancelled").eq("round_id", moveFrom.id)).data || []) : [];
+      const moveOld = moveFrom ? ((await sb.from("roster").select("name,phone,blog_url,post_url,cancelled").eq("round_id", moveFrom.id)).data || []) : [];
       const releaseMove = async () => { if (!moveFrom) return; if (moveFrom.state === "추가") await sb.from("rounds").delete().eq("id", moveFrom.id); else { await sb.from("roster").delete().eq("round_id", moveFrom.id); await sb.from("rounds").update({ rn_campaign_id: null }).eq("id", moveFrom.id); } };
       let co: any, cycle: string | null, round: any = prev, byDate = false;
       if (prev) {
@@ -233,18 +245,22 @@ Deno.serve(async (req) => {
         // 추가 명단 갱신: 마감일 = 북마크 일정 · 명단 교체
         if (prev.state === "추가") {
           await enrich(co, rows);
-          const old = (await sb.from("roster").select("name,phone,post_url,cancelled").eq("round_id", prev.id)).data || [];
           await sb.from("rounds").update({ ...(D.dl ? { deadline: D.dl } : {}), teams: rows.length, round_label: `${prev.round_no}회차 ${XN}` }).eq("id", prev.id);
-          const ins = await putRoster(prev.id, rows, old);
+          const ins = await putRoster(prev.company_id, prev.id, rows);
           if (ins.error) { results.push({ ...out, status: "error", company: co?.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
-          results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "updated", company: co?.name, round_no: prev.round_no, extra: true, sup, deadline: D.dl, msg: `${prev.round_no}회차 ${XN} 명단 갱신`, link: prev.recruit_on ? linkOf(prev.company_id, prev.recruit_on) : null });
+          const mm = mergeMsg(ins.m);
+          results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "updated", company: co?.name, round_no: prev.round_no, extra: true, sup, deadline: D.dl, msg: `${prev.round_no}회차 ${XN} 명단 갱신${mm ? " — " + mm : ""}`, link: prev.recruit_on ? linkOf(prev.company_id, prev.recruit_on) : null });
           continue;
         }
         const { count } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", prev.id);
         const { count: cc } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", prev.id).eq("cancelled", true);
         if (count === rows.length && (cc || 0) === rows.filter((r: any) => r.cancelled).length) {
           const ap: string[] = []; for (const [st, due] of [["발표", D.ann || D.ae], ["마감", D.dl]] as [string, string | null][]) { if (!due) continue; const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", prev.company_id).eq("cycle_on", cycle).eq("step", st).maybeSingle(); if (t?.due_on !== due || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: prev.company_id, cycle_on: cycle, step: st, due_on: due, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap.push(`${st} ${+due.slice(5, 7)}/${+due.slice(8)}`); } }
-          results.push({ ...out, applied: ap.join(" · "), status: "same", company: co?.name, round_no: prev.round_no, cycle, msg: "이미 저장됨 (인원·취소 같음)", link: linkOf(prev.company_id, prev.cycle_on) }); continue; }
+          // 2026-11-30~: 인원·취소 수가 같아도 글 링크·취소는 합침 (블로거가 글을 올린 뒤 다시 누르면 링크가 들어감)
+          const ins = await putRoster(prev.company_id, prev.id, rows);
+          if (ins.error) { results.push({ ...out, status: "error", company: co?.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
+          const mm = mergeMsg(ins.m);
+          results.push({ ...out, applied: ap.join(" · "), posts: ins.m.posts, status: mm ? "updated" : "same", company: co?.name, round_no: prev.round_no, cycle, msg: mm ? `이미 저장된 명단에 반영 — ${mm}` : "이미 저장됨 (바뀐 것 없음)", link: linkOf(prev.company_id, prev.cycle_on) }); continue; }
       } else {
         const pickId = cp.company_id && String(cp.company_id);
         const search = norm(String(cp.search || ""));
@@ -286,7 +302,7 @@ Deno.serve(async (req) => {
           await releaseMove(); // 예전 저장분 연결을 먼저 풀어 rn_campaign_id가 한 행에만
           const ins0 = await sb.from("rounds").insert({ company_id: co.id, cycle_on: null, recruit_on: pCycle, round_no: nx.last, round_label: `${nx.last}회차 ${XN}`, state: "추가", teams: rows.length, deadline: dl, rn_campaign_id: rid, import_key: `add:${co.id}:${rid}`, memo: `${XN} 명단 (북마크)` }).select("id").single();
           if (ins0.error) { results.push({ ...out, status: "error", company: co.name, msg: `${XN} 명단 저장 실패: ` + ins0.error.message }); continue; }
-          const ins = await putRoster(ins0.data.id, rows, moveOld);
+          const ins = await putRoster(co.id, ins0.data.id, rows, moveOld);
           if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
           await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 ${XN} 명단 ${rows.length}명 저장 (북마크 · ${nx.last}회차에 ${XN}${dl ? " · 마감 " + dl.slice(5) : ""})` });
           results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "saved", company: co.name, round_no: nx.last, extra: true, sup, deadline: dl, applied: dl ? `${XN} 마감 ${+dl.slice(5, 7)}/${+dl.slice(8)}` : "", link: pCycle ? linkOf(co.id, pCycle) : null, msg: pCycle ? "" : `${nx.last}회차 ${XN} 명단 저장 (모집일 없는 회차 — 전체 회차 명단에서 확인)` });
@@ -333,11 +349,10 @@ Deno.serve(async (req) => {
       const saved = round ? (await sb.from("rounds").update(rowR).eq("id", round.id).select("id").single()) : (await sb.from("rounds").insert(rowR).select("id").single());
       if (saved.error) { results.push({ ...out, status: "error", company: co.name, msg: "회차 저장 실패: " + saved.error.message }); continue; }
       const roundId = saved.data.id;
-      const { data: old } = await sb.from("roster").select("name,phone,post_url,cancelled").eq("round_id", roundId);
-      const ins = await putRoster(roundId, rows, [...(old || []), ...moveOld]);
+      const ins = await putRoster(co.id, roundId, rows, moveOld);
       if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
       await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${prev ? "갱신" : moveFrom ? "옮겨 저장" : "저장"} (북마크 · ${roundNo ? roundNo + "회차 · " : ""}발표 ${ann.slice(5)}${applied.length ? " · 달력 " + applied.join(", ") : ""})` });
-      results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
+      results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, posts: ins.m?.posts || 0, ...(prev && mergeMsg(ins.m) ? { msg: mergeMsg(ins.m) } : {}), cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
     }
     // v9: 예전 북마크(bm 없음)는 회차 드롭다운·'＋ 추가 명단 생성'이 없음 → 결과마다 다시 설치 안내 (예전 북마크도 msg는 그대로 보여 줌)
     if (!(Number(body.bm) >= 10)) results.forEach((r) => { r.msg = "⚠ 예전 북마크입니다 — CRM 체험단 명단 탭 [리뷰노트 북마크 설치]로 다시 설치하면 '＋ 보충 명단'·취소 인원 가져오기가 됩니다. " + (r.msg || ""); });
