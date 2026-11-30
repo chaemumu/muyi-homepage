@@ -1307,13 +1307,9 @@ textarea.ca-g.sm{min-height:100px}
         ...ok.flatMap((r) => [`${r.nickname || r.name}${r.nickname && r.name ? `(${r.name})` : ''}`, r.phone || '', r.post || r.blog || '', '']),
         '감사합니다:)'].join('\n');
     };
-    // 노출 현황: 필수 키워드(없으면 선택)마다 '키워드 1위,' — 마지막 줄 '1위입니다.' (키워드 없으면 [] 자리)
+    // 노출 현황: 고정 문구 (키워드는 직접 입력)
     const rankT = el('textarea', { className: 'fi ca-g' });
-    const rankTxt = () => {
-      const kws = ((info.must || '').trim() || (info.opt || '').trim()).split(/[,，\n]+/).map((k) => k.trim()).filter(Boolean);
-      while (kws.length < 2) kws.push('[]');
-      return ['현재 노출 현황입니다!', '', ...kws.map((k, i) => `${k} 1위${i === kws.length - 1 ? '입니다.' : ','}`)].join('\n');
-    };
+    const rankTxt = () => '현재 노출 현황입니다!\n\n[] 1위,\n[] 1위입니다.';
     const putRow = async (r, patch) => {
       if (!r.id) { toast('명단을 먼저 저장하세요 (명단 탭)'); return false; }
       const { error } = await sb.from('roster').update(patch).eq('id', r.id);
