@@ -23,11 +23,11 @@ module.exports = [
       assert.equal(m.updates.find((u) => u.id === 'b').patch.post_url, 'https://blog.naver.com/bbb/2', '새 링크가 이김');
       assert.equal(m.updates.find((u) => u.id === 'c'), undefined, '취소는 유지 (바뀐 것 없음)');
       assert.equal(m.posts, 2); assert.equal(m.inserts.length, 0);
-      assert.deepEqual(m.deletes, ['d'], '기록 없는 빠진 사람만 지움'); assert.equal(m.kept, 0);
+      assert.deepEqual(m.deletes, [], '빠진 사람도 지우지 않음 (미작성 이력)'); assert.equal(m.kept, 1);
     },
   },
   {
-    name: '링크 없이 다시 눌러도 예전 링크 유지 · 빠진 사람도 기록 있으면 유지 · 새 사람 추가',
+    name: '링크 없이 다시 눌러도 예전 링크 유지 · 빠진 사람도 유지 · 새 사람 추가',
     run: async () => {
       const m = mergeRoster(cur, [
         { name: '이나', phone: '010-3333-4444', blog: 'https://blog.naver.com/bbb' },
@@ -35,7 +35,7 @@ module.exports = [
       ]);
       assert.equal(m.updates.length, 0); assert.equal(m.posts, 0);
       assert.equal(m.inserts.length, 1); assert.equal(m.inserts[0].cancelled, true); assert.equal(m.cancels, 1);
-      assert.deepEqual(m.deletes.sort(), ['d']); assert.equal(m.kept, 2, 'a(완료)·c(취소) 유지');
+      assert.deepEqual(m.deletes, []); assert.equal(m.kept, 3, 'a·c·d 모두 유지');
     },
   },
   {
