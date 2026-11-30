@@ -6,22 +6,28 @@
 (function (root) {
   const blogId = (u) => { const m = String(u || '').match(/blog\.naver\.com\/([A-Za-z0-9_-]+)/); return m ? m[1].toLowerCase() : null; };
   const digits = (p) => String(p || '').replace(/\D/g, '');
-  // a(새 줄 {name, phone, blog}) ↔ b(DB 행 {name, phone, blog_url})
-  function same(a, b) {
+  // 빈칸 표시('ㅡ'·'.'·'-')는 이름·닉네임으로 안 봄
+  const real = (v) => { const t = String(v ?? '').trim(); return t && !/^[\s.\-_~·ㅡ—–]+$/.test(t) ? t : null; };
+  // a(새 줄 {nickname, name, phone, blog}) ↔ b(DB 행 {nickname, name, phone, blog_url}) → 3 전화 · 2 블로그 · 1 이름/닉네임 · 0 다름
+  //   이름/닉네임은 서로 바꿔서도 비교 (2026-11-30: 예전 북마크가 닉네임을 이름 칸에 넣고 전화·블로그 없이 저장한 행 — 복호두 경복궁역점)
+  function score(a, b) {
     const pa = digits(a.phone), pb = digits(b.phone);
-    if (pa.length >= 9 && pb.length >= 9) return pa === pb;
+    if (pa.length >= 9 && pb.length >= 9) return pa === pb ? 3 : 0;
     const ba = blogId(a.blog), bb = blogId(b.blog_url);
-    if (ba && bb) return ba === bb;
-    return !!(a.name && b.name && a.name === b.name);
+    if (ba && bb) return ba === bb ? 2 : 0;
+    const an = [real(a.nickname), real(a.name)].filter(Boolean), bn = [real(b.nickname), real(b.name)].filter(Boolean);
+    return an.some((x) => bn.includes(x)) ? 1 : 0;
   }
+  const same = (a, b) => score(a, b) > 0;
+  const best = (r, list) => { let o = null, s = 0; list.forEach((x) => { const v = score(r, x); if (v > s) { s = v; o = x; } }); return o; };
   // cur = 이 회차의 지금 명단(DB 행, id 포함) · rows = 북마크 새 명단 · carry = 다른 회차에서 옮겨 오는 예전 명단(글 링크·취소만 가져옴)
   // → { updates: [{ id, patch }], inserts: [row], deletes: [id], kept: n, posts: n(새로 들어오거나 바뀐 글 링크), cancels: n(새 취소), changes: [문구] }
   function mergeRoster(cur, rows, carry = []) {
     const left = new Set(cur.map((o) => o.id)), out = { updates: [], inserts: [], deletes: [], kept: 0, posts: 0, cancels: 0, changes: [] };
     const label = (r) => r.nickname || r.name || r.phone || blogId(r.blog || r.blog_url) || '?';
     rows.forEach((r) => {
-      const o = cur.find((x) => left.has(x.id) && same(r, x));
-      const c = carry.find((x) => same(r, x));
+      const o = best(r, cur.filter((x) => left.has(x.id)));
+      const c = best(r, carry);
       const post = r.post || o?.post_url || c?.post_url || null;
       const cancelled = !!(r.cancelled || o?.cancelled || c?.cancelled);
       const v = { nickname: r.nickname || o?.nickname || null, name: r.name || o?.name || null, phone: r.phone || o?.phone || null, blog_url: r.blog || o?.blog_url || null,
@@ -37,5 +43,5 @@
     cur.forEach((o) => { if (left.has(o.id)) out.kept++; });
     return out;
   }
-  root.RN_MERGE = { mergeRoster, same, blogId };
+  root.RN_MERGE = { mergeRoster, same, score, blogId };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
