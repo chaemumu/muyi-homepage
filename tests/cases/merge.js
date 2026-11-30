@@ -45,4 +45,24 @@ module.exports = [
       assert.equal(m.inserts[0].post_url, 'https://blog.naver.com/aaa/5');
     },
   },
+  {
+    name: '닉네임이 이름 칸에 든 예전 행(전화·블로그 없음)과 같은 사람 · 전화 일치 행이 있으면 그쪽 우선',
+    run: async () => {
+      const old = [
+        { id: 'j', nickname: 'ㅡ', name: '김보법', phone: null, blog_url: null, post_url: null, done: false, cancelled: false },
+        { id: 'k', nickname: '.', name: '민뚜', phone: null, blog_url: null, post_url: null, done: false, cancelled: false },
+        { id: 'r', nickname: '민뚜', name: '김윤지', phone: '010-8816-0351', blog_url: 'https://blog.naver.com/yj11333', post_url: null, done: false, cancelled: false },
+        { id: 'e', nickname: 'ㅡ', name: '.', phone: null, blog_url: null, post_url: null, done: false, cancelled: false },
+      ];
+      const m = mergeRoster(old, [
+        { nickname: '김보법', name: '김지은', phone: '010-9132-6668', blog: 'https://blog.naver.com/wdwf_351', post: 'https://blog.naver.com/wdwf_351/1' },
+        { nickname: '민뚜', name: '김윤지', phone: '010-8816-0351', blog: 'https://blog.naver.com/yj11333', post: 'https://blog.naver.com/yj11333/2' },
+        { nickname: '하루씨', name: '한예린', phone: '010-7557-1736' },
+      ]);
+      const j = m.updates.find((u) => u.id === 'j');
+      assert.ok(j, '김보법(닉네임) = 이름 칸 김보법 행'); assert.equal(j.patch.name, '김지은'); assert.equal(j.patch.nickname, '김보법'); assert.equal(j.patch.phone, '010-9132-6668');
+      assert.ok(m.updates.find((u) => u.id === 'r'), '전화가 같은 행 우선'); assert.equal(m.updates.find((u) => u.id === 'k'), undefined);
+      assert.equal(m.inserts.length, 1, '하루씨만 새로'); assert.equal(m.kept, 2, "'.'·빈칸 행은 아무와도 안 맞음");
+    },
+  },
 ];

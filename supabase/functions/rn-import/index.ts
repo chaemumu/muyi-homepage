@@ -21,6 +21,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v11(2026-11-27): 회차 자동 +1 — 확인 창 기본값 = max(명단 있는 마지막 회차 + 1, 모집 달력 최근 회차(완료·명단 있으면 +1)), 상한 없음.
 //   새 명단 저장 = 그 모집 회차 label = 회차 · phase '모'(모집 중). 고른 모집 회차가 이미 다른 번호면 덮지 않고 다음 회차로. 회차 번호 규칙은 달력 fillRounds와 같게(지난 모집 label 기준점 · 직접 추가 회차 포함)
 // v12(2026-11-30): 명단 저장 = 합치기(merge.js, 지우지 않음) · 같은 회차에 다른 캠페인 번호 명단이 있으면 막지 않고 합침 · 같은 번호 텍스트 회차가 있으면 그 행에 합침
+// v13(2026-11-30): 같은 사람 찾기 = 전화 > 블로그 > 이름·닉네임(서로 바꿔서도, 빈칸 표시 ㅡ·. 제외) 중 가장 강한 일치 — 닉네임이 이름 칸에 든 예전 행과 겹쳐 두 줄씩 생기던 문제
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -238,7 +239,7 @@ Deno.serve(async (req) => {
         const same = !otherCo && (extra ? prev.state === "추가" : prev.state !== "추가" && (!wantNo || wantNo === prev.round_no));
         if (!same) { moveFrom = prev; prev = null; }
       }
-      const moveOld = moveFrom ? ((await sb.from("roster").select("name,phone,blog_url,post_url,cancelled").eq("round_id", moveFrom.id)).data || []) : [];
+      const moveOld = moveFrom ? ((await sb.from("roster").select("nickname,name,phone,blog_url,post_url,cancelled").eq("round_id", moveFrom.id)).data || []) : [];
       const releaseMove = async () => { if (!moveFrom) return; if (moveFrom.state === "추가") await sb.from("rounds").delete().eq("id", moveFrom.id); else { await sb.from("roster").delete().eq("round_id", moveFrom.id); await sb.from("rounds").update({ rn_campaign_id: null }).eq("id", moveFrom.id); } };
       let co: any, cycle: string | null, round: any = prev, byDate = false;
       const takeover: string[] = [];
