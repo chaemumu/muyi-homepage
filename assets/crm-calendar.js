@@ -996,7 +996,7 @@
     // 가이드 머리 오른쪽: [확인 완료] [선재계약] [가이드 복사]
     campLib().then(async () => { gBox.append(await window.CRM_CAMP.guideView(e.co, { before: el('span', { className: 'rc-acts' }, [ack, pre].filter(Boolean)) })); window.CRM_CAMP.memoSide(P.layer, e.co); }).catch(() => {});
   }
-  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단도 같은 번호, 메시지는 +1)
+  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단·메시지도 같은 번호)
   //  저장된 회차(모집 label, '-' = 회차 없음) > 이 회차 명단(rounds) > 지난 기준점 + 그 뒤 모집 수 > 끝난 회차(camp_round_done @ camp_round_cycle) + 그 뒤 모집 수
   // 회차를 바꾸면 그 뒤(오늘 이후) 모집 회차에 굳어 있던 번호(label)를 지워 이 회차 기준으로 다시 계산 → 어느 달·어느 달력에서 봐도 같은 번호 (2026-11-30)
   //  명단이 있는 회차(rounds.round_no)와 '회차 없음'(-)은 그대로 둠
@@ -1278,7 +1278,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=38');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=39');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {

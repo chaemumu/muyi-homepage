@@ -19,6 +19,17 @@ const ARGS = { co: { id: CO, name: '테스트 지점', phone: '010-9999-0000' },
 
 module.exports = [
   {
+    name: '회차 통일: 우상단 3회차 = 점주 안내 메시지도 3회차 (+1 없음)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '점주 안내');
+      assert.equal(await p.locator('.ca-rdsel').inputValue(), '3');
+      const msg = await p.locator('.ca-panel:not([hidden]) textarea').first().inputValue();
+      assert.match(msg, /^3회차 마감일은/m); assert.doesNotMatch(msg, /4회차/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '① 명단: [추가명단 생성]이 관리팀 TXT 왼쪽 · 기존 추가 명단 표시',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
@@ -128,7 +139,7 @@ module.exports = [
       assert.match(await p.locator('.ca-xbadge').innerText(), /추가 명단 · 마감 12\/20/);
       await tab(p, '점주 안내');
       const msg = await p.locator('.ca-panel:not([hidden]) textarea').first().inputValue();
-      assert.match(msg, /4회차 추가 명단 마감일은 \[ 12월 20일\]/); assert.match(msg, /추가C/); assert.doesNotMatch(msg, /블로거A/);
+      assert.match(msg, /3회차 추가 명단 마감일은 \[ 12월 20일\]/); assert.match(msg, /추가C/); assert.doesNotMatch(msg, /블로거A/);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
