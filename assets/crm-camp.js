@@ -798,7 +798,7 @@ textarea.ca-g.sm{min-height:100px}
     ]);
     const lbNo = /^\d+$/.test(lbQ.data?.label || '') ? +lbQ.data.label : null;
     const ex = exQ.data || {};
-    // 회차 = 모집 달력과 같은 번호 (달력에서 넘겨받음). 메시지(점주 안내·완료 보고·일정표·캘린더)에는 +1
+    // 회차 = 모집 달력과 같은 번호 (달력에서 넘겨받음). 메시지(점주 안내·완료 보고·일정표·캘린더)도 같은 번호 (2026-11-30~, 예전 +1 없앰)
     const roundNo0 = lbNo || (rnoNone ? null : rno) || round?.round_no || (ex.camp_round_cycle === cycle ? ex.camp_round_done : null) || null;
     const info = { price: '', must: '', opt: '', ...(ex.camp_info || {}) };
     // 지점 특이사항: 이름을 붙여 여러 개 (guidelines.fields.title). 이름별 최신이 현재 내용
@@ -809,7 +809,7 @@ textarea.ca-g.sm{min-height:100px}
       tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(), hist: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
-    const mno = () => (S.roundNo || 0) + 1; // 메시지 회차
+    const mno = () => S.roundNo || 1; // 메시지 회차 = 화면 회차 그대로 (회차 없음이면 1)
     const live = () => S.rows.filter((r) => !r.off);
     // 같은 브랜드 다른 지점·회차에도 있는 블로거 (블로그 아이디 기준)
     const dupB = (r) => { const l = S.dup.get(blogId(r.blog)); return l?.length ? el('span', { className: 'ca-dup', text: `중복 ${l.length}`, title: '같은 브랜드에서 이미 선정된 블로거\n' + l.map((x) => `· ${x.name} ${x.round_no ? x.round_no + '회차' : ''}${x.cycle_on ? ' (모집 ' + md(x.cycle_on) + ')' : ''}`).join('\n') }) : null; };
@@ -835,7 +835,7 @@ textarea.ca-g.sm{min-height:100px}
     const chip = (k, t) => { const s = el('span', {}, [el('i'), t]); s.style.setProperty('--c', STEP_C[k]); return s; };
     const opts = (from, sel, fmt) => Array.from({ length: Math.max(21, (sel || 0) + 1) - from }, (_, i) => el('option', { value: from + i, text: fmt(from + i), selected: from + i === sel }));
     const rnoOpts = () => [el('option', { value: '', text: '회차 없음', selected: !S.roundNo }), ...opts(1, S.roundNo, (n) => `${n}회차`)];
-    // 우상단 회차 = 지금 진행 중인 이 회차의 번호 설정 (② 점주 안내 등 메시지용, +1). 이동은 하지 않음 — 다른 회차로 이동은 명단 탭 '회차 명단' (2026-11-25~ 분리)
+    // 우상단 회차 = 지금 진행 중인 이 회차의 번호 설정 (② 점주 안내 등 메시지에도 같은 번호). 이동은 하지 않음 — 다른 회차로 이동은 명단 탭 '회차 명단' (2026-11-25~ 분리)
     async function setRound(v) {
       const n = v ? +v : null;
       S.roundNo = n; rdBadge.replaceChildren(...rnoOpts()); F.no.replaceChildren(...rlOpts());
@@ -850,9 +850,9 @@ textarea.ca-g.sm{min-height:100px}
       if (n && round?.id && !moved && !S.view) await sb.from('rounds').update({ round_no: n, round_label: lb }).eq('id', round.id); // 불러온 행은 [저장] 때 이 회차로 옮김
       if (n && (!ex.camp_round_cycle || ex.camp_round_cycle <= cycle)) { await sb.from('companies').update({ camp_round_done: n, camp_round_cycle: cycle }).eq('id', co.id); ex.camp_round_done = n; ex.camp_round_cycle = cycle; } // 다음 회차 자동 번호의 기준점
       window.CRM_CALENDAR?.refresh?.();
-      toast(n ? `${n}회차로 저장 · 메시지는 ${mno()}회차` : '회차 없음');
+      toast(n ? `${n}회차로 저장` : '회차 없음');
     }
-    const rdBadge = el('select', { className: 'fi ca-rdsel', title: '진행 중인 회차 설정 (모집 달력과 같은 번호) · 점주 안내 등 메시지에는 +1 · 다른 회차로 이동은 명단 탭 \'회차 명단\'' }, rnoOpts());
+    const rdBadge = el('select', { className: 'fi ca-rdsel', title: '진행 중인 회차 설정 (모집 달력과 같은 번호) · 점주 안내 등 메시지에도 같은 번호 · 다른 회차로 이동은 명단 탭 \'회차 명단\'' }, rnoOpts());
     rdBadge.onchange = () => setRound(rdBadge.value);
     const allBtn = el('button', { className: 'btn sm', type: 'button', text: '전체 회차 명단', title: '이 업체의 모든 회차 명단 (이름·전화·블로그 검색)', onclick: () => rosterAll(co, { cycle }) });
     const head = el('div', { className: 'ca-head' }, [
