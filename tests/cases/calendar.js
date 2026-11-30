@@ -154,4 +154,28 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '모집 팝업: 블로거 가이드 드롭다운을 바꾸면 그 버전으로 전환(camp_info.ver 저장) · 다음에 열면 그 버전',
+    async run({ browser, base, shot }) {
+      const data = (ver) => ({
+        companies: [{ id: 'c1', name: '가 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_info: { price: '기본가', ...(ver ? { ver } : {}) } }],
+        guidelines: [{ company_id: 'c1', kind: '체험단', body: '겨울 특이', fields: { title: '겨울', price: '겨울가' }, created_at: '2026-11-28' }, { company_id: 'c1', kind: '체험단', body: '기본 특이', fields: { title: '기본', price: '기본가' }, created_at: '2026-11-20' }],
+        camp_tasks: [{ company_id: 'c1', cycle_on: ym + '05', step: '모집', due_on: ym + '05', label: '3' }] });
+      const openPop = async (d) => {
+        const p = await adminPage(browser, base, { hash: '#calendar', data: d }); await p.waitForTimeout(1200);
+        await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+        await p.locator('.cc', { hasText: '가 지점' }).locator('.cc-n').first().click(); await p.waitForSelector('.gv select'); return p; };
+      const p = await openPop(data());
+      assert.equal(await p.$eval('.gv select', (s) => s.value), '겨울');
+      await p.selectOption('.gv select', '기본'); await p.waitForTimeout(400);
+      assert.match(await p.$eval('.gv-out', (t) => t.value), /기본가[\s\S]*기본 특이/);
+      const w = (await writes(p, 'companies')).filter((x) => x.payload?.camp_info);
+      assert.equal(w.at(-1)?.payload.camp_info.ver, '기본', JSON.stringify(w)); assert.equal(w.at(-1).payload.camp_info.price, '기본가');
+      assert.deepEqual(p.errors, []); await p.context().close();
+      const q = await openPop(data('기본'));
+      assert.equal(await q.$eval('.gv select', (s) => s.value), '기본');
+      assert.match(await q.$eval('.gv-out', (t) => t.value), /기본 특이/);
+      assert.deepEqual(q.errors, []); await q.context().close();
+    },
+  },
 ];
