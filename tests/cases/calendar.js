@@ -172,4 +172,33 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '회차 연동: 모집 팝업에서 회차를 바꾸면 뒤 달에 굳어 있던 번호를 지워 다음 달·다다음 달도 +1씩 · 모|완 저장은 번호를 굳히지 않음',
+    async run({ browser, base }) {
+      const t = (id, cycle, label, x) => ({ id, company_id: 'c1', cycle_on: cycle, step: '모집', due_on: cycle, label, ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-10T03:00:00Z', data: {
+        companies: [{ id: 'c1', name: '연동 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5] }],
+        camp_tasks: [t('t1', '2026-11-05', '3', { phase: '완' }), t('t2', '2026-12-05', '3'), t('t3', '2027-01-05', '-')],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      await p.locator('.cc', { hasText: '연동 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.rc-sel'); await p.selectOption('.rc-sel >> nth=0', '7'); await p.waitForTimeout(600);
+      const w = await writes(p, 'camp_tasks');
+      const clr = w.find((x) => x.op === 'update' && x.payload.label === null);
+      assert.ok(clr, '뒤 회차 label 지움: ' + JSON.stringify(w));
+      assert.deepEqual(clr.filt.id || clr.filt, clr.filt.id ? ['t2'] : clr.filt, JSON.stringify(clr));
+      // 다음 달 팝업에서 '완'만 눌러도 label은 그대로(비어 있음)
+      await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.pm-layer').forEach((x) => x.remove()));
+      await p.evaluate(() => window.__SB_DATA.camp_tasks.forEach((x) => { if (x.id === 't1') x.label = '7'; if (x.id === 't2') x.label = null; })); // 가짜 DB는 쓰기를 반영 안 함 → 직접 반영
+      await p.locator('button[title="다음 달"]').first().click(); await p.waitForTimeout(1500);
+      const chips = await p.$$eval('.cal-day', (ds) => ds.filter((x) => x.querySelector('.cc')).map((x) => x.dataset.d + ':' + x.innerText.replace(/\n/g, ' ')));
+      assert.ok(chips.some((c) => /^2026-12-05:.*\b8\b/.test(c)), '12월 = 7 + 1 = 8: ' + JSON.stringify(chips));
+      await p.locator('.cal-day[data-d="2026-12-05"] .cc', { hasText: '연동 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.rc-seg .wan'); await p.click('.rc-seg .wan'); await p.waitForTimeout(400);
+      const up = (await writes(p, 'camp_tasks')).filter((x) => x.op === 'upsert').pop();
+      assert.equal(up.payload.phase, '완'); assert.equal(up.payload.label, null, '자동 회차를 label로 굳히지 않음');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];

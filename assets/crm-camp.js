@@ -817,6 +817,7 @@ textarea.ca-g.sm{min-height:100px}
       const r1 = await (t ? sb.from('camp_tasks').update({ label: lb }).eq('id', t.id) : sb.from('camp_tasks').insert({ company_id: co.id, cycle_on: cycle, step: '모집', due_on: cycle, label: lb }));
       if (r1.error) { toast('회차 저장 실패: ' + r1.error.message); return; }
       lbQ.data = { label: lb };
+      await window.CRM_CALENDAR?.clearLater?.(co.id, cycle); // 뒤 회차에 굳은 번호 지움 → 다음 달부터 이 회차 기준 +1
       if (n && round?.id && !moved && !S.view) await sb.from('rounds').update({ round_no: n, round_label: lb }).eq('id', round.id); // 불러온 행은 [저장] 때 이 회차로 옮김
       if (n && (!ex.camp_round_cycle || ex.camp_round_cycle <= cycle)) { await sb.from('companies').update({ camp_round_done: n, camp_round_cycle: cycle }).eq('id', co.id); ex.camp_round_done = n; ex.camp_round_cycle = cycle; } // 다음 회차 자동 번호의 기준점
       window.CRM_CALENDAR?.refresh?.();
@@ -870,7 +871,7 @@ textarea.ca-g.sm{min-height:100px}
       if (S.roundNo && lbQ.data?.label !== String(S.roundNo)) {
         const lb = String(S.roundNo), { data: t } = await sb.from('camp_tasks').select('id').eq('company_id', co.id).eq('cycle_on', cycle).eq('step', '모집').maybeSingle();
         await (t ? sb.from('camp_tasks').update({ label: lb }).eq('id', t.id) : sb.from('camp_tasks').insert({ company_id: co.id, cycle_on: cycle, step: '모집', due_on: cycle, label: lb })).then(() => {}, () => {});
-        lbQ.data = { label: lb };
+        lbQ.data = { label: lb }; await window.CRM_CALENDAR?.clearLater?.(co.id, cycle);
       }
     }
 
