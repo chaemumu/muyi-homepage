@@ -382,6 +382,9 @@ textarea.ca-g.sm{min-height:100px}
 .memo-side .ca-sec b{font-size:13px}
 .memo-ta{flex:1;height:auto;min-height:220px;resize:vertical;font-size:13px;line-height:1.55}
 @media (max-width:900px){.pm-layer.has-memo{flex-direction:column;align-items:stretch;gap:0}.pm-layer.has-memo>.pm{width:100%!important;max-width:100%;height:auto!important;flex:1 1 auto;min-height:0;max-height:none}.memo-side{width:auto;border-radius:0;box-shadow:none;border-top:1px solid var(--line);max-height:180px}.memo-ta{min-height:70px}}
+.ca-hist{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--accent,#4A50D6) 10%,var(--surface));color:var(--accent,#4A50D6);font-size:10.5px;font-weight:800;white-space:nowrap;cursor:help;vertical-align:middle}
+.ca-tbl td.nick .ca-hist{display:table;margin:3px 0 0}
+.ca-hist.bad{background:color-mix(in srgb,#DC2626 14%,var(--surface));color:#DC2626}
 .ca-dup{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,#D9572B 14%,var(--surface));color:#C2410C;font-size:10.5px;font-weight:800;white-space:nowrap;cursor:help;vertical-align:middle}
 .ca-tbl td.nick{white-space:nowrap}.ca-tbl td.nick .fi{display:inline-block;width:calc(100% - 52px);min-width:80px}
 .ra-pm{width:min(860px,100%)!important}.ra-pm .ca-body{align-content:start}
@@ -797,13 +800,30 @@ textarea.ca-g.sm{min-height:100px}
     const S = {
       roundNo: roundNo0, teams: round?.teams || lbQ.data?.target || co.camp_teams || 10, // 모집 팝업 '모집 팀'(camp_tasks 모집 target) weeks: round?.review_weeks || 4,
       rows: ros.map((r) => ({ id: r.id, nickname: r.nickname || '', name: r.name || '', phone: r.phone || '', blog: r.blog_url || '', post: r.post_url || '', note: r.note || '', grade: r.grade || '', visits: r.visits, msg: '', off: r.cancelled, done: !!r.done })),
-      tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(),
+      tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(), hist: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
     const mno = () => (S.roundNo || 0) + 1; // 메시지 회차
     const live = () => S.rows.filter((r) => !r.off);
     // 같은 브랜드 다른 지점·회차에도 있는 블로거 (블로그 아이디 기준)
     const dupB = (r) => { const l = S.dup.get(blogId(r.blog)); return l?.length ? el('span', { className: 'ca-dup', text: `중복 ${l.length}`, title: '같은 브랜드에서 이미 선정된 블로거\n' + l.map((x) => `· ${x.name} ${x.round_no ? x.round_no + '회차' : ''}${x.cycle_on ? ' (모집 ' + md(x.cycle_on) + ')' : ''}`).join('\n') }) : null; };
+    // 블로거 이력 (2026-11-30~): 전체 업체 명단에서 같은 블로그 아이디의 선정·작성·미작성·취소 (RPC blogger_history, 이 회차 제외). 미작성·취소가 있으면 빨간색
+    const histAsked = new Set();
+    const loadHist = () => {
+      const ids = [...new Set(S.rows.map((r) => (blogId(r.blog) || '').toLowerCase()).filter((id) => id && !histAsked.has(id)))];
+      if (!ids.length) return; ids.forEach((id) => histAsked.add(id));
+      sb.rpc('blogger_history', { p_ids: ids, p_except: S.view?.row?.id || round?.id || null }).then(({ data }) => {
+        if (!Array.isArray(data) || !data.length) return; data.forEach((h) => h?.blog_id && S.hist.set(h.blog_id, h));
+        if (!P.L.isConnected) return; paintRows(); try { paintCheck(); } catch { /* 아직 탭 준비 전 */ }
+      }).catch(() => {});
+    };
+    const histB = (r) => {
+      const h = S.hist.get((blogId(r.blog) || '').toLowerCase()); if (!h || !h.picked) return null;
+      const bad = (h.missed || 0) + (h.cancelled || 0);
+      const text = bad ? `이력 ${h.picked} · ${[h.missed && `미작성 ${h.missed}`, h.cancelled && `취소 ${h.cancelled}`].filter(Boolean).join(' · ')}` : `이력 ${h.picked} · 작성 ${h.posted}`;
+      const recent = (h.recent || []).slice(0, 8).map((x) => `· ${x.st} ${x.co}${x.round ? ' ' + (/^\d+$/.test(x.round) ? x.round + '회차' : x.round) : ''}${x.on ? ' (' + md(x.on) + ')' : ''}`);
+      return el('span', { className: 'ca-hist' + (bad ? ' bad' : ''), text, title: `다른 회차·업체 체험단 이력 (블로그 아이디 기준)\n선정 ${h.picked} · 작성 ${h.posted} · 미작성 ${h.missed} · 취소 ${h.cancelled}${h.open ? ' · 진행 중 ' + h.open : ''}${recent.length ? '\n' + recent.join('\n') : ''}` });
+    };
     const complete = (r) => !!(r.done || r.post); // 완료 = 체크했거나 글 링크가 있음
     const phonesOf = (list) => list.map((r) => r.phone).filter(Boolean).join(', ');
     const chip = (k, t) => { const s = el('span', {}, [el('i'), t]); s.style.setProperty('--c', STEP_C[k]); return s; };
@@ -981,11 +1001,12 @@ textarea.ca-g.sm{min-height:100px}
     const tableWrap = el('div', { className: 'ca-scroll' }, el('table', { className: 'ca-tbl' }, [el('thead', {}, el('tr', {}, ['', '#', '닉네임', '이름', '연락처', '일 방문', '특이사항', '신청메시지'].map((h) => el('th', { text: h })))), tbody]));
     const listEmpty = empty('idea', '명단을 붙여넣거나 [텍스트로 넣기]로 넣으면 명단이 바로 만들어져요', '만든 명단은 점주 안내 멘트에 자동으로 들어갑니다.');
     const paintRows = () => {
+      loadHist(); // 새 명단이 들어오면 그 블로거 이력도 불러옴
       tbody.replaceChildren(...S.rows.map((r, i) => {
         const nk = el('input', { className: 'fi', value: r.nickname, placeholder: '닉네임' }); nk.oninput = () => { r.nickname = nk.value; changed(); };
         const nt = el('input', { className: 'fi', value: r.note, placeholder: '특이사항' }); nt.oninput = () => { r.note = nt.value; changed(); };
         const on = el('input', { type: 'checkbox', checked: !r.off, title: '선정 (끄면 취소)' }); on.onchange = () => { r.off = !on.checked; on.closest('tr').classList.toggle('off', r.off); changed(); };
-        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, on), el('td', { className: 'num', text: i + 1 }), el('td', { className: 'nick' }, [nk, dupB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }), el('td', { className: 'num', text: r.visits ?? '' }), el('td', { className: 'note' }, nt), el('td', { className: 'cmsg', text: r.msg, title: r.msg })]);
+        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, on), el('td', { className: 'num', text: i + 1 }), el('td', { className: 'nick' }, [nk, dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }), el('td', { className: 'num', text: r.visits ?? '' }), el('td', { className: 'note' }, nt), el('td', { className: 'cmsg', text: r.msg, title: r.msg })]);
       }));
       const has = !!S.rows.length;
       tableWrap.hidden = !has; txtRow.hidden = !has; listEmpty.hidden = has;
@@ -1311,7 +1332,7 @@ textarea.ca-g.sm{min-height:100px}
         const lk = el('input', { className: 'fi', value: r.post || '', placeholder: '글 링크 붙여넣기 (넣으면 완료)', disabled: r.off || !r.id });
         lk.onchange = async () => { const v = lk.value.trim(); if (await putRow(r, { post_url: v || null, done: v ? true : r.done })) { r.post = v; if (v) r.done = true; } paintCheck(); paintRem(); };
         const st = r.off ? ['취소', 'off'] : complete(r) ? ['완료', 'ok'] : ['미완료', 'no'];
-        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
+        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
           el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : '')]);
       }));
       reportT.value = reportTxt(); rankT.value = rankTxt(); paintKw();
