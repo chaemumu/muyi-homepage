@@ -547,6 +547,8 @@
 
   // 마감 연장 → 마감일을 +14일로 옮김 (2026-11-24~, 예전엔 2차마감을 따로 만들었음). 리뷰노트가 참여자 전원에게 연장 연락을 보내므로,
   // 이미 글을 올린(해당 없는) 블로거에게 보낼 안내 문자를 바로 연다 (문자는 알리고 연동 후 발송)
+  const CH = [['유튜브', '#E11D48'], ['인스타', '#C026D3'], ['숏폼·릴스', '#EA580C'], ['영상', '#2563EB'], ['블로그', '#16A34A'], ['기타', '#71717A']];
+  const CST = ['기획', '촬영', '편집', '업로드 완료', '보류'];
   const EXTEND_DAYS = 14;
   async function extendClose(e) {
     const due = addDays(e.due, EXTEND_DAYS);
@@ -616,128 +618,13 @@
     const tok = (S.drawTok = (S.drawTok || 0) + 1);
     if (!opt.quiet) S.box.classList.add('cal-busy'); // 팝업 닫고 다시 그릴 땐 흐리게 하지 않음
     let kids;
-    try { kids = S.tab === 'camp' ? await campView() : S.tab === 'contract' ? await contractView() : await contentView(); }
+    try { kids = S.tab === 'camp' ? await campView() : S.tab === 'contract' ? await (await contractLib()).contractView() : await (await contentLib()).contentView(); }
     catch (e) { kids = [el('div', { className: 'err', text: '불러오기 실패: ' + e.message })]; }
     if (tok !== S.drawTok) return; // 더 최신 draw가 있으면 버림
     S.box.classList.remove('cal-busy');
     const y = window.scrollY;
     S.box.replaceChildren(top, el('div', { className: 'stack' }, kids));
     window.scrollTo(0, y);
-  }
-
-  // ── 무이 콘텐츠 (자체 마케팅 제작 일정): 구글 캘린더처럼 날짜를 끌어 등록 · 막대를 끌어 옮기기 · 눌러서 수정 ──
-  const CH = [['유튜브', '#E11D48'], ['인스타', '#C026D3'], ['숏폼·릴스', '#EA580C'], ['영상', '#2563EB'], ['블로그', '#16A34A'], ['기타', '#71717A']];
-  const CH_C = Object.fromEntries(CH);
-  const CST = ['기획', '촬영', '편집', '업로드 완료', '보류'];
-  async function contentView() {
-    const days = gridDays(), today = todayKst();
-    const [{ data, error }, marks] = await Promise.all([sb.from('content_items').select('*').lte('starts_on', days[41]).gte('ends_on', days[0]).order('starts_on').limit(1000), loadMarks('content', days[0], days[41])]);
-    if (error) throw error;
-    const items = (S.mine ? (data || []).filter((x) => x.owner === me) : data || []).filter((x) => !S.cch || x.channel === S.cch);
-    // 채널 필터 (누르면 그 채널만)
-    const inMonth = (data || []).filter((x) => x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`);
-    const chSeg = el('div', { className: 'cal-seg cg-seg' }, [['', 'var(--accent)'], ...CH].map(([k, c]) => { const b = el('button', { type: 'button', className: (S.cch || '') === k ? 'on' : '', onclick: () => { S.cch = (S.cch || '') === k ? '' : k; draw(); } }, [el('i'), k || '전체', el('span', { className: 'n', text: (k ? inMonth.filter((x) => x.channel === k) : inMonth).length })]); b.style.setProperty('--c', c); return b; }));
-    // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
-    let sel = null; // 끌어서 고르는 중인 범위 {a, b}
-    const weeks = [];
-    for (let w = 0; w < 6; w++) {
-      const wd = days.slice(w * 7, w * 7 + 7);
-      const segs = items.filter((x) => x.starts_on <= wd[6] && x.ends_on >= wd[0]).map((x) => ({ x, a: Math.max(0, wd.indexOf(x.starts_on < wd[0] ? wd[0] : x.starts_on)), b: wd.indexOf(x.ends_on > wd[6] ? wd[6] : x.ends_on) }))
-        .sort((p, q) => p.a - q.a || (q.b - q.a) - (p.b - p.a));
-      const lanes = []; segs.forEach((g) => { let l = lanes.findIndex((end) => end < g.a); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = g.b; g.l = l; });
-      const MAXL = 4;
-      const row = el('div', { className: 'ct-week' });
-      wd.forEach((d, i) => {
-        const more = segs.filter((g) => g.l >= MAXL && g.a <= i && g.b >= i).length;
-        const c = el('div', { className: 'ct-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [el('div', { className: 'dn' }, el('b', { text: String(+d.slice(8)) })), more ? el('button', { type: 'button', className: 'cal-more', text: `+${more}개`, onclick: (e) => { e.stopPropagation(); dayList(d); } }) : null].filter(Boolean));
-        c.style.gridColumn = `${i + 1}`; c.dataset.d = d;
-        markCell(c, { cal: 'content', cat: S.cch || '전체', day: d, color: CH_C[S.cch] || 'var(--accent)', marks, onDbl: () => itemModal({ starts_on: d, ends_on: d, channel: S.cch || '' }) });
-        c.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.target.closest('.ct-bar, .cal-more, .mk-note, .mk-in')) return; e.preventDefault(); sel = { a: d, b: d }; grid.classList.add('dragging'); paintSel(); });
-        c.addEventListener('pointerenter', () => { if (sel) { sel.b = d; paintSel(); } if (mv) { mv.to = d; paintMove(); } });
-        row.append(c);
-      });
-      segs.filter((g) => g.l < MAXL).forEach((g) => {
-        const x = g.x, done = x.status === '업로드 완료';
-        const bar = el('button', { type: 'button', className: 'ct-bar' + (done ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title} · ${x.channel || '채널 없음'} · ${x.status}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
-          [el('span', { className: 'st', text: done ? '✓' : x.status === '기획' ? '' : x.status }), el('span', { className: 'tt', text: x.title })]);
-        bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', '#71717A');
-        bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; const cell = row.children[g.a]; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
-        bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
-        row.append(bar);
-      });
-      weeks.push(row);
-    }
-    // 끌어서 범위 고르기 → 손 떼면 등록 창
-    const allCells = () => [...grid.querySelectorAll('.ct-day')];
-    function paintSel() { const [a, b] = sel ? [sel.a, sel.b].sort() : ['', '']; allCells().forEach((c) => c.classList.toggle('pick', !!sel && c.dataset.d >= a && c.dataset.d <= b)); }
-    // 막대 옮기기
-    let mv = null, mvJustMoved = false;
-    function paintMove() { if (!mv) return; const delta = dayDiff(mv.to, mv.grab), a = addDays(mv.x.starts_on, delta), b = addDays(mv.x.ends_on, delta); if (delta) mv.moved = true; allCells().forEach((c) => c.classList.toggle('pick', mv.moved && c.dataset.d >= a && c.dataset.d <= b)); }
-    const up = async () => {
-      grid.classList.remove('dragging');
-      // 한 칸만 누름 = 완료 표시/메모(칸 클릭), 여러 날을 끌면 = 등록 창
-      if (sel) { const [a, b] = [sel.a, sel.b].sort(); sel = null; paintSel(); if (a !== b) itemModal({ starts_on: a, ends_on: b }); return; }
-      if (mv) {
-        const m = mv; mv = null; allCells().forEach((c) => c.classList.remove('pick'));
-        const delta = m.to ? dayDiff(m.to, m.grab) : 0;
-        if (!m.moved || !delta) return;
-        mvJustMoved = true; setTimeout(() => { mvJustMoved = false; }, 0);
-        const patch = { starts_on: addDays(m.x.starts_on, delta), ends_on: addDays(m.x.ends_on, delta) };
-        const { error } = await sb.from('content_items').update(patch).eq('id', m.x.id);
-        if (error) { toast('저장 실패: ' + error.message); return; }
-        toast(`${m.x.title} → ${md(patch.starts_on)}${patch.ends_on !== patch.starts_on ? ' ~ ' + md(patch.ends_on) : ''}`); draw();
-      }
-    };
-    document.removeEventListener('pointerup', S.ctUp || (() => {})); S.ctUp = up; document.addEventListener('pointerup', up);
-    // 막대를 4px 넘게 움직이면 그때부터 끌기 (그냥 누르면 수정 창)
-    const moveStart = (e) => { if (mv && !grid.classList.contains('dragging') && Math.hypot(e.clientX - mv.x0, e.clientY - mv.y0) > 4) grid.classList.add('dragging'); };
-    document.removeEventListener('pointermove', S.ctMove || (() => {})); S.ctMove = moveStart; document.addEventListener('pointermove', moveStart);
-    const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, DOW.map((w) => el('div', { className: 'cal-dow', text: w }))), ...weeks]);
-    function dayList(d) {
-      const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d);
-      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: x.status }), el('span', { className: 'tt', text: x.title })]); b.style.setProperty('--c', '#71717A'); return b; }));
-    }
-    // 오른쪽: 이번 달 상태별
-    const mine = inMonth.filter((x) => !S.cch || x.channel === S.cch);
-    const side = el('div', { className: 'cal-side' }, [
-      el('div', { className: 'card cs-card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: `${+S.month.slice(5)}월 콘텐츠` }), el('span', { className: 'n', text: mine.length })]),
-        el('div', { className: 'ct-stat' }, CST.map((st) => el('div', {}, [el('b', { text: mine.filter((x) => x.status === st).length }), el('small', { text: st })]))),
-        el('div', { className: 'cs-list' }, mine.filter((x) => x.status !== '업로드 완료').sort((a, b) => a.ends_on.localeCompare(b.ends_on)).slice(0, 12).map((x) => el('button', { type: 'button', className: 'cs-line', onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: x.ends_on < today ? 'late' : '', text: `${x.channel || '—'} · ${x.status} · ${x.ends_on < today ? '마감 지남 ' : ''}~${md(x.ends_on)}` }), el('span', { className: 'go', text: '›' })])))]),
-      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today }) }),
-    ]);
-    return [el('div', { className: 'cal-tools' }, [chSeg, el('span', { className: 'sp' }), el('span', { className: 'ct-hint', text: '빈 곳 두 번 = 등록 · 여러 날 끌어서 기간 등록 · 막대 끌어서 옮기기 · 한 번 = 완료 표시' })]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), side])];
-  }
-  // 콘텐츠 등록·수정 창
-  function itemModal(x) {
-    const isNew = !x.id;
-    const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
-    const F = { title: f('input', { value: x.title || '', placeholder: '예: 체험단 브이로그 2편 · 릴스 3개' }), s: f('input', { type: 'date', value: x.starts_on }), e: f('input', { type: 'date', value: x.ends_on || x.starts_on }),
-      owner: f('select', {}, [el('option', { value: '', text: '담당 없음' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === (isNew ? me : x.owner) }))]),
-      link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 3, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
-    let ch = x.channel || '', st = x.status || '기획';
-    const chips = (list, get, set, colors) => { const box = el('div', { className: 'fs-btns' }); const paint = () => box.replaceChildren(...list.map((v) => { const b = el('button', { type: 'button', className: 'chip' + (get() === v ? ' on' : ''), text: v, onclick: () => { set(v); paint(); } }); if (colors) b.style.setProperty('--c', colors[v]); return b; })); paint(); return box; };
-    F.s.oninput = () => { if (!F.e.value || F.e.value < F.s.value) F.e.value = F.s.value; };
-    const L = (t, c) => el('label', {}, [el('span', { className: 'lbl', text: t }), c]);
-    const err = el('div', { className: 'err' });
-    const save = async () => {
-      const title = F.title.value.trim(); if (!title) { err.textContent = '제목을 입력하세요'; return; }
-      if (!F.s.value) { err.textContent = '시작일을 고르세요'; return; }
-      const row = { title, channel: ch || null, status: st, starts_on: F.s.value, ends_on: F.e.value && F.e.value >= F.s.value ? F.e.value : F.s.value, owner: F.owner.value || null, owner_name: F.owner.value ? admins[F.owner.value] : null, link: F.link.value.trim() || null, memo: F.memo.value.trim() || null };
-      const q = isNew ? sb.from('content_items').insert(row) : sb.from('content_items').update(row).eq('id', x.id);
-      const { error } = await q; if (error) { err.textContent = '저장 실패: ' + error.message; return; }
-      P.close(); toast(isNew ? `${title} 등록` : '저장됨'); draw();
-    };
-    const del = isNew ? null : el('button', { className: 'btn ghost', type: 'button', text: '삭제', onclick: async () => { if (!confirm(`${x.title} 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().eq('id', x.id); if (error) { toast('삭제 실패: ' + error.message); return; } P.close(); toast('삭제됨'); draw(); } });
-    const P = popup(isNew ? '콘텐츠 추가' : '콘텐츠 수정', [
-      L('제목', F.title),
-      el('div', {}, [el('span', { className: 'lbl', text: '채널' }), chips(CH.map(([k]) => k), () => ch, (v) => { ch = ch === v ? '' : v; }, CH_C)]),
-      el('div', {}, [el('span', { className: 'lbl', text: '진행 상태' }), chips(CST, () => st, (v) => { st = v; })]),
-      el('div', { className: 'ct-form' }, [L('시작', F.s), L('끝', F.e), L('담당', F.owner)]),
-      L('링크', F.link), L('메모', F.memo), err,
-    ], [del, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
-    P.layer.firstChild.classList.add('ct-pm');
-    F.title.focus();
-    F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   }
 
   // 달력 칸 (월요일 시작, 6주)
@@ -856,7 +743,7 @@
 
   // 상세 열기: 모집 = 발표일·모집일 정하기 / 발표·마감·2차마감 = 같은 상세(명단·안내·가이드) + 링크 확인 · +14 연장
   async function openDetail(e, cfg) {
-    if (e.step === '모집') return recruitPopup(e, cfg);
+    if (e.step === '모집') return recruitLib().then((m) => m.recruitPopup(e, cfg));
     if (e.extra) { const { data: ts } = await sb.from('camp_tasks').select('step,due_on').eq('company_id', e.co.id).eq('cycle_on', e.cycle).in('step', ['발표', '마감']); const due = (st) => (ts || []).find((t) => t.step === st)?.due_on || undefined; return openCamp({ co: e.co, cycle: e.cycle, cfg, announce: due('발표'), deadline: due('마감'), rno: e.rno, rnoNone: e.rnoNone, xid: e.extra.id }); } // 추가 명단 마감 → 그 추가 명단만 따로 연 상세(2026-11-30~) — 연장·삭제·링크 확인은 회차 마감 칩에서
     let close = e.step === '마감' ? e : null;
     if (!close) {
@@ -885,121 +772,6 @@
       if (error) { toast('삭제 실패: ' + error.message); return false; } toast(`${e.co.name} ${md(e.due)} 2차마감 삭제`); draw({ quiet: true }); return true;
     }, extra: [extra[0], el('button', { className: 'btn sm', type: 'button', text: '발표 상세', onclick: () => openCamp({ ...args, extra: extra.slice(1) }) })].filter(Boolean) })).catch((x) => toast('화면을 불러오지 못했습니다: ' + x.message));
     openCamp({ ...args, extra });
-  }
-  // 모집 삭제: 이번 회차만(camp_tasks 모집 skipped, 직접 추가한 회차는 행 삭제) 또는 매월 그 날짜 규칙까지
-  async function delRecruit(e, P) {
-    const day = +e.cycle.slice(8), dim = new Date(+e.cycle.slice(0, 4), +e.cycle.slice(5, 7), 0).getDate();
-    const rds = e.co.recruit_days || [];
-    const ruleDay = e.adhoc ? null : rds.find((x) => Math.min(Number(x) || 1, dim) === day);
-    const { data: rd } = await sb.from('rounds').select('id').eq('company_id', e.co.id).eq('cycle_on', e.cycle).maybeSingle();
-    const warn = rd ? '\n(저장된 명단은 지우지 않고 남겨둡니다)' : '';
-    const once = async () => {
-      if (!confirm(`${e.co.name} ${md(e.cycle)} 모집 회차를 삭제할까요?\n발표·마감 일정도 같이 사라집니다.${warn}`)) return;
-      const { error } = e.adhoc
-        ? await sb.from('camp_tasks').delete().eq('company_id', e.co.id).eq('cycle_on', e.cycle)
-        : await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: e.cycle, step: '모집', due_on: e.task?.due_on || e.cycle, skipped: true }, { onConflict: 'company_id,cycle_on,step' });
-      if (error) { toast('삭제 실패: ' + error.message); return; }
-      D.close(); P.close(); toast(`${e.co.name} ${md(e.cycle)} 모집 삭제`); draw();
-    };
-    const rule = async () => {
-      if (!confirm(`${e.co.name} 매월 ${ruleDay}일 모집을 그만할까요?\n이번 회차부터 매월 ${ruleDay}일 일정이 더 이상 생기지 않습니다.${warn}`)) return;
-      await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: e.cycle, step: '모집', due_on: e.task?.due_on || e.cycle, skipped: true }, { onConflict: 'company_id,cycle_on,step' });
-      if (await saveDays(e.co, rds.filter((x) => x !== ruleDay).map(Number))) { D.close(); P.close(); }
-    };
-    const D = popup(`${e.co.name} · ${mdw(e.due)} 모집 삭제`, [
-      el('div', { className: 'hint', text: ruleDay ? `매월 ${rds.join(', ')}일 모집 업체입니다. 이번 회차만 지울지, 매월 ${ruleDay}일 모집 자체를 그만할지 고르세요.` : '직접 추가한 회차입니다.' }),
-    ], [el('button', { className: 'btn ghost', type: 'button', text: '취소', onclick: () => D.close() }), el('span', { className: 'sp' }),
-      ruleDay ? el('button', { className: 'btn', type: 'button', text: `매월 ${ruleDay}일 모집 그만하기`, onclick: rule }) : null,
-      el('button', { className: 'btn primary', type: 'button', text: '이번 회차만 삭제', onclick: once })].filter(Boolean));
-    D.layer.querySelector('.pm-f').classList.add('rc-f');
-  }
-  // 모집 팝업 (간결): [회차] / [계약 회차] [모|완] — 모두 바로 저장
-  //  회차 = camp_tasks 모집 label (바꾸면 그 회차 rounds.round_no도) · 계약 회차 = companies.camp_round_total(업체 공통, 비우면 계약에서 자동) · 진행 = phase
-  //  자동 값(기록으로 계산)은 옵션 글자 뒤 '·자동'. 발표일은 발표 달력에서
-  function recruitPopup(e, cfg) {
-    // 회차·모|완 = 업체의 지금 회차(e.cur, 모든 달 칩 공통)에 저장 · 모집 팀은 이 회차에 (2026-12-01)
-    const save = async (patch, msg, own) => {
-      const cy = own ? e.cycle : e.cur?.cycle_on || e.cycle, tk = cy === e.cycle ? e.task : e.cur;
-      const { data, error } = await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: cy, step: '모집', due_on: tk?.due_on || (cy === e.cycle ? e.due || e.cycle : cy), label: tk?.label ?? null, phase: tk?.phase ?? null, ...patch }, { onConflict: 'company_id,cycle_on,step' }).select().single(); // 모집 팀·모|완만 저장할 땐 자동 회차를 label로 굳히지 않음 (굳히면 앞 회차를 바꿔도 이 달은 옛 번호로 남음)
-      if (error) { toast('저장 실패: ' + error.message); return false; }
-      if (cy === e.cycle) e.task = data;
-      if (!own || e.cur?.cycle_on === cy) e.cur = data;
-      P.mark(); toast(`${e.co.name} ${md(cy)} → ${msg}`); return true;
-    };
-    const opts = (n, sel, auto, unit, none) => [el('option', { value: '', text: none }), ...Array.from({ length: n }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}${unit}${auto && sel === i + 1 ? ' ·자동' : ''}`, selected: sel === i + 1 }))];
-    const rSel = el('select', { className: 'fi rc-sel', title: '이번 회차 (모든 달력·상세에 같은 번호)' }, opts(Math.max(20, e.rno || 0, e.total || 0), e.rno, e.rnoAuto, '회차', '회차 자동'));
-    rSel.insertBefore(el('option', { value: '-', text: '회차 없음', selected: (e.cur || e.task)?.label === '-' }), rSel.options[1]);
-    rSel.onchange = async () => {
-      const v = rSel.value || null, n = /^\d+$/.test(v || '') ? +v : null; // '' = 자동 · '-' = 회차 없음
-      if (!(await save({ label: v }, n ? n + '회차' : v === '-' ? '회차 없음' : '회차 자동'))) return;
-      const cy = e.cur?.cycle_on || e.cycle;
-      if (n) await sb.from('rounds').update({ round_no: n, round_label: v }).eq('company_id', e.co.id).eq('cycle_on', cy);
-      await clearLater(e.co.id, cy);
-      e.rno = n; e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); });
-    };
-    const tSel = el('select', { className: 'fi rc-sel', title: '계약 회차 (업체 공통 · 비우면 계약 기간으로 자동 · 영구 = 회차 계속, 재계약 임박 없음)' }, opts(Math.max(36, e.total || 0), e.total, e.totalAuto, '회 계약', '계약 —'));
-    tSel.append(el('option', { value: '0', text: '영구 (회차 계속)', selected: e.co.camp_round_total === 0 }));
-    tSel.onchange = async () => {
-      const v = tSel.value ? +tSel.value : null;
-      const { error } = await sb.from('companies').update({ camp_round_total: v }).eq('id', e.co.id);
-      if (error) { toast('저장 실패: ' + error.message); return; }
-      e.co.camp_round_total = v; e.total = v || null; e.perm = v === 0; e.totalAuto = false; [...tSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); P.mark(); toast(`${e.co.name} 계약 ${v === 0 ? '영구' : v ? v + '회차' : '자동'}`);
-    };
-    // 모집 팀 수 (이번 회차): camp_tasks 모집 target · 그 회차 rounds.teams도 같이 (명단 탭 '모집 팀') · 비우면 업체 기본(camp_teams)
-    const nT = e.task?.target ?? null;
-    const mSel = el('select', { className: 'fi rc-sel rc-teams', title: '이번 회차 모집 팀 수' }, [el('option', { value: '', text: e.co.camp_teams ? `${e.co.camp_teams}팀 ·기본` : '모집 팀 —' }), ...Array.from({ length: Math.max(30, nT || 0) }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}팀 모집`, selected: nT === i + 1 }))]);
-    mSel.onchange = async () => {
-      const v = mSel.value ? +mSel.value : null;
-      if (!(await save({ target: v }, v ? `${v}팀 모집` : '모집 팀 기본', true))) return;
-      if (v) await sb.from('rounds').update({ teams: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
-    };
-    const ph = el('div', { className: 'rc-seg', role: 'group' });
-    const paintPh = () => ph.replaceChildren(...[['모', '모집 중'], ['완', '모집 완료']].map(([k, t]) => el('button', { type: 'button', className: (k === '모' ? 'mo' : 'wan') + ((e.cur || e.task)?.phase === k ? ' on' : ''), title: t + ' · 다시 누르면 해제', onclick: async () => { const v = (e.cur || e.task)?.phase === k ? null : k; if (await save({ phase: v }, v ? t : '진행 해제')) { e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); paintPh(); } } }, [k, el('span', { text: t })])));
-    paintPh();
-    // 선재계약: 다음 계약 회차 + 계약일 → 지금 계약 회차를 다 쓰면 자동 갱신 (applyPreRenew)
-    const pre = el('button', { className: 'btn sm rc-pre', type: 'button' });
-    const paintPre = () => { const q = preQ(e.co); pre.classList.toggle('on', !!q); pre.textContent = q ? `선재계약 +${q}` : '선재계약'; pre.title = q ? `${e.co.camp_renew_next_on ? md(e.co.camp_renew_next_on) + ' 계약 · ' : ''}지금 계약 회차를 다 쓰면 ${q}회 계약 1회차로 자동 갱신 · 눌러서 수정·삭제` : '재계약 임박 전에 미리 재계약한 경우 — 다음 계약 회차 등록'; };
-    paintPre();
-    pre.onclick = () => {
-      const q0 = preQ(e.co);
-      const n = el('select', { className: 'fi rc-sel' }, Array.from({ length: 36 }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}회 계약`, selected: (q0 || (e.renewed ? 0 : e.total) || 10) === i + 1 })));
-      const d = el('input', { className: 'fi', type: 'date', value: e.co.camp_renew_next_on || todayKst() });
-      const put = async (q, on) => {
-        const patch = { camp_renew_next: q, camp_renew_next_on: q ? on || todayKst() : null };
-        const { error } = await sb.from('companies').update(patch).eq('id', e.co.id);
-        if (error) { toast('저장 실패: ' + error.message); return; }
-        [e.co, ...(S.coAll || []).filter((c) => c.id === e.co.id && c !== e.co)].forEach((c) => Object.assign(c, patch));
-        await addMemo(e.co, q ? `${md(patch.camp_renew_next_on)} 선재계약 +${q}회` : `${md(todayKst())} 선재계약 취소`, P.layer.querySelector('.memo-ta'));
-        if (q) P.layer.querySelector('.rc-ack')?.remove();
-        paintPre(); P.mark(); D.close(); toast(`${e.co.name} ${q ? `선재계약 +${q}회차` : '선재계약 삭제'}`);
-      };
-      const D = popup(`${e.co.name} · 선재계약`, [
-        el('div', { className: 'hint', text: `지금 계약 ${e.renewed ? '' : (e.total ? e.total + '회차 중 ' : '')}${e.rno ? e.rno + '회차' : ''} 진행 중. 다음 계약을 미리 등록하면 빨간 표시·재계약 임박에서 빠지고, 지금 계약 회차를 다 쓰면 다음 모집부터 1회차로 자동 갱신됩니다.` }),
-        el('div', { className: 'rc-row' }, [n, d]),
-      ], [el('button', { className: 'btn ghost', type: 'button', text: '취소', onclick: () => D.close() }),
-        q0 ? el('button', { className: 'btn ghost rc-del', type: 'button', text: '선재계약 삭제', onclick: () => put(null) }) : null,
-        el('span', { className: 'sp' }),
-        el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: () => put(+n.value, d.value) })].filter(Boolean));
-    };
-    const gBox = el('div', { className: 'rc-guide' });
-    const P = popup(`${e.co.name} · ${mdw(e.due)} 모집`, [
-      el('div', { className: 'rc-row' }, [rSel, el('span', { className: 'rc-slash', text: '/' }), tSel, mSel, ph]), gBox,
-    ], [
-      el('button', { className: 'btn sm ghost', type: 'button', text: '⚙ 매월 모집일', onclick: () => { P.close(); editDays(e.co); } }),
-      el('button', { className: 'btn sm ghost rc-del', type: 'button', text: '삭제', onclick: () => delRecruit(e, P) }),
-      el('span', { className: 'sp' }),
-      e.ann ? el('button', { className: 'btn sm', type: 'button', text: '발표 상세', onclick: () => { P.close(); openDetail({ ...e, step: '발표', due: e.ann }, cfg); } }) : null,
-    ].filter(Boolean));
-    P.layer.querySelector('.pm').classList.add('rc-pm');
-    P.layer.querySelector('.pm-f').classList.add('rc-f');
-    // 블로거 가이드 보기(읽기 전용, 버전 선택) + 업체 메모
-    const ack = renewRed(e) ? el('button', { className: 'btn sm rc-ack', type: 'button', text: '확인 완료', title: `계약 ${e.total}회차 중 ${e.rno}회차 — 재계약 확인했으면 눌러서 빨간 표시 끄기`, onclick: async () => {
-      const { error } = await sb.from('companies').update({ camp_renew_ack: e.total }).eq('id', e.co.id);
-      if (error) { toast('저장 실패: ' + error.message); return; }
-      e.co.camp_renew_ack = e.total; (S.coAll || []).forEach((c) => { if (c.id === e.co.id) c.camp_renew_ack = e.total; }); ack.dataset.gone = '1'; ack.remove(); P.mark(); toast(`${e.co.name} 재계약 확인 완료`);
-    } }) : null;
-    // 가이드 머리 오른쪽: [확인 완료] [선재계약] [가이드 복사]
-    campLib().then(async () => { gBox.append(await window.CRM_CAMP.guideView(e.co, { before: el('span', { className: 'rc-acts' }, [ack, pre].filter(Boolean)) })); window.CRM_CAMP.memoSide(P.layer, e.co); }).catch(() => {});
   }
   // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단도 같은 번호, 메시지는 +1)
   //  저장된 회차(모집 label, '-' = 회차 없음) > 이 회차 명단(rounds) > 지난 기준점 + 그 뒤 모집 수 > 끝난 회차(camp_round_done @ camp_round_cycle) + 그 뒤 모집 수
@@ -1105,70 +877,6 @@
     return [...last.values()].filter(renewRed).sort((a, b) => (a.total - a.rno) - (b.total - b.rno) || a.co.name.localeCompare(b.co.name));
   }
 
-  // ── 모집 보류 지점: 재계약 · 홀딩 두 칸 (camp_holds, 팀 공유). 업체명 + 메모(예: 3완/3회차 · 10월에 재개) ──
-  const HB = [['renew', '재계약', '#16A34A', '재계약 대기 · 회차 다 쓴 지점'], ['hold', '홀딩 · 모집 보류', '#D97706', '잠시 멈춘 지점 · 재개 시점 메모']];
-  // 데이터를 먼저 받아 그린 뒤 돌려준다 (늦게 채워지며 달력이 아래로 밀리는 현상 방지)
-  async function holdBoard(soon = [], cfg) {
-    const wrap = el('div', { className: 'hb-wrap' });
-    const load = async () => {
-      const { data, error } = await sb.from('camp_holds').select('*').order('sort').order('created_at').limit(500);
-      if (error) { wrap.replaceChildren(el('div', { className: 'hint', text: '모집 보류 지점을 불러오지 못했습니다: ' + error.message })); return; }
-      suggestList();
-      const soonCard = el('div', { className: 'card hb hb-soon' }, [
-        el('div', { className: 'hb-h' }, [el('i'), el('h3', { text: '재계약 임박' }), el('span', { className: 'n', text: soon.length })]),
-        el('div', { className: 'hb-list' }, soon.length ? soon.map((e) => el('div', { className: 'hb-row', title: '눌러서 모집 팝업 — [확인 완료]로 빼기', onclick: () => openDetail(e, cfg) }, [
-          el('b', { text: e.co.name }), el('span', { className: 'hb-rt', text: `${e.rno}/${e.total}` }),
-          el('small', { text: `${md(e.cycle)} 모집 · 남은 ${Math.max(0, e.total - e.rno)}회차 · ${e.co.manager_owner_name || e.co.sales_owner_name || '미배정'}` })])) : [el('div', { className: 'hb-empty', text: '계약 회차가 1회 이하 남은 지점이 없습니다' })]),
-        el('div', { className: 'hb-foot', text: '계약 회차 − 진행 회차 ≤ 1 · 모집 팝업 [확인 완료]로 빼기' }),
-      ]);
-      soonCard.style.setProperty('--c', '#DC2626');
-      const cards = HB.map(([k, title, c, ph]) => {
-        const list = (data || []).filter((x) => x.kind === k);
-        const nm = el('input', { className: 'fi nm', placeholder: '업체명', autocomplete: 'off' }); nm.setAttribute('list', 'cal-sugg');
-        const nt = el('input', { className: 'fi', placeholder: '메모 (예: 3완/3회차 · 10월에 재개)' });
-        const add = async () => {
-          const name = nm.value.trim(); if (!name) { nm.focus(); return; }
-          const co = findCo(name, S.coAll || []);
-          const { error: e } = await sb.from('camp_holds').insert({ kind: k, name: co?.name || name, company_id: co?.id || null, note: nt.value.trim() || null, sort: list.length, created_by: me });
-          if (e) { toast('저장 실패: ' + e.message); return; } load();
-        };
-        [nm, nt].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) add(); }));
-        const card = el('div', { className: 'card hb' }, [
-          el('div', { className: 'hb-h' }, [el('i'), el('h3', { text: title }), el('span', { className: 'n', text: list.length })]),
-          el('div', { className: 'hb-list' }, list.length ? list.map((x) => el('div', { className: 'hb-row', title: '눌러서 수정', onclick: () => editHold(x, load) }, [
-            el('b', { text: x.name }), el('button', { className: 'x', type: 'button', text: '✕', title: '빼기', onclick: async (e) => { e.stopPropagation(); if (!confirm(`${x.name}을(를) ${title}에서 뺄까요?`)) return; const { error: er } = await sb.from('camp_holds').delete().eq('id', x.id); if (er) { toast('삭제 실패: ' + er.message); return; } load(); } }),
-            x.note ? el('small', { text: x.note }) : null].filter(Boolean))) : [el('div', { className: 'hb-empty', text: ph })]),
-          el('div', { className: 'hb-add' }, [nm, nt, el('button', { className: 'btn sm', type: 'button', text: '추가', onclick: add })]),
-        ]);
-        card.style.setProperty('--c', c);
-        return card;
-      });
-      wrap.replaceChildren(cards[0], soonCard, cards[1]);
-    };
-    await load();
-    return wrap;
-  }
-  function editHold(x, done) {
-    const nm = el('input', { className: 'fi', value: x.name }); nm.setAttribute('list', 'cal-sugg');
-    const nt = el('textarea', { className: 'fi', value: x.note || '', rows: 3, placeholder: '예: 3완/3회차 · 10월에 재개' });
-    const kd = el('select', { className: 'fi' }, HB.map(([k, t]) => el('option', { value: k, text: t, selected: k === x.kind })));
-    const P = popup(`${x.name} · 모집 보류 지점`, [
-      el('label', {}, [el('span', { className: 'lbl', text: '업체명' }), nm]),
-      el('label', {}, [el('span', { className: 'lbl', text: '메모' }), nt]),
-      el('label', {}, [el('span', { className: 'lbl', text: '칸' }), kd]),
-    ], [
-      x.company_id ? el('button', { className: 'btn ghost', type: 'button', text: '업체 상세', onclick: () => { P.close(); openCompanyFromToday(x.company_id); } }) : null,
-      el('span', { className: 'sp' }),
-      el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: async () => {
-        const name = nm.value.trim(); if (!name) return;
-        const f = findCo(name, S.coAll || []);
-        const { error } = await sb.from('camp_holds').update({ name: f?.name || name, company_id: f?.id || (name === x.name ? x.company_id : null), note: nt.value.trim() || null, kind: kd.value, updated_at: new Date().toISOString() }).eq('id', x.id);
-        if (error) { toast('저장 실패: ' + error.message); return; } P.close(); done();
-      } }),
-    ].filter(Boolean));
-    P.layer.querySelector('.pm-f').classList.add('rc-f');
-  }
-
   async function campView() {
     const today = todayKst();
     if (!['오늘', ...STEPS].includes(S.cstep)) S.cstep = '오늘';
@@ -1184,7 +892,7 @@
     const [from, to] = isToday ? [dlSpan[0] || S.day, span[span.length - 1]] : [days[0], days[41]];
     const [{ ev: all, noDays, cfg, pending: pendAll }, marks] = await Promise.all([campEvents(from, to), loadMarks('camp', from, to)]);
     await fillRounds(all);
-    const board = holdBoard(await renewSoon(today), cfg);
+    const soon = await renewSoon(today); const board = recruitLib().then((m) => m.holdBoard(soon, cfg));
     const ev = S.mine ? all.filter((e) => isMine(e.co)) : all;
     const pending = S.mine ? pendAll.filter((e) => isMine(e.co)) : pendAll;
     const who = (e) => e.co.manager_owner_name || e.co.sales_owner_name || '미배정';
@@ -1297,6 +1005,11 @@
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
   const campLib = () => loadScript('/assets/crm-camp.js?v=41');
+  const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
+  const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=2', 'content');
+  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
@@ -1356,89 +1069,6 @@
     const stale = Object.entries(lastTouch).filter(([, t]) => t < cut).map(([id, t]) => ({ co: byId.get(id), t }));
     return { low, empty, stale, co: co || [] };
   }
-  // 계약 그룹: 진행 중 · 재계약 지남 · 홀딩 · 종료(계약종료·환불·양도) · 정보 없음(재계약일·결제일 비어 있음)
-  const CGROUPS = [['all', '전체', 'var(--accent)'], ['run', '진행 중', '#16A34A'], ['past', '재계약 지남', '#E11D48'], ['hold', '홀딩', '#D97706'], ['end', '종료', '#71717A'], ['none', '정보 없음', '#7C3AED']];
-  const groupOf = (c, today) => {
-    const g = ['all'];
-    if (c.run_status === '진행 중') g.push(c.next_renew_due && c.next_renew_due < today ? 'past' : 'run');
-    else if (c.run_status === '홀딩') g.push('hold');
-    else g.push('end');
-    if (!c.next_renew_due || !c.last_paid_at) g.push('none');
-    return g;
-  };
-  async function contractView() {
-    const days = gridDays(); const today = todayKst();
-    if (!S.cc || Date.now() - S.cc.at > 60000) S.cc = { at: Date.now(), p: Promise.all([execAlerts(), sb.from('companies').select('id,name,run_status,service_type,next_renew_due,last_paid_at,total_paid_won,sales_owner,manager_owner,sales_owner_name,manager_owner_name').eq('stage', '결제').limit(3000)]) };
-    const [[A, all], marks] = await Promise.all([S.cc.p.catch((e) => { S.cc = null; throw e; }), loadMarks('contract', days[0], days[41])]);
-    const f = (l) => S.mine ? l.filter((x) => isMine(x.co || x)) : l;
-    const cos = f(all.data || []);
-    const groups = Object.fromEntries(CGROUPS.map(([k]) => [k, []])); cos.forEach((c) => groupOf(c, today).forEach((g) => groups[g].push(c)));
-    if (!S.cgroup) S.cgroup = 'all';
-    const cur = groups[S.cgroup];
-    const seg = el('div', { className: 'cal-seg cg-seg' }, CGROUPS.map(([k, t, c]) => { const b = el('button', { type: 'button', className: S.cgroup === k ? 'on' : '', onclick: () => { S.cgroup = k; draw(); } }, [el('i'), t, el('span', { className: 'n', text: groups[k].length })]); b.style.setProperty('--c', c); return b; }));
-    const byDay = {}; cur.filter((c) => c.next_renew_due && c.next_renew_due >= days[0] && c.next_renew_due <= days[41]).forEach((c) => { (byDay[c.next_renew_due] = byDay[c.next_renew_due] || []).push(c); });
-    // 칩: 진행 중은 D-day 색, 홀딩·종료(계약종료·환불·양도)는 상태로 표시 (전체 탭에서 한눈에)
-    const chip = (c) => { const dd = dayDiff(c.next_renew_due, today); const st = c.run_status === '진행 중' ? null : c.run_status;
-      const tag = st ? (st === '홀딩' ? '홀딩' : st === '환불' ? '환불' : '종료') : dd < 0 ? '지남' : 'D-' + dd;
-      const cls = st ? (st === '홀딩' ? ' hold' : ' end') : dd <= 7 ? ' hot' : dd > 30 ? ' cold' : '';
-      const b = el('button', { type: 'button', draggable: true, className: 'chip-ev rn-chip' + cls, title: `${c.name} · ${st || '진행 중'} · 재계약 ${c.next_renew_due} (${dd < 0 ? -dd + '일 지남' : 'D-' + dd}) — 누르면 업체 열기 · 끌어서 다른 날짜로 옮기기`, onclick: (e) => { e.stopPropagation(); openCompanyFromToday(c.id); } }, [el('span', { className: 's', text: tag }), el('span', { className: 'n', text: c.name })]);
-      b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'renew', c, label: c.name }, b.closest('.pm-layer')); });
-      b.addEventListener('dragend', () => endDrag(b.closest('.pm-layer')));
-      return b; };
-    // 재계약일 옮기기 (끌어다 놓기)
-    const dropRenew = async (c, d) => {
-      if (d === c.next_renew_due) return;
-      if (!confirm(`${c.name} 재계약일\n${c.next_renew_due} → ${d}\n\n바꿀까요?`)) return;
-      const { error } = await sb.from('companies').update({ next_renew_due: d }).eq('id', c.id);
-      if (error) { toast('저장 실패: ' + error.message); return; }
-      document.querySelector('.pm-layer')?.remove();
-      toast(`${c.name} 재계약일 → ${md(d)}`); S.cc = null; await draw(); flash([d]);
-    };
-    const pri = (c) => ({ '진행 중': 0, 홀딩: 1 })[c.run_status] ?? 2;
-    const cells = days.map((d) => { const list = (byDay[d] || []).sort((a, b) => pri(a) - pri(b) || a.name.localeCompare(b.name));
-      const cell = el('div', { className: 'cal-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [el('div', { className: 'dn' }, el('b', { text: String(+d.slice(8)) })), ...list.slice(0, 4).map(chip), list.length > 4 ? el('button', { type: 'button', className: 'cal-more', text: `+${list.length - 4}곳 더`, onclick: (e) => { e.stopPropagation(); popup(`${+d.slice(5, 7)}월 ${+d.slice(8)}일 재계약 ${list.length}곳`, list.map(chip)); } }) : null].filter(Boolean));
-      markCell(cell, { cal: 'contract', cat: S.cgroup, day: d, color: (CGROUPS.find(([k]) => k === S.cgroup) || CGROUPS[0])[2], marks, add: (v) => addRenew(v, d, all.data || []) });
-      dropZone(cell, d, (g) => g.kind === 'renew' && dropRenew(g.c, d));
-      return cell; });
-    const grid = el('div', { className: 'cal-grid' }, [...DOW.map((w) => el('div', { className: 'cal-dow', text: w })), ...cells]);
-    // 그룹 목록 (정렬 · 빠진 정보 표시)
-    const SORT = { renew: ['재계약일순', (a, b) => String(a.next_renew_due || '9999').localeCompare(String(b.next_renew_due || '9999'))], paid: ['최근 결제순', (a, b) => String(b.last_paid_at || '').localeCompare(String(a.last_paid_at || ''))], name: ['이름순', (a, b) => a.name.localeCompare(b.name)] };
-    if (!S.csort) S.csort = 'renew';
-    const sortSel = el('select', { className: 'fi', onchange: (e) => { S.csort = e.target.value; draw(); } }, Object.entries(SORT).map(([k, [t]]) => el('option', { value: k, text: t, selected: S.csort === k })));
-    const miss = (c) => [!c.next_renew_due && '재계약일 없음', !c.last_paid_at && '결제일 없음', !(c.manager_owner_name || c.sales_owner_name) && '담당 없음'].filter(Boolean);
-    const rows = cur.slice().sort(SORT[S.csort][1]);
-    const RUNC = { '진행 중': '#16A34A', 홀딩: '#D97706', 계약종료: '#A1A1AA', 환불: '#DC2626', 양도: '#71717A' };
-    const tbl = el('div', { className: 'card' }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: `${CGROUPS.find(([k]) => k === S.cgroup)[1]} ${rows.length}곳` }), sortSel]),
-      rows.length ? el('div', { className: 'tbl-wrap cg-wrap' }, el('table', { className: 'tbl cg-tbl' }, [
-        el('thead', {}, el('tr', {}, ['업체', '상태', '구분', '담당', '최근 결제', '재계약', '확인할 것', ''].map((h) => el('th', { text: h })))),
-        el('tbody', {}, rows.slice(0, 300).map((c) => { const dd = c.next_renew_due ? dayDiff(c.next_renew_due, today) : null; const m = miss(c); const st = el('span', { className: 'pill', text: c.run_status || '—' }); st.style.setProperty('--c', RUNC[c.run_status] || '#71717A');
-          return el('tr', { className: 'click', onclick: () => openCompanyFromToday(c.id) }, [el('td', {}, el('b', { text: c.name })), el('td', {}, st), el('td', { className: 'sub', text: c.service_type || '—' }), el('td', { className: 'sub', text: c.manager_owner_name || c.sales_owner_name || '미배정' }),
-            el('td', { className: 'sub', text: c.last_paid_at || '—' }), el('td', { className: dd != null && dd < 0 ? 'err' : 'sub', text: c.next_renew_due ? `${c.next_renew_due}${dd < 0 ? ` (${-dd}일 지남)` : dd <= 30 ? ` (D-${dd})` : ''}` : '—' }),
-            el('td', {}, m.length ? el('span', { className: 'cg-miss', text: m.join(' · ') }) : el('span', { className: 'sub', text: '—' })), el('td', {}, el('button', { className: 'btn sm ghost', type: 'button', text: '열기' }))]); })),
-      ])) : el('div', { className: 'cs-empty cs-char' }, [el('img', { src: '/assets/brand/muyi-char-idea.webp', alt: '' }), '이 그룹에 해당하는 업체가 없습니다.']),
-    ]);
-    const soon = cos.filter((c) => c.run_status === '진행 중' && c.next_renew_due && dayDiff(c.next_renew_due, today) <= 30 && dayDiff(c.next_renew_due, today) >= -30).sort((a, b) => a.next_renew_due.localeCompare(b.next_renew_due));
-    // 옆 카드: 업체당 한 줄(항목 묶음), 줄 전체 클릭 → 업체, 5줄 넘으면 [더 보기]
-    const sec = (key, title, items, emptyT) => {
-      const open = S.secOpen?.[key]; const n = items.length;
-      const more = n > 5 ? el('button', { className: 'cs-more', type: 'button', text: open ? '접기' : `${n - 5}곳 더 보기`, onclick: () => { S.secOpen = { ...S.secOpen, [key]: !open }; paintSide(); } }) : null;
-      return el('div', { className: 'card cs-card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: title }), el('span', { className: 'n', text: n })]),
-        ...(n ? [el('div', { className: 'cs-list' + (open ? ' open' : '') }, (open ? items : items.slice(0, 5)).map(([c, sub, cls]) => el('button', { type: 'button', className: 'cs-line', onclick: () => openCompanyFromToday(c.id) }, [el('b', { text: c.name }), el('small', { className: cls || '', text: sub }), el('span', { className: 'go', text: '›' })]))), more] : [el('div', { className: 'cs-empty', text: emptyT })]).filter(Boolean)]);
-    };
-    const byCo = (list, fmt) => { const m = new Map(); list.forEach((x) => { const k = x.co.id; if (!m.has(k)) m.set(k, { co: x.co, xs: [] }); m.get(k).xs.push(x); }); return [...m.values()].map(({ co, xs }) => [co, fmt(xs)]); };
-    const low = f(A.low), empty = f(A.empty), stale = f(A.stale);
-    const side = el('div', { className: 'cal-side' });
-    const paintSide = () => side.replaceChildren(
-      sec('soon', '재계약 임박 (±30일)', soon.map((c) => { const dd = dayDiff(c.next_renew_due, today); return [c, `${md(c.next_renew_due)} · ${dd < 0 ? -dd + '일 지남' : 'D-' + dd} · ${c.manager_owner_name || c.sales_owner_name || '미배정'}`, dd <= 7 ? 'late' : '']; }), '30일 안에 재계약할 업체가 없습니다.'),
-      sec('low', '실행 소진 임박 (남은 20% 이하)', byCo(low, (xs) => xs.map((x) => `${x.d.item} ${Number(x.left).toLocaleString()}/${Number(x.d.planned).toLocaleString()} 남음`).join(' · ')), '없습니다.'),
-      sec('empty', '실행 소진 완료 → 재계약 제안', byCo(empty, (xs) => `${xs.map((x) => x.d.item).join(' · ')} 완료`).map((r) => [...r, 'late']), '없습니다.'),
-      sec('stale', '실행 수량 입력 필요 (14일)', stale.map((x) => [x.co, `마지막 수정 ${kstDay(x.t)}`]), '모든 업체 수량이 최신입니다.'),
-    );
-    paintSide();
-    return [el('div', { className: 'cal-tools' }, [seg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), tbl]), side])];
-  }
-
   // 오늘 할 일용: 오늘 + 지난 미완료 체험단 일정
   async function todayCamp() {
     const today = todayKst(); const cfg = await loadCfg();
@@ -1446,5 +1076,7 @@
     return { ev: ev.filter((e) => !e.done), toggle };
   }
 
+  // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
+  const CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, isMine, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
