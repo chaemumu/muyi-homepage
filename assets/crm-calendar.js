@@ -3,10 +3,8 @@
 // 체험단 일정은 업체의 '매월 모집일'(companies.recruit_days)로 만들고, 완료·날짜 변경만 camp_tasks에 저장한다.
 // 단계 간격(모집일 기준 +일)은 crm_settings.camp_offsets. 추적 시작일(camp_start) 이전 일정은 지난 미완료로 세지 않는다.
 (function () {
-  const BASE_STEPS = ['모집', '발표', '마감'];
   const STEPS = ['모집', '발표', '마감', '2차마감'];
   const STEP_COLOR = { 모집: '#3B6FC4', 발표: '#B7791F', 마감: '#D9572B', '2차마감': '#A23E62' }; // crm-camp.js STEP_C와 같은 색
-  const STEP_HINT = { 모집: '모집글 업로드 · 링크 취합', 발표: '선정 · 가이드라인 · 일정 안내', 마감: '마감 인원 확인 · 링크 취합', '2차마감': '부족 인원 마감 확인' };
   const DOW = ['월', '화', '수', '목', '금', '토', '일'];
   const pad = (n) => String(n).padStart(2, '0');
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -419,11 +417,6 @@
     ev.filter((e) => e.step === '2차마감').forEach((e) => { const d = ev.find((x) => x.step === '마감' && !x.extra && x.co.id === e.co.id && x.cycle === e.cycle); if (d) { e.ann = d.ann; e.dl = d.dl; } });
     return { ev, noDays, cfg, pending };
   }
-  // 체험단 기간 (일정 이미지·구글 캘린더용): 모집일 ~ 발표 · 체험+리뷰 = 발표 다음날 ~ 마감 전날 · 마감
-  function campPeriod(cycle, cfg) {
-    const ann = addDays(cycle, cfg.off.발표 || 0), dl = addDays(cycle, cfg.off.마감 || 0);
-    return { recruitFrom: cycle, recruitTo: ann, announce: ann, reviewFrom: addDays(ann, 1), reviewTo: addDays(dl, -1), deadline: dl };
-  }
   async function saveTask(e, patch) {
     const row = { company_id: e.co.id, cycle_on: e.cycle, step: e.step, due_on: e.task?.due_on || null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null,
       target: e.task?.target ?? null, closed: e.task?.closed ?? null, ...patch };
@@ -432,7 +425,6 @@
     e.task = data; e.done = !!data.done_at; return true;
   }
   const toggle = (e) => saveTask(e, { done_at: e.done ? null : new Date().toISOString(), done_by: e.done ? null : me });
-  const moveDue = (e, due) => saveTask(e, { due_on: due || null });
   // 날짜 옮기기: 모집·마감·2차마감은 그것만, 발표는 마감도 같은 일수만큼 (마감을 따로 옮겨뒀으면 그 날짜도 같이)
   async function moveStep(e, to) {
     const from = e.due;
@@ -579,7 +571,6 @@
     }
     return true;
   }
-  const evState = (e, today, start) => e.done ? 'done' : e.due < today && e.due >= start ? 'late' : e.due < start ? 'muted' : '';
 
   function mount(box) {
     S.box = box;
@@ -1010,10 +1001,10 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=41');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=42');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=2', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=3', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
