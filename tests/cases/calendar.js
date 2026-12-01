@@ -37,7 +37,7 @@ module.exports = [
     name: '모집 탭: 계약 회차 − 진행 회차 ≤ 1 → 회차 빨간색 · 재계약 임박 칸 · [확인 완료]로 끄기',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
-      const p = await adminPage(browser, base, { hash: '#calendar', data: {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: { // 오늘이 5일 전이면 이번 달 회차가 아직 '최근 회차'가 아님 → 20일로 고정
         companies: [co('c1', '임박 지점'), co('c2', '여유 지점'), co('c3', '확인한 지점', { camp_renew_ack: 10 })],
         camp_tasks: ['c1', 'c2', 'c3'].map((id) => ({ company_id: id, cycle_on: ym + '05', step: '모집', due_on: ym + '05', label: id === 'c2' ? '5' : '9' })),
       } });
@@ -229,6 +229,28 @@ module.exports = [
       await drag('2026-11-05', '2026-12-02'); await p.waitForTimeout(800);
       assert.ok(!(await writes(p, 'companies')).some((x) => x.payload.recruit_days), '다른 달 = 모집일 안 바꿈');
       assert.ok((await writes(p, 'camp_tasks')).some((x) => x.op === 'upsert' && x.payload.cycle_on === '2026-11-05' && x.payload.due_on === '2026-12-02'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '회차 월별 통일: 이번 회차만 삭제한 모집일은 안 셈 · 지난 달은 거꾸로 (10·11·12월 한 줄)',
+    async run({ browser, base }) {
+      const co = (id, name, x) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], ...x });
+      const t = (c, cycle, label, x) => ({ company_id: c, cycle_on: cycle, step: '모집', due_on: cycle, label, ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-20T10:00:00+09:00', data: {
+        companies: [co('a', '삭제 지점'), co('b', '기준 지점', { camp_round_done: 12, camp_round_cycle: '2026-11-30' })],
+        camp_tasks: [t('a', '2026-11-03', '9'), t('a', '2026-11-30', null, { skipped: true }), t('b', '2026-11-30', '12')],
+        rounds: [{ id: 'r1', company_id: 'a', cycle_on: '2026-11-30', round_no: 9, state: '진행' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const nos = async () => Object.fromEntries(await p.$$eval('.cc', (cs) => cs.map((c) => [c.querySelector('.cc-n')?.innerText.trim(), c.querySelector('.cc-lb')?.innerText.trim() || ''])));
+      const prevM = () => p.locator('.cal-mbar .icon-btn').first().click(), nextM = () => p.locator('.cal-mbar .icon-btn').nth(1).click();
+      const nov = await nos(); assert.match(nov['삭제 지점'] || '', /\b9\b/, JSON.stringify(nov)); assert.match(nov['기준 지점'] || '', /\b12\b/);
+      await nextM(); await p.waitForTimeout(1200);
+      const dec = await nos(); assert.match(dec['삭제 지점'] || '', /\b10\b/, '12월 = 11월 + 1 (삭제한 11/30 안 셈): ' + JSON.stringify(dec)); assert.match(dec['기준 지점'] || '', /\b13\b/);
+      await prevM(); await prevM(); await p.waitForTimeout(1200);
+      const oct = await nos(); assert.match(oct['기준 지점'] || '', /\b11\b/, '10월 = 11월 − 1: ' + JSON.stringify(oct));
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

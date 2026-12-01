@@ -1014,7 +1014,7 @@
   const recLabel = (e) => String((e.step === '모집' ? e.task : e.rec)?.label || '');
   async function fillRounds(evs) {
     if (!evs.length) return;
-    await loadScript('/assets/crm-rounds.js?v=1');
+    await loadScript('/assets/crm-rounds.js?v=2');
     const rec = evs.filter((e) => e.step === '모집');
     const ids = [...new Set(evs.map((e) => e.co.id))];
     const rows = []; for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('rounds').select('company_id,cycle_on,round_no').in('company_id', ids.slice(i, i + 150)); rows.push(...(data || []).filter((r) => r.round_no != null && r.cycle_on)); }
@@ -1028,6 +1028,8 @@
     evs.forEach((e) => { if (/^\d+$/.test(recLabel(e)) && !labeled.has(`${e.co.id}|${e.cycle}`)) rows.push({ company_id: e.co.id, cycle_on: e.cycle, round_no: +recLabel(e), lb: true }); }); // 직접 정한 회차도 기준점 (명단보다 우선)
     const by = new Map(); rows.forEach((r) => { if (!by.has(r.company_id)) by.set(r.company_id, []); by.get(r.company_id).push(r); });
     by.forEach((rs) => rs.sort((a, b) => (b.lb ? 1 : 0) - (a.lb ? 1 : 0))); // 같은 모집일이면 label이 명단보다 우선
+    // 이번 회차만 삭제한 모집일: 모집 수에서 빼고 그날 명단 번호도 기준점에서 뺌 → 어느 달을 봐도 같은 번호 (2026-12-01)
+    const skips = new Map(); mt.filter((t) => t.skipped).forEach((t) => { if (!skips.has(t.company_id)) skips.set(t.company_id, []); skips.get(t.company_id).push(t.cycle_on); });
     const cyc = new Map(); evs.forEach((e) => { if (!cyc.has(e.co.id)) cyc.set(e.co.id, new Set()); cyc.get(e.co.id).add(e.cycle); });
     mt.filter((t) => !t.skipped && coBy.has(t.company_id) && !regular(coBy.get(t.company_id), t.cycle_on)).forEach((t) => { if (!cyc.has(t.company_id)) cyc.set(t.company_id, new Set()); cyc.get(t.company_id).add(t.cycle_on); }); // 직접 추가한 모집 회차도 모집 수에
     // 계약 회차: 업체에 직접 정한 값 > 최근 계약 기간(개월 + 연장) × 매월 모집 횟수
@@ -1040,7 +1042,7 @@
     rec.forEach((e) => { [e.total, e.totalAuto] = totalOf(e.co); e.perm = e.co.camp_round_total === 0; }); // 영구 지점 = 계약 회차 없음 → 재계약 임박 대상 아님
     evs.forEach((e) => { // 회차 규칙 = assets/crm-rounds.js (rn-import와 같은 파일)
       const rs = by.get(e.co.id) || [], seen = cyc.get(e.co.id) || new Set();
-      const r = window.CRM_ROUNDS.roundNo({ co: e.co, cycle: e.cycle, label: recLabel(e), own: rs.find((x) => x.cycle_on === e.cycle)?.round_no, anchors: rs, extra: [...seen], seen });
+      const r = window.CRM_ROUNDS.roundNo({ co: e.co, cycle: e.cycle, label: recLabel(e), own: rs.find((x) => x.cycle_on === e.cycle)?.round_no, anchors: rs, extra: [...seen], seen, skip: skips.get(e.co.id) || [] });
       e.rno = r.no; e.rnoAuto = r.auto; if (r.none) e.rnoNone = true;
     });
     await applyPreRenew(evs, totalOf);
