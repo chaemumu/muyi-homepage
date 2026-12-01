@@ -256,4 +256,21 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '지난 달 발표·마감 칩도 모집처럼 \'N완\' (회색·검정 섞이지 않게)',
+    async run({ browser, base }) {
+      const co = (id, name) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5] });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [co('a', '자동 지점'), co('b', '저장 지점')],
+        camp_tasks: [{ company_id: 'a', cycle_on: '2026-10-05', step: '모집', due_on: '2026-10-05', label: '3' }, { company_id: 'b', cycle_on: '2026-11-05', step: '모집', due_on: '2026-11-05', label: '7' },
+          ...['a', 'b'].map((c) => ({ company_id: c, cycle_on: '2026-11-05', step: '발표', due_on: '2026-11-12' }))],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^발표/ }).first().click(); await p.waitForTimeout(1200);
+      await p.locator('.cal-mbar .icon-btn').first().click(); await p.waitForTimeout(1200);
+      const lb = await p.$$eval('.cal-day:not(.out) .cc', (cs) => cs.map((c) => [c.querySelector('.cc-n').innerText, c.querySelector('.cc-lb')?.innerText, c.querySelector('.cc-lb')?.className]));
+      assert.deepEqual(lb.map((x) => x[1]).sort(), ['4완', '7완'], JSON.stringify(lb)); assert.ok(lb.every((x) => /wan/.test(x[2]) && !/auto/.test(x[2])));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
