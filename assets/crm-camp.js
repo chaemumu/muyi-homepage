@@ -382,8 +382,11 @@ textarea.ca-g.sm{min-height:100px}
 .memo-side{flex:none;width:260px;align-self:center;max-height:min(520px,calc(var(--vh,100vh) - 32px));display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--surface);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .memo-side .ca-sec{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .memo-side .ca-sec b{font-size:13px}
-.memo-ta{flex:1;height:auto;min-height:220px;resize:vertical;font-size:13px;line-height:1.55}
-@media (max-width:900px){.pm-layer.has-memo{flex-direction:column;align-items:stretch;gap:0}.pm-layer.has-memo>.pm{width:100%!important;max-width:100%;height:auto!important;flex:1 1 auto;min-height:0;max-height:none}.memo-side{width:auto;border-radius:0;box-shadow:none;border-top:1px solid var(--line);max-height:180px}.memo-ta{min-height:70px}}
+.memo-box{flex:none;display:flex;flex-direction:column;gap:8px}
+.memo-box+.memo-box{padding-top:10px;border-top:1px solid var(--line,rgba(128,128,128,.25))}
+.memo-ta{flex:none;height:150px;resize:vertical;font-size:13px;line-height:1.55}
+.memo-ta.memo-dun{height:110px}
+@media (max-width:900px){.pm-layer.has-memo{flex-direction:column;align-items:stretch;gap:0}.pm-layer.has-memo>.pm{width:100%!important;max-width:100%;height:auto!important;flex:1 1 auto;min-height:0;max-height:none}.memo-side{width:auto;border-radius:0;box-shadow:none;border-top:1px solid var(--line);max-height:300px;overflow:auto}.memo-ta,.memo-ta.memo-dun{height:80px}}
 .ca-hist{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--accent,#4A50D6) 10%,var(--surface));color:var(--accent,#4A50D6);font-size:10.5px;font-weight:800;white-space:nowrap;cursor:help;vertical-align:middle}
 .ca-tbl td.nick .ca-hist{display:table;margin:3px 0 0}
 .ca-hist.bad{background:color-mix(in srgb,#DC2626 14%,var(--surface));color:#DC2626}
@@ -563,23 +566,32 @@ textarea.ca-g.sm{min-height:100px}
     await load();
     return box;
   }
-  // 업체 메모 (업체 전체 1개, companies.camp_memo): 캘린더의 모든 팝업 옆에 같은 메모 — 입력하면 자동 저장
+  // 업체 메모 (업체 전체 1개씩): 캘린더의 모든 팝업 옆에 같은 메모 — 입력하면 자동 저장
+  //  ① 업체 메모 = companies.camp_memo · ② 재촉 문자 기록 = companies.camp_dun_memo (둘 다 업체별, 같은 방식)
+  const MEMOS = [
+    { col: 'camp_memo', title: '업체 메모', ph: '이 업체 메모 (모든 회차·팝업 공통)\n예: 사장님 오전 통화 X, 주차 2대', cls: '' },
+    { col: 'camp_dun_memo', title: '재촉 문자 기록', ph: '재촉 문자 보낸 기록 (업체별)\n예: 11/28 일주일 전 안내 · 12/1 내일 마감 안내', cls: ' memo-dun' },
+  ];
   async function memoSide(layerEl, co) {
     if (!layerEl?.isConnected || layerEl.querySelector('.memo-side')) return;
-    const { data } = await sb.from('companies').select('camp_memo,camp_memo_at,camp_memo_by').eq('id', co.id).maybeSingle();
+    const cols = MEMOS.flatMap((m) => [m.col, m.col + '_at', m.col + '_by']).join(',');
+    const { data } = await sb.from('companies').select(cols).eq('id', co.id).maybeSingle();
     if (!layerEl.isConnected) return;
-    const ta = el('textarea', { className: 'fi memo-ta', value: data?.camp_memo || '', placeholder: '이 업체 메모 (모든 회차·팝업 공통)\n예: 사장님 오전 통화 X, 주차 2대' });
-    const st = el('small', { className: 'ca-when' });
-    const when = (at, by) => { st.textContent = at ? `수정 ${kstShort(at)}${by && admins[by] ? ' · ' + admins[by] : ''}` : '아직 메모 없음'; };
-    when(data?.camp_memo_at, data?.camp_memo_by);
-    let t = null, last = ta.value;
-    const save = async () => { clearTimeout(t); const v = ta.value.trim(); if (v === last.trim()) return; const at = new Date().toISOString();
-      const { error } = await sb.from('companies').update({ camp_memo: v || null, camp_memo_at: at, camp_memo_by: me }).eq('id', co.id);
-      if (error) { st.textContent = '저장 실패: ' + error.message; return; } last = ta.value; when(at, me); };
-    ta.oninput = () => { st.textContent = '입력 중…'; clearTimeout(t); t = setTimeout(save, 900); };
-    ta.onblur = save;
+    const box = (m, i) => {
+      const ta = el('textarea', { className: 'fi memo-ta' + m.cls, value: data?.[m.col] || '', placeholder: m.ph });
+      const st = el('small', { className: 'ca-when' });
+      const when = (at, by) => { st.textContent = at ? `수정 ${kstShort(at)}${by && admins[by] ? ' · ' + admins[by] : ''}` : '아직 기록 없음'; };
+      when(data?.[m.col + '_at'], data?.[m.col + '_by']);
+      let t = null, last = ta.value;
+      const save = async () => { clearTimeout(t); const v = ta.value.trim(); if (v === last.trim()) return; const at = new Date().toISOString();
+        const { error } = await sb.from('companies').update({ [m.col]: v || null, [m.col + '_at']: at, [m.col + '_by']: me }).eq('id', co.id);
+        if (error) { st.textContent = '저장 실패: ' + error.message; return; } last = ta.value; when(at, me); };
+      ta.oninput = () => { st.textContent = '입력 중…'; clearTimeout(t); t = setTimeout(save, 900); };
+      ta.onblur = save;
+      return el('div', { className: 'memo-box' + m.cls }, [el('div', { className: 'ca-sec' }, [el('b', { text: m.title }), i === 0 ? el('small', { className: 'ca-when', text: co.name }) : null].filter(Boolean)), ta, st]);
+    };
     layerEl.classList.add('has-memo');
-    layerEl.append(el('aside', { className: 'memo-side', onclick: (e) => e.stopPropagation() }, [el('div', { className: 'ca-sec' }, [el('b', { text: '업체 메모' }), el('small', { className: 'ca-when', text: co.name })]), ta, st]));
+    layerEl.append(el('aside', { className: 'memo-side', onclick: (e) => e.stopPropagation() }, MEMOS.map(box)));
   }
   // 전체 회차 명단: 이 업체 모든 회차(rounds) 명단 + 검색(닉네임·이름·전화·블로그)
   async function rosterAll(co, { cycle } = {}) {
