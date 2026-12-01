@@ -158,6 +158,33 @@ module.exports = [
     },
   },
   {
+    name: '오늘 업무: 단계 달력 완료 표시(cal_marks)가 같은 날짜 업체 줄·칸에 같은 색 · 칸 클릭 = 보여주는 날짜 전부 완료',
+    async run({ browser, base }) {
+      const co = (id) => ({ id, name: '지점' + id, stage: '결제', run_status: '진행 중' });
+      const t = (id, due, step) => ({ id: 't' + id + step, company_id: id, cycle_on: '2026-11-01', step, due_on: due });
+      const mk = (cat, day) => ({ cal: 'camp', cat, day, filled: true, notes: [] });
+      const data = {
+        companies: ['A', 'B', 'C', 'D'].map(co),
+        camp_tasks: [t('A', '2026-11-27', '마감'), t('B', '2026-11-28', '2차마감'), t('C', '2026-11-29', '마감'), t('D', '2026-11-30', '발표')],
+        cal_marks: [mk('마감', '2026-11-27'), mk('2차마감', '2026-11-28')],
+      };
+      const p = await adminPage(browser, base, { hash: '#calendar', data, now: '2026-11-30T10:00:00+09:00' });
+      await p.waitForSelector('.td-col'); await p.waitForTimeout(600);
+      const s = await p.$$eval('.td-col', (cs) => cs.map((c) => ({ h: c.querySelector('h3').innerText, on: c.querySelector('.td-body').classList.contains('mk-on'), done: [...c.querySelectorAll('.td-item.td-done b')].map((b) => b.innerText.replace(/\s+/g, ' ')) })));
+      const dlc = s.find((c) => /마감/.test(c.h)), ann = s.find((c) => c.h === '발표');
+      // 마감 달력 11/27 · 2차마감 달력 11/28 완료 → 그 줄만 색, 11/29는 아직 → 칸 전체는 아님
+      assert.deepEqual(dlc.done, ['11/27(금)지점A', '11/28(토)지점B'], JSON.stringify(s)); assert.equal(dlc.on, false);
+      assert.deepEqual(ann.done, []); assert.equal(ann.on, false);
+      if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT, fullPage: false });
+      // 마감 칸 빈 곳 클릭 → 아직 안 된 날짜(마감 11/28·11/29)만 저장 (같은 cal_marks 행 = 달력에도 색)
+      const box = (await p.$$('.td-col .td-body'))[2]; const b = await box.boundingBox();
+      await box.click({ position: { x: b.width / 2, y: b.height - 10 } }); await p.waitForTimeout(600);
+      const w = (await writes(p, 'cal_marks')).filter((x) => x.op === 'upsert').map((x) => `${x.payload.cat}|${x.payload.day}|${x.payload.filled}`).sort();
+      assert.deepEqual(w, ['마감|2026-11-28|true', '마감|2026-11-29|true'], JSON.stringify(w));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '회차 연동: 화면 밖 지난 모집 회차 label이 기준점 → 이번 달 모집·마감 칩 같은 번호',
     async run({ browser, base }) {
       const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); const old = d.toISOString().slice(0, 8) + '05';

@@ -298,6 +298,8 @@
 .ca-extra{display:flex;gap:6px}
 .td-d{font-size:10.5px;font-weight:800;color:var(--t2);background:var(--muted);border-radius:5px;padding:1px 6px;margin-right:4px}
 .td-item.off-day{background:color-mix(in srgb,var(--c) 5%,var(--surface))}
+.td-item.td-done{background:color-mix(in srgb,var(--c) 34%,var(--surface));border-color:color-mix(in srgb,var(--c) 55%,var(--surface))}
+.td-item.td-done b{color:color-mix(in srgb,var(--c) 60%,var(--t1))}
 .td-h h3{white-space:nowrap}
 .td-from{min-width:0;font-size:11.5px;font-weight:700;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .td-span{font-size:12px;font-weight:700;color:var(--t3)}
@@ -788,17 +790,30 @@
     if (dl.childElementCount !== S.sugg.list.length) dl.replaceChildren(...S.sugg.list.slice(0, 3000).map((v) => el('option', { value: v })));
   }
   // add(text): 업체명이면 그 업체 일정으로 등록 + 상세 열기 → true, 아니면 false(메모로 남김) · onDbl: 두 번 클릭을 직접 처리(콘텐츠 등록 창)
-  function markCell(cell, { cal, cat, day, color, marks, add, onDbl }) {
+  //  fills: 완료 표시가 걸리는 [분류, 날짜] 목록 (오늘 업무 칸 = 그 칸이 보여주는 날짜 전부, 기본 = 이 칸 하나) · onPaint: 완료 상태가 바뀔 때마다 (업체 줄 색 다시 칠하기)
+  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, fills, onPaint }) {
     const key = `${cat}|${day}`; let cur = marks.get(key);
+    const fk = fills || [[cat, day]];
+    const isOn = () => fk.every(([c, d]) => marks.get(`${c}|${d}`)?.filled);
     cell.classList.add('mk'); cell.style.setProperty('--mk', color);
     const notes = el('div', { className: 'mk-notes' });
     const paint = () => {
-      cell.classList.toggle('mk-on', !!cur?.filled);
+      const on = isOn(); cell.classList.toggle('mk-on', on);
       const dbl = onDbl ? '두 번 클릭 = 등록' : add ? '두 번 클릭 = 일정 추가(업체명) · 메모' : '두 번 클릭 = 메모';
-      cell.title = cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
+      cell.title = on ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
       notes.replaceChildren(...(cur?.notes || []).map((t, i) => el('button', { type: 'button', className: 'mk-note', text: t, title: '직접 적은 메모 — 누르면 수정·삭제', onclick: (x) => { x.stopPropagation(); editNote(i); } })));
     };
-    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); };
+    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); onPaint?.(); };
+    // 완료 표시 켜기/끄기: fills 전부 같은 상태로 (달력 칸과 같은 cal_marks 행 → 달력·오늘 업무 어디서 바꿔도 같이 보임)
+    const toggle = async () => {
+      const v = !isOn();
+      for (const [c, d] of fk) {
+        const k = `${c}|${d}`, m = marks.get(k); if (!!m?.filled === v) continue;
+        const r = await saveMark(cal, c, d, m, { filled: v }); if (r === undefined) break;
+        if (r) marks.set(k, r); else marks.delete(k); if (k === key) cur = r || null;
+      }
+      paint(); onPaint?.();
+    };
     const editNote = (i) => { const v = prompt('메모 수정 (비우면 삭제)', cur.notes[i]); if (v === null) return; const n = [...cur.notes]; if (v.trim()) n[i] = v.trim(); else n.splice(i, 1); put({ notes: n }); };
     const input = () => {
       if (notes.querySelector('.mk-in')) return;
@@ -818,9 +833,9 @@
     };
     let t = null;
     const empty = (x) => !x.target.closest('button, a, input, select, .cc');
-    cell.addEventListener('click', (x) => { if (!empty(x)) return; clearTimeout(t); t = setTimeout(() => put({ filled: !cur?.filled }), 240); });
+    cell.addEventListener('click', (x) => { if (!empty(x)) return; clearTimeout(t); t = setTimeout(toggle, 240); });
     cell.addEventListener('dblclick', (x) => { if (!empty(x)) return; clearTimeout(t); if (onDbl) onDbl(); else input(); });
-    cell.append(notes); paint();
+    cell.append(notes); paint(); onPaint?.();
   }
 
   // 두 번 클릭 → 업체명 입력 → 그 단계 일정으로 등록하고 바로 상세
@@ -1221,9 +1236,14 @@
       const col = (step) => {
         const dl = step === '마감', days = dl ? dlSpan : span;
         const list = ev.filter((e) => inDay(e) && (dl ? isDl(e) : e.step === step)).sort((a, b) => a.due.localeCompare(b.due) || (a.step === '2차마감') - (b.step === '2차마감') || byName(a, b));
-        const body = el('div', { className: 'td-body' }, list.map((e) => { const b = el('button', { type: 'button', className: 'td-item' + (!dl && e.due !== S.day ? ' off-day' : ''), title: '눌러서 상세 열기', onclick: () => openDetail(e, cfg) }, [el('b', {}, [days.length > 1 ? el('span', { className: 'td-d', text: mdw(e.due) }) : null, e.co.name].filter(Boolean)), e.step === '2차마감' ? el('span', { className: 'td-tag', text: '2차마감' }) : el('span'), el('small', { text: sub(e) })]); b.style.setProperty('--c', STEP_COLOR[e.step]); return b; }));
+        const items = list.map((e) => { const b = el('button', { type: 'button', className: 'td-item' + (!dl && e.due !== S.day ? ' off-day' : ''), title: '눌러서 상세 열기', onclick: () => openDetail(e, cfg) }, [el('b', {}, [days.length > 1 ? el('span', { className: 'td-d', text: mdw(e.due) }) : null, e.co.name].filter(Boolean)), e.step === '2차마감' ? el('span', { className: 'td-tag', text: '2차마감' }) : el('span'), el('small', { text: sub(e) })]); b.style.setProperty('--c', STEP_COLOR[e.step]); return [e, b]; });
+        const body = el('div', { className: 'td-body' }, items.map(([, b]) => b));
         if (!list.length) body.append(el('div', { className: 'td-empty', text: '없음' }));
-        markCell(body, { cal: 'camp', cat: step, day: S.day, color: STEP_COLOR[step], marks, add: (v) => addCamp(step, v, S.day) });
+        // 완료 색 = 단계 달력과 같은 칸(cal_marks: 단계 × 날짜). 업체 줄은 자기 단계·날짜 칸이 완료면 색, 칸 전체는 보여주는 날짜가 모두 완료면 색
+        //  (모집·발표 = 오늘 + 이어지는 휴무일, 마감 = 전날 달력분 + 그 사이 2차마감이 있는 날)
+        const fills = [...days.map((d) => [step, d]), ...(dl ? [...new Set(list.filter((e) => e.step === '2차마감').map((e) => e.due))].map((d) => ['2차마감', d]) : [])];
+        const onPaint = () => items.forEach(([e, b]) => { const on = !!marks.get(`${e.step}|${e.due}`)?.filled; b.classList.toggle('td-done', on); b.title = on ? `${e.step} 달력 ${md(e.due)} 완료 표시됨 · 눌러서 상세 열기` : '눌러서 상세 열기'; });
+        markCell(body, { cal: 'camp', cat: step, day: S.day, color: STEP_COLOR[step], marks, add: (v) => addCamp(step, v, S.day), fills, onPaint });
         const card = el('div', { className: 'card td-col' }, [el('div', { className: 'td-h' }, [el('i'), el('h3', { text: dl ? '마감 · 2차마감' : step }), dl && days.length ? el('span', { className: 'td-from', text: days.length > 1 ? `${md(days[0])}~${md(days[days.length - 1])}분` : `${mdw(days[0])}분`, title: '전날 달력의 마감 업체 (월요일 = 금·토·일)' }) : null, el('span', { className: 'n', text: list.length })]), body]);
         card.style.setProperty('--c', STEP_COLOR[step]);
         return card;
