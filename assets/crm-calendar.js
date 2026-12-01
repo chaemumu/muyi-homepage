@@ -526,7 +526,7 @@
     const tk = await sb.from('camp_tasks').update({ cycle_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle);
     if (tk.error) { toast('저장 실패: ' + tk.error.message); return false; }
     const lb = String(e.task?.label ?? ''), keep = lb === '-' || /^\d+$/.test(lb) ? lb : e.rno && !e.renewed ? String(e.rno) : null; // 회차 기준점 (모집일이 바뀌어도 다음 달 번호가 이어지게)
-    const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' });
+    const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? e.cur?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' }); // 저장값 없는 칩(지금 회차 표시)을 끌어도 보이던 모|완 그대로 (2026-12-01)
     if (error) { toast('저장 실패: ' + error.message); return false; }
     await sb.from('rounds').update({ cycle_on: d, recruit_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle); // 명단 내용·회차 번호는 그대로, 모집일만
     const patch = { recruit_days: nd }; if (co.camp_round_cycle === e.cycle) patch.camp_round_cycle = d;
@@ -779,6 +779,8 @@
     if (ids.length) await sb.from('camp_tasks').update({ label: null }).in('id', ids);
     return ids.length;
   }
+  const ownRec = (e) => (e.step === '모집' ? e.task : e.rec); // 그 회차 모집 행 (회차·모|완 저장값)
+  const hasOwn = (e) => { const t = ownRec(e); return !!t && !t.skipped && !!(t.label || t.phase); };
   const recLabel = (e) => String((e.step === '모집' ? e.task : e.rec)?.label || '');
   async function fillRounds(evs) {
     if (!evs.length) return;
@@ -807,22 +809,25 @@
       const pick = (xs) => xs.reduce((l, c) => (!l || String(c.paid_at || '') > String(l.paid_at || '') ? c : l), null);
       return (on && pick(all.filter((c) => c.paid_at && String(c.paid_at).slice(0, 10) < on))) || pick(all); };
     const totalOf = (co) => { if (co.camp_round_total === 0) return [null, false]; if (co.camp_round_total) return [co.camp_round_total, false]; const c = lastCt(co), ext = Number(String(c?.extension_text || '').match(/\d+/)?.[0] || 0); const t = c ? Math.round((Number(c.period_months) + ext) * Math.max(1, (co.recruit_days || []).length)) : null; return [t, !!t]; };
-    rec.forEach((e) => { [e.total, e.totalAuto] = totalOf(e.co); e.perm = e.co.camp_round_total === 0; }); // 영구 지점 = 계약 회차 없음 → 재계약 임박 대상 아님
+    evs.forEach((e) => { [e.total, e.totalAuto] = totalOf(e.co); e.perm = e.co.camp_round_total === 0; }); // 발표·마감 칩도 같은 '회차/계약 회차' 표시 (2026-12-01) // 영구 지점 = 계약 회차 없음 → 재계약 임박 대상 아님
     evs.forEach((e) => { // 회차 규칙 = assets/crm-rounds.js (rn-import와 같은 파일)
       const rs = by.get(e.co.id) || [], seen = cyc.get(e.co.id) || new Set();
       const r = window.CRM_ROUNDS.roundNo({ co: e.co, cycle: e.cycle, label: recLabel(e), own: rs.find((x) => x.cycle_on === e.cycle)?.round_no, anchors: rs, extra: [...seen], seen, skip: skips.get(e.co.id) || [] });
       e.rno = r.no; e.rnoAuto = r.auto; if (r.none) e.rnoNone = true;
     });
     await applyPreRenew(evs, totalOf);
-    // 모집 칩 = 업체의 지금 회차 하나 (2026-12-01): 회차·모|완이 저장된 가장 최근 모집 회차 값을 모든 달 칩이 같이 보여 줌
-    //  북마크로 새 회차가 저장되면(+1) 그때 모든 달이 함께 바뀜. 모집 팝업의 회차·모|완도 이 회차에 저장 → 어느 달에서 바꿔도 연동
-    const curBy = new Map(); mt.filter((t) => !t.skipped && (/^\d+$/.test(t.label || '') || t.phase)).forEach((t) => { const c = curBy.get(t.company_id); if (!c || t.cycle_on > c.cycle_on) curBy.set(t.company_id, t); });
+    // 모집 칩 = 업체의 지금 회차 (2026-12-01): 회차·모|완을 직접 저장한 칩은 그 값 그대로(11월 입력값 유지),
+    //  저장값이 없는 칩(다음 달 등)은 업체의 '지금 회차' = 저장값이 있는 모집 회차 중 칩 날짜(due_on)가 가장 늦은 것을 그대로 보여 줌
+    //  북마크로 새 회차가 저장되면(+1) 그때 함께 바뀜. 저장값 없는 칩의 팝업에서 바꾸면 지금 회차에 저장 → 모든 달 연동
+    const saved = (t) => !!t && !t.skipped && (/^\d+$/.test(t.label || '') || !!t.phase);
+    const dueOf = (t) => t.due_on || t.cycle_on;
+    const curBy = new Map(); mt.filter(saved).forEach((t) => { const c = curBy.get(t.company_id); if (!c || dueOf(t) > dueOf(c) || (dueOf(t) === dueOf(c) && t.cycle_on > c.cycle_on)) curBy.set(t.company_id, t); });
     curBy.forEach((t, coId) => {
-      const es = rec.filter((e) => e.co.id === coId); if (!es.length) return;
-      const at = es.find((e) => e.cycle === t.cycle_on);
-      const no = /^\d+$/.test(t.label || '') ? +t.label : t.label === '-' ? null : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
+      const es = evs.filter((e) => e.co.id === coId && !e.extra && !hasOwn(e)); if (!es.length) return; // 발표·마감·2차마감 칩도 그 회차 모집 칩과 같은 값
+      const at = rec.find((e) => e.co.id === coId && e.cycle === t.cycle_on) || evs.find((e) => e.co.id === coId && e.cycle === t.cycle_on);
+      const no = /^\d+$/.test(t.label || '') ? +t.label : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
       const auto = !t.label && !!at?.rnoAuto, renewed = at ? !!at.renewed : es[0].renewed;
-      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; });
+      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; if (at) { e.total = at.total; e.totalAuto = at.totalAuto; } });
     });
   }
   // 선재계약 (2026-11-27~): companies.camp_renew_next(다음 계약 회차) · camp_renew_next_on(계약일)
@@ -834,7 +839,7 @@
     evs.forEach((e) => {
       const q = preQ(e.co); if (!q || !e.rno) return;
       const [t] = totalOf(e.co); if (!t || e.rno <= t) return;
-      e.rno -= t; e.renewed = true; if (e.step === '모집') { e.total = q; e.totalAuto = false; }
+      e.rno -= t; e.renewed = true; e.total = q; e.totalAuto = false;
       if (e.step === '모집' && e.cycle <= today) { const f = first.get(e.co.id); if (!f || e.cycle < f.cycle) first.set(e.co.id, e); }
     });
     for (const e of first.values()) {
@@ -957,9 +962,10 @@
       const b = el('div', { className: 'cc' + (e.step === '모집' && !e.ann ? ' pend' : '') + (e.extra ? ' xtra' : ''), draggable: !e.extra });
       if (e.extra) { const xn = /보충/.test(e.extra.round_label || '') ? '보충' : '추가'; b.append(el('span', { className: 'cc-lb', text: xn, title: `${e.extra.round_no}회차 ${xn} 명단 마감` })); }
       // 모집 칩 앞: 회차 + 진행 상태 (예: 3모 · 12완) = 업체의 지금 회차(e.cur) — 모든 달 같은 표시 (2026-12-01)
-      const phs = e.step === '모집' && ((e.cur ? e.cur.phase : e.task?.phase) || '');
-      if (e.step !== '모집' && e.rno) b.append(el('span', { className: 'cc-lb' + (e.rnoAuto ? ' auto' : ''), text: String(e.rno), title: `${e.rno}회차${e.rnoAuto ? ' (자동)' : ''} — 모집 달력 회차와 같음` }));
-      if (e.step === '모집' && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (renewRed(e) ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${renewRed(e) ? ' · 재계약 임박 (팝업 [확인 완료]로 끄기)' : ''}` }));
+      // 회차 칩 (모집·발표·마감·2차마감 공통, 2026-12-01): 진행 회차 + 모|완 / 계약 회차 — 그 회차 모집 칩과 같은 값·같은 색
+      const phs = !e.extra && ((e.cur ? e.cur.phase : ownRec(e)?.phase) || '');
+      const red = !e.extra && renewRed({ ...e, step: '모집' });
+      if (!e.extra && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (red ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${red ? ' · 재계약 임박 (모집 팝업 [확인 완료]로 끄기)' : ''}${e.step !== '모집' ? ' — 모집 달력과 같음' : ''}` }));
       b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name, title: `${e.step} · ${e.co.name}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
       if (!e.extra) b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'camp', e, label: e.co.name }, b.closest('.pm-layer')); b.classList.add('dragging'); }); // 추가 명단 마감은 끌어 옮기지 않음(회차 마감이 움직이지 않게)
       b.addEventListener('dragend', () => { b.classList.remove('dragging'); endDrag(b.closest('.pm-layer')); });

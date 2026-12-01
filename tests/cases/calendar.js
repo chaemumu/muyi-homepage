@@ -257,6 +257,24 @@ module.exports = [
     },
   },
   {
+    name: '모집 칩: 직접 저장한 칩은 그 값 그대로 · 저장 없는 다음 달 칩은 칩 날짜가 가장 늦은 저장값 (옮긴 회차 포함)',
+    async run({ browser, base }) {
+      const t = (cycle, due, label, phase) => ({ company_id: 'k', cycle_on: cycle, step: '모집', due_on: due, label, phase });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [{ id: 'k', name: '옮긴 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], camp_round_total: 7 }],
+        camp_tasks: [t('2026-11-03', '2026-11-30', '2', '모'), t('2026-11-05', '2026-11-05', '3', '모'), { ...t('2026-11-30', '2026-11-30', '2', '모'), skipped: true }], // 실제 경복궁역점과 같은 모양
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const at = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim()));
+      await p.locator('.cal-mbar .icon-btn').first().click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await at('2026-11-30'), ['2모/7']); assert.deepEqual(await at('2026-11-05'), ['3모/7']);
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200);
+      const dec = await at('2026-12-30'); assert.ok(dec.length && dec.every((x) => x === '2모/7'), '12월 = 11/30 칩과 같음: ' + JSON.stringify(dec));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '계약·콘텐츠 탭: 분리된 파일(crm-cal-*.js)이 불려와 그려짐 · 오류 없음',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
@@ -268,6 +286,53 @@ module.exports = [
       assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
       await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 채널 버튼');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '모집 칩 끌기: 저장값 없는 다음 달 칩(지금 회차 표시)을 끌어도 회차·모|완 그대로 → 옮긴 뒤에도 모든 달 같은 표시',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '끌기 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], camp_round_total: 15 }],
+        camp_tasks: [{ id: 't1', company_id: 'c1', cycle_on: '2026-11-30', step: '모집', due_on: '2026-11-30', label: '12', phase: '완' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const lb = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim()));
+      assert.deepEqual(await lb('2026-12-30'), ['12완/15']);
+      await p.evaluate(([f, t]) => {
+        const chip = document.querySelector(`.cal-day[data-d="${f}"] .cc`), cell = document.querySelector(`.cal-day[data-d="${t}"]`), dt = new DataTransfer();
+        chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      }, ['2026-12-30', '2026-12-20']); await p.waitForTimeout(1000);
+      const up = (await writes(p, 'camp_tasks')).find((x) => x.op === 'upsert' && x.payload.cycle_on === '2026-12-20');
+      assert.ok(up, JSON.stringify(await writes(p, 'camp_tasks')));
+      assert.equal(up.payload.label, '12'); assert.equal(up.payload.phase, '완', '보이던 완 그대로 저장');
+      // 가짜 DB에 쓰기 반영 → 다시 그리면 12/20 · 11/30 · 1월 모두 12완/15
+      await p.evaluate(() => { const d = window.__SB_DATA; d.camp_tasks.push({ id: 't2', company_id: 'c1', cycle_on: '2026-12-20', step: '모집', due_on: null, label: '12', phase: '완' }); d.companies[0].recruit_days = [20]; });
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200); await p.locator('.cal-mbar .icon-btn').first().click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await lb('2026-12-20'), ['12완/15']);
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await lb('2027-01-20'), ['12완/15'], '다음 달도 같음');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '발표·마감 칩도 모집 칩과 같은 회차 칩 (12완/15 · 같은 색) — 저장값 없는 다음 회차도 같은 값',
+    async run({ browser, base }) {
+      const k = (cycle, step, due, x) => ({ company_id: 'c1', cycle_on: cycle, step, due_on: due, ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '연동 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], camp_round_total: 15 }],
+        camp_tasks: [k('2026-11-30', '모집', '2026-11-30', { label: '12', phase: '완' }), k('2026-11-30', '발표', '2026-12-04'), k('2026-11-30', '마감', '2026-12-18'), k('2026-12-30', '발표', '2026-12-31')],
+      } });
+      await p.waitForTimeout(1200);
+      const lb = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim() + '|' + x.className));
+      await p.locator('.cal-seg button', { hasText: /^발표/ }).first().click(); await p.waitForTimeout(1500);
+      const a1 = await lb('2026-12-04'), a2 = await lb('2026-12-31');
+      assert.deepEqual(a1, ['12완/15|cc-lb wan'], JSON.stringify(a1)); assert.deepEqual(a2, ['12완/15|cc-lb wan'], '다음 회차 발표도 같은 값: ' + JSON.stringify(a2));
+      await p.locator('.cal-seg button', { hasText: /^마감/ }).first().click(); await p.waitForTimeout(1500);
+      assert.deepEqual(await lb('2026-12-18'), ['12완/15|cc-lb wan']);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
