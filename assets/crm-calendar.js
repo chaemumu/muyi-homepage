@@ -1243,8 +1243,10 @@
       const b = el('div', { className: 'cc' + (e.step === '모집' && !e.ann ? ' pend' : '') + (e.extra ? ' xtra' : ''), draggable: !e.extra });
       if (e.extra) { const xn = /보충/.test(e.extra.round_label || '') ? '보충' : '추가'; b.append(el('span', { className: 'cc-lb', text: xn, title: `${e.extra.round_no}회차 ${xn} 명단 마감` })); }
       // 모집 칩 앞: 회차 + 진행 상태 (예: 3모 · 12완). 지난 달 회차는 저장된 모|완이 없어도 '완'으로 표시 (저장 안 함, 2026-12-01 — 어느 달을 봐도 11월처럼)
-      const phs = e.step === '모집' && (e.task?.phase || (!e.extra && (e.due || e.cycle) < monthOf(todayKst()) + '-01' ? '완' : ''));
-      if (e.step !== '모집' && e.rno) b.append(el('span', { className: 'cc-lb' + (e.rnoAuto ? ' auto' : ''), text: String(e.rno), title: `${e.rno}회차${e.rnoAuto ? ' (자동)' : ''} — 모집 달력 회차와 같음` }));
+      const past = !e.extra && (e.due || e.cycle) < monthOf(todayKst()) + '-01'; // 지난 달 칩 = 모든 단계 같은 '완' 형식 (2026-12-01)
+      const phs = e.step === '모집' && (e.task?.phase || (past ? '완' : ''));
+      if (e.step !== '모집' && past) b.append(el('span', { className: 'cc-lb wan', text: `${e.rno || ''}완`, title: `${e.rno ? e.rno + '회차 · ' : ''}지난 달 (완료)` }));
+      else if (e.step !== '모집' && e.rno) b.append(el('span', { className: 'cc-lb' + (e.rnoAuto ? ' auto' : ''), text: String(e.rno), title: `${e.rno}회차${e.rnoAuto ? ' (자동)' : ''} — 모집 달력 회차와 같음` }));
       if (e.step === '모집' && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (renewRed(e) ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${renewRed(e) ? ' · 재계약 임박 (팝업 [확인 완료]로 끄기)' : ''}` }));
       b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name, title: `${e.step} · ${e.co.name}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
       if (!e.extra) b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'camp', e, label: e.co.name }, b.closest('.pm-layer')); b.classList.add('dragging'); }); // 추가 명단 마감은 끌어 옮기지 않음(회차 마감이 움직이지 않게)
