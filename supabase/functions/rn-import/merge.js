@@ -1,6 +1,7 @@
 // 북마크 명단 합치기 (rn-import putRoster, 2026-11-30~)
 // 예전: 그 회차 명단을 지우고 새로 넣음 → 완료 체크(done)·행 id가 사라지고, 인원이 같으면 '이미 저장됨'으로 끝나 새 글 링크가 안 들어감
 // 지금: 같은 블로거(전화 > 블로그 아이디 > 이름)를 찾아 그 행을 고침 — 글 링크는 새 값이 있으면 덮어씀, 취소는 한 번 표시되면 유지, done 유지
+//   ⑤ 확인 체크(checked)는 같은 회차에선 건드리지 않음 · 다른 회차에서 옮길 땐 carry에서 가져옴 (2026-12-01~)
 //   새로 생긴 사람 = 추가 · 이번 명단에 없는 사람 = 그대로 남김(지우지 않음)
 // Deno(side-effect import)·Node(require) 둘 다 읽히게 globalThis.RN_MERGE에 붙인다
 (function (root) {
@@ -32,6 +33,7 @@
       const cancelled = !!(r.cancelled || o?.cancelled || c?.cancelled);
       const v = { nickname: r.nickname || o?.nickname || null, name: r.name || o?.name || null, phone: r.phone || o?.phone || null, blog_url: r.blog || o?.blog_url || null,
         post_url: post, note: r.note || o?.note || null, grade: r.grade || o?.grade || null, visits: r.visits ?? o?.visits ?? null, cancelled };
+      if (c?.checked && !o?.checked) v.checked = true; // ⑤ 확인 체크: 옮겨 오는 예전 명단에서 가져옴 (같은 회차 합치기는 checked를 안 건드려 그대로 유지)
       if (post && post !== (o?.post_url || null)) { out.posts++; out.changes.push(`${label(r)} 글 ${o?.post_url ? '바뀜' : '추가'}`); }
       if (cancelled && !o?.cancelled) { out.cancels++; if (o) out.changes.push(`${label(r)} 취소`); }
       if (!o) { out.inserts.push(v); return; }

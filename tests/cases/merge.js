@@ -65,4 +65,14 @@ module.exports = [
       assert.equal(m.inserts.length, 1, '하루씨만 새로'); assert.equal(m.kept, 2, "'.'·빈칸 행은 아무와도 안 맞음");
     },
   },
+  {
+    name: '⑤ 확인 체크: 같은 회차 다시 눌러도 checked 안 건드림 · 다른 회차에서 옮기면 가져옴',
+    run: async () => {
+      const c2 = cur.map((o) => ({ ...o, checked: o.id === 'b' }));
+      const m = mergeRoster(c2, [{ name: '이나', phone: '010-3333-4444', blog: 'https://blog.naver.com/bbb', post: 'https://blog.naver.com/bbb/3' }]);
+      assert.ok(!('checked' in m.updates.find((u) => u.id === 'b').patch), 'checked 유지(패치에 없음)');
+      const mv = mergeRoster([], [{ name: '이나', phone: '010-3333-4444' }], [{ name: '이나', phone: '010-3333-4444', checked: true }]);
+      assert.equal(mv.inserts[0].checked, true);
+    },
+  },
 ];
