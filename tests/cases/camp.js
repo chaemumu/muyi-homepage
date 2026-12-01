@@ -166,6 +166,26 @@ module.exports = [
     },
   },
   {
+    name: '⑤ 체크리스트: 글 보기 오른쪽 확인 체크 → roster.checked 저장 (완료와 별개)',
+    async run({ browser, base }) {
+      const D = JSON.parse(JSON.stringify(DATA)); D.roster[0].post_url = 'https://blog.naver.com/aaa/1'; D.roster[1].checked = true;
+      const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '체크리스트'); await p.waitForTimeout(300);
+      const r = await p.$$eval('.ca-panel:not([hidden]) .ca-tbl tbody tr', (l) => l.map((tr) => { const td = [...tr.children]; const a = td[td.length - 2].querySelector('a'); const c = td[td.length - 1].querySelector('input[type=checkbox]');
+        return { link: a?.textContent || '', chk: c?.checked, right: a && c ? c.getBoundingClientRect().left >= a.getBoundingClientRect().right : null }; }));
+      assert.equal(r[0].link, '글 보기'); assert.equal(r[0].right, true, '글 보기 오른쪽'); assert.equal(r[0].chk, false); assert.equal(r[1].chk, true, 'DB 값 표시');
+      assert.equal(await p.locator('.ca-panel:not([hidden]) .ca-tbl thead th').last().textContent(), '확인');
+      await p.locator('.ca-panel:not([hidden]) .ca-tbl tbody tr').first().locator('td').last().locator('input').check(); await p.waitForTimeout(300);
+      const u = (await writes(p, 'roster')).filter((w) => w.op === 'update');
+      assert.equal(u.length, 1); assert.deepEqual(u[0].payload, { checked: true }, '확인 체크만 저장 (done 안 건드림)');
+      await tab(p, '명단'); await p.waitForTimeout(200);
+      await p.locator('.ca-foot .btn.brand, .ca-panel:not([hidden]) .btn.brand').first().click().catch(() => {}); await p.waitForTimeout(500);
+      const ins = (await writes(p, 'roster')).find((w) => w.op === 'insert');
+      if (ins) assert.equal(ins.payload.find((x) => x.phone === '010-1111-2222').checked, true, '명단 탭 저장(다시 넣기)에도 유지');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '⑤ 체크리스트: 키워드 없으면 노출 현황 기본 문구 · 모바일은 세로',
     async run({ browser, base }) {
       const data = { ...DATA, companies: [{ ...DATA.companies[0], camp_info: { price: '', must: '', opt: '' } }] };

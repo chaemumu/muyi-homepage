@@ -344,7 +344,7 @@ textarea.ca-msg{width:100%;height:calc(var(--ph) - 300px);min-height:260px;resiz
 textarea.ca-g{width:100%;min-height:220px;font-family:inherit;font-size:13px;line-height:1.55}
 textarea.ca-g.sm{min-height:100px}
 .ca-rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-.ca-ck{grid-template-columns:minmax(0,1fr)}.ca-ck .ca-sec{flex-wrap:wrap}
+.ca-ck{grid-template-columns:minmax(0,1fr)}.ca-ck td.ca-ok{text-align:center}.ca-ck td>a{white-space:nowrap}.ca-ck .ca-sec{flex-wrap:wrap}
 @media (max-width:720px){.ca-rep{grid-template-columns:minmax(0,1fr)}}
 .ca-send{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .ca-send>div{display:grid;gap:4px;justify-items:start;min-width:0}
@@ -805,7 +805,7 @@ textarea.ca-g.sm{min-height:100px}
     const notes = new Map(); (gl.data || []).forEach((g) => { const t = g.fields?.title || '기본'; if (!notes.has(t)) notes.set(t, g); });
     const S = {
       roundNo: roundNo0, teams: round?.teams || lbQ.data?.target || co.camp_teams || 10, // 모집 팝업 '모집 팀'(camp_tasks 모집 target) weeks: round?.review_weeks || 4,
-      rows: ros.map((r) => ({ id: r.id, nickname: r.nickname || '', name: r.name || '', phone: r.phone || '', blog: r.blog_url || '', post: r.post_url || '', note: r.note || '', grade: r.grade || '', visits: r.visits, msg: '', off: r.cancelled, done: !!r.done })),
+      rows: ros.map((r) => ({ id: r.id, nickname: r.nickname || '', name: r.name || '', phone: r.phone || '', blog: r.blog_url || '', post: r.post_url || '', note: r.note || '', grade: r.grade || '', visits: r.visits, msg: '', off: r.cancelled, done: !!r.done, chk: !!r.checked })),
       tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(), hist: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
@@ -881,7 +881,7 @@ textarea.ca-g.sm{min-height:100px}
         let r = S.view.row;
         if (!r) { const { data, error } = await sb.from('rounds').insert({ company_id: co.id, round_no: S.view.no, round_label: `${S.view.no}회차`, state: '완료', teams: S.rows.length || null, import_key: `txt:${co.id}:01:${String(S.view.no).padStart(3, '0')}`, memo: '명단 탭에서 넣음' }).select().single(); if (error) throw error; r = data; S.view.row = r; }
         const { error: e1 } = await sb.from('roster').delete().eq('round_id', r.id); if (e1) throw e1;
-        if (S.rows.length) { const { data: ins, error: e2 } = await sb.from('roster').insert(S.rows.map((x) => ({ round_id: r.id, nickname: x.nickname || null, name: x.name || null, phone: x.phone || null, blog_url: x.blog || null, post_url: x.post || null, note: x.note || null, grade: x.grade || null, visits: x.visits ?? null, cancelled: !!x.off, done: !!x.done }))).select('id'); if (e2) throw e2; (ins || []).forEach((d, i) => { if (S.rows[i]) S.rows[i].id = d.id; }); }
+        if (S.rows.length) { const { data: ins, error: e2 } = await sb.from('roster').insert(S.rows.map((x) => ({ round_id: r.id, nickname: x.nickname || null, name: x.name || null, phone: x.phone || null, blog_url: x.blog || null, post_url: x.post || null, note: x.note || null, grade: x.grade || null, visits: x.visits ?? null, cancelled: !!x.off, done: !!x.done, checked: !!x.chk }))).select('id'); if (e2) throw e2; (ins || []).forEach((d, i) => { if (S.rows[i]) S.rows[i].id = d.id; }); }
         S.saved = true; loadRL(); return;
       }
       const row = { company_id: co.id, cycle_on: cycle, round_no: S.roundNo || null, round_label: /재계약/.test(round?.round_label || '') && round?.round_no === S.roundNo ? round.round_label : S.roundNo ? String(S.roundNo) : null, teams: S.teams, review_weeks: S.weeks, recruit_on: cycle, deadline: p.deadline, state: '진행' };
@@ -892,7 +892,7 @@ textarea.ca-g.sm{min-height:100px}
       round = r;
       const { error: e1 } = await sb.from('roster').delete().eq('round_id', r.id); if (e1) throw e1;
       if (S.rows.length) {
-        const { data: ins, error: e2 } = await sb.from('roster').insert(S.rows.map((x) => ({ round_id: r.id, nickname: x.nickname || null, name: x.name || null, phone: x.phone || null, blog_url: x.blog || null, post_url: x.post || null, note: x.note || null, grade: x.grade || null, visits: x.visits ?? null, cancelled: !!x.off, done: !!x.done }))).select('id');
+        const { data: ins, error: e2 } = await sb.from('roster').insert(S.rows.map((x) => ({ round_id: r.id, nickname: x.nickname || null, name: x.name || null, phone: x.phone || null, blog_url: x.blog || null, post_url: x.post || null, note: x.note || null, grade: x.grade || null, visits: x.visits ?? null, cancelled: !!x.off, done: !!x.done, checked: !!x.chk }))).select('id');
         if (e2) throw e2; (ins || []).forEach((d, i) => { if (S.rows[i]) S.rows[i].id = d.id; });
       }
       S.saved = true;
@@ -976,7 +976,7 @@ textarea.ca-g.sm{min-height:100px}
       if (S.rows.length && !S.saved && !S.view && !cur && !confirm('저장하지 않은 명단이 있습니다. 다른 회차로 이동할까요?')) { F.no.replaceChildren(...rlOpts()); return; }
       const ro = row ? ((await sb.from('roster').select('*').eq('round_id', row.id).order('created_at')).data || []) : [];
       S.view = { no: row?.round_no || n, id: row && ctr(row) !== lastC() ? row.id : null, row: row || null, cur };
-      S.rows = ro.map((x) => ({ id: x.id, nickname: x.nickname || '', name: x.name || '', phone: x.phone || '', blog: x.blog_url || '', post: x.post_url || '', note: x.note || '', grade: x.grade || '', visits: x.visits, msg: '', off: x.cancelled, done: !!x.done }));
+      S.rows = ro.map((x) => ({ id: x.id, nickname: x.nickname || '', name: x.name || '', phone: x.phone || '', blog: x.blog_url || '', post: x.post_url || '', note: x.note || '', grade: x.grade || '', visits: x.visits, msg: '', off: x.cancelled, done: !!x.done, chk: !!x.checked }));
       S.saved = true; S.ownerEdited = false; paintRows(); paintSteps(); go('list'); F.no.replaceChildren(...rlOpts());
       status.textContent = cur ? `${rlName(row)} 명단 (텍스트로 넣은 명단) — 고쳐서 [저장]하면 그 명단에 저장` : `${row ? rlName(row) : n + '회차'} 명단 보기 — ${S.rows.length ? S.rows.length + '명' : '명단 없음 · [텍스트로 넣기]나 엑셀로 넣고 [저장]하면 이 회차 명단으로 저장'} · '이 회차'를 고르면 돌아감`;
     };
@@ -1027,7 +1027,14 @@ textarea.ca-g.sm{min-height:100px}
       guideOut.value = guideTxt();
       S.imgDirty = true; if (S.tab === 'image' || S.tab === 'owner') refreshImg();
     };
+    // 확인 체크 유지: 명단을 새로 넣어도 같은 블로거(전화 > 블로그 아이디 > 이름·닉네임)면 체크를 가져옴 (2026-12-01~)
+    const keepChk = (prev, rows) => {
+      const ph = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length >= 9 ? d : ''; }, bid = (u) => (blogId(u) || '').toLowerCase();
+      const on = prev.filter((o) => o.chk); if (!on.length) return;
+      rows.forEach((r) => { if (on.some((o) => (ph(r.phone) && ph(o.phone)) ? ph(r.phone) === ph(o.phone) : (bid(r.blog) && bid(o.blog)) ? bid(r.blog) === bid(o.blog) : [r.nickname, r.name].filter(Boolean).some((x) => x === o.nickname || x === o.name))) r.chk = true; });
+    };
     async function ingest(f) {
+      const prevRows = S.rows;
       status.textContent = f.rn ? `리뷰노트 명단 읽는 중… (${f.rn.title || '캠페인 ' + f.rn.id})` : '엑셀 읽는 중…'; prog.hidden = false; prog.firstChild.style.width = '15%';
       try {
         if (f.rn) { S.rows = rnRows(f.rn.rows); if (!S.rows.length) throw new Error('붙여넣은 명단에서 이름·연락처·블로그를 찾지 못했습니다'); }
@@ -1039,6 +1046,7 @@ textarea.ca-g.sm{min-height:100px}
         S.rows = raw.map((o) => ({ blog: pk(o, '계정url', '블로그', 'url'), name: pk(o, '이름', '성함'), phone: pk(o, '연락처', '전화번호'), msg: pk(o, '신청메시지', '신청 메시지'), grade: pk(o, '등급'), visits: Number(pk(o, '일 방문', '일방문').replace(/[^\d]/g, '')) || null, area: pk(o, '주소'), score: pk(o, '노출점수'), nickname: '', note: '', post: '', off: false, done: false })).filter((r) => r.name || r.blog);
         if (!S.rows.length) throw new Error('명단을 찾지 못했습니다 (이름·계정url 칸 확인)');
         }
+        keepChk(prevRows, S.rows);
         S.ownerEdited = false; S.saved = false; paintSteps();
         paintRows(); prog.firstChild.style.width = '35%'; status.textContent = `${S.rows.length}명 읽음 · 네이버 닉네임 가져오는 중…`;
         const ids = [...new Set(S.rows.map((r) => blogId(r.blog)).filter(Boolean))];
@@ -1130,7 +1138,7 @@ textarea.ca-g.sm{min-height:100px}
     function loadRound(r, ro, from) {
       round = r; moved = from; S.teams = r.teams || S.teams; F.teams.value = S.teams;
       if (from === 'txt' && r.round_no && !S.roundNo) { S.roundNo = r.round_no; rdBadge.replaceChildren(...rnoOpts()); } // 예전 텍스트 회차 번호를 이 회차 번호로 (저장 때 모집 칩에도)
-      S.rows = (ro || []).map((x) => ({ id: x.id, nickname: x.nickname || '', name: x.name || '', phone: x.phone || '', blog: x.blog_url || '', post: x.post_url || '', note: x.note || '', grade: x.grade || '', visits: x.visits, msg: '', off: x.cancelled, done: !!x.done }));
+      S.rows = (ro || []).map((x) => ({ id: x.id, nickname: x.nickname || '', name: x.name || '', phone: x.phone || '', blog: x.blog_url || '', post: x.post_url || '', note: x.note || '', grade: x.grade || '', visits: x.visits, msg: '', off: x.cancelled, done: !!x.done, chk: !!x.checked }));
       S.saved = false; S.ownerEdited = false; paintRows(); paintSteps(); go('list');
       if (from === 'txt') toast(`${r.round_label || r.round_no + '회차'} 명단 ${S.rows.length}명 불러옴 — [저장]하면 이 회차에 연결됩니다`);
     }
@@ -1334,16 +1342,19 @@ textarea.ca-g.sm{min-height:100px}
         };
         const lk = el('input', { className: 'fi', value: r.post || '', placeholder: '글 링크 붙여넣기 (넣으면 완료)', disabled: r.off || !r.id });
         lk.onchange = async () => { const v = lk.value.trim(); if (await putRow(r, { post_url: v || null, done: v ? true : r.done })) { r.post = v; if (v) r.done = true; } paintCheck(); paintRem(); };
+        // 확인 체크 (2026-12-01~): 글을 열어 보고 직접 체크 — 단순 확인용(완료·재촉과 무관), roster.checked 바로 저장 · 북마크 합치기에서도 유지
+        const ok = el('input', { type: 'checkbox', checked: !!r.chk, disabled: !r.id, title: '확인 체크 (단순 확인용)' });
+        ok.onchange = async () => { if (await putRow(r, { checked: ok.checked })) r.chk = ok.checked; else ok.checked = !!r.chk; };
         const st = r.off ? ['취소', 'off'] : complete(r) ? ['완료', 'ok'] : ['미완료', 'no'];
         return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
-          el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : '')]);
+          el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : ''), el('td', { className: 'ca-ok' }, ok)]);
       }));
       reportT.value = reportTxt(); paintKw(); // 노출 현황은 직접 입력하므로 다시 그릴 때 덮지 않음
       ckEmpty.hidden = !!S.rows.length; ckWrap.hidden = !S.rows.length; ckHint.hidden = !S.rows.length || S.saved;
     };
     const ckEmpty = empty('idea', '명단이 없어요', '명단 탭에서 리뷰노트 명단을 저장하면 블로거별로 완료를 체크할 수 있어요.');
     const ckHint = el('div', { className: 'ca-hint', text: '명단을 저장해야 체크·링크가 저장됩니다 (명단 탭 → 저장)' });
-    const ckWrap = el('div', { className: 'ca-scroll' }, el('table', { className: 'ca-tbl' }, [el('thead', {}, el('tr', {}, ['완료', '#', '상태', '닉네임', '이름', '연락처', '글 링크', ''].map((h) => el('th', { text: h })))), ckBody]));
+    const ckWrap = el('div', { className: 'ca-scroll' }, el('table', { className: 'ca-tbl' }, [el('thead', {}, el('tr', {}, ['완료', '#', '상태', '닉네임', '이름', '연락처', '글 링크', '', '확인'].map((h) => el('th', { text: h })))), ckBody]));
     const copyRest = () => { const l = notPosted(); if (!l.length) { toast(S.rows.length ? '미완료 블로거가 없습니다 (전원 완료)' : '명단이 없습니다'); return; } copy(phonesOf(l), `미완료 ${l.length}명 번호`); };
     // 키워드 (마감 노출 현황 확인용) — 블로거 가이드의 필수·선택 키워드
     const kwBar = el('div', { className: 'ca-kw' });
