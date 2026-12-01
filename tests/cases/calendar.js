@@ -336,4 +336,19 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '모집 팝업: 업체 메모 칸이 보이고 저장된 메모가 채워짐 (CRM_CAMP.memoSide 내보내기 유지)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '메모 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_memo: '점주님 오후 연락' }],
+        camp_tasks: [{ company_id: 'c1', cycle_on: ym + '05', step: '모집', due_on: ym + '05', label: '3' }],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1200);
+      await p.locator('.cc', { hasText: '메모 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.memo-ta', { timeout: 5000 });
+      assert.equal(await p.inputValue('.memo-ta'), '점주님 오후 연락');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
