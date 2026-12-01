@@ -159,7 +159,7 @@ module.exports = [
     },
   },
   {
-    name: '회차 연동: 화면 밖 지난 모집 회차 label이 기준점 → 이번 달 모집·마감 칩 같은 번호',
+    name: '회차 연동: 화면 밖 지난 모집 회차에 저장된 회차·모|완 → 이번 달 모집 칩도 같은 표시 (북마크로 새 회차 저장 전까지)',
     async run({ browser, base }) {
       const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); const old = d.toISOString().slice(0, 8) + '05';
       const p = await adminPage(browser, base, { hash: '#calendar', data: {
@@ -169,36 +169,33 @@ module.exports = [
       await p.waitForTimeout(1200);
       await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
       const chips = await p.$$eval('.cc', (cs) => cs.map((c) => c.innerText.replace(/\n/g, ' ')));
-      assert.ok(chips.some((t) => /연동 지점/.test(t) && /\b14\b/.test(t)), '이번 달 모집 = 12 + 2 = 14: ' + JSON.stringify(chips));
+      assert.ok(chips.some((t) => /연동 지점/.test(t) && /\b12완/.test(t)), '이번 달 모집 = 저장된 12완 그대로: ' + JSON.stringify(chips));
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
-    name: '회차 연동: 모집 팝업에서 회차를 바꾸면 뒤 달에 굳어 있던 번호를 지워 다음 달·다다음 달도 +1씩 · 모|완 저장은 번호를 굳히지 않음',
+    name: '회차 연동: 모집 팝업 회차·모|완 = 지금 회차에 저장 → 다음 달 칩도 같은 번호, 다음 달에서 바꿔도 지금 회차에',
     async run({ browser, base }) {
       const t = (id, cycle, label, x) => ({ id, company_id: 'c1', cycle_on: cycle, step: '모집', due_on: cycle, label, ...x });
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-10T03:00:00Z', data: {
         companies: [{ id: 'c1', name: '연동 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5] }],
-        camp_tasks: [t('t1', '2026-11-05', '3', { phase: '완' }), t('t2', '2026-12-05', '3'), t('t3', '2027-01-05', '-')],
+        camp_tasks: [t('t1', '2026-11-05', '3', { phase: '완' })],
       } });
       await p.waitForTimeout(1200);
       await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
       await p.locator('.cc', { hasText: '연동 지점' }).locator('.cc-n').first().click();
       await p.waitForSelector('.rc-sel'); await p.selectOption('.rc-sel >> nth=0', '7'); await p.waitForTimeout(600);
-      const w = await writes(p, 'camp_tasks');
-      const clr = w.find((x) => x.op === 'update' && x.payload.label === null);
-      assert.ok(clr, '뒤 회차 label 지움: ' + JSON.stringify(w));
-      assert.deepEqual(clr.filt.id || clr.filt, clr.filt.id ? ['t2'] : clr.filt, JSON.stringify(clr));
-      // 다음 달 팝업에서 '완'만 눌러도 label은 그대로(비어 있음)
+      const w = (await writes(p, 'camp_tasks')).filter((x) => x.op === 'upsert');
+      assert.ok(w.some((x) => x.payload.cycle_on === '2026-11-05' && x.payload.label === '7'), JSON.stringify(w));
       await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.pm-layer').forEach((x) => x.remove()));
-      await p.evaluate(() => window.__SB_DATA.camp_tasks.forEach((x) => { if (x.id === 't1') x.label = '7'; if (x.id === 't2') x.label = null; })); // 가짜 DB는 쓰기를 반영 안 함 → 직접 반영
+      await p.evaluate(() => window.__SB_DATA.camp_tasks.forEach((x) => { if (x.id === 't1') x.label = '7'; })); // 가짜 DB는 쓰기를 반영 안 함 → 직접 반영
       await p.locator('button[title="다음 달"]').first().click(); await p.waitForTimeout(1500);
       const chips = await p.$$eval('.cal-day', (ds) => ds.filter((x) => x.querySelector('.cc')).map((x) => x.dataset.d + ':' + x.innerText.replace(/\n/g, ' ')));
-      assert.ok(chips.some((c) => /^2026-12-05:.*\b8\b/.test(c)), '12월 = 7 + 1 = 8: ' + JSON.stringify(chips));
+      assert.ok(chips.some((c) => /^2026-12-05:.*\b7완/.test(c)), '12월도 7완: ' + JSON.stringify(chips));
       await p.locator('.cal-day[data-d="2026-12-05"] .cc', { hasText: '연동 지점' }).locator('.cc-n').first().click();
-      await p.waitForSelector('.rc-seg .wan'); await p.click('.rc-seg .wan'); await p.waitForTimeout(400);
+      await p.waitForSelector('.rc-seg .mo'); await p.click('.rc-seg .mo'); await p.waitForTimeout(400);
       const up = (await writes(p, 'camp_tasks')).filter((x) => x.op === 'upsert').pop();
-      assert.equal(up.payload.phase, '완'); assert.equal(up.payload.label, null, '자동 회차를 label로 굳히지 않음');
+      assert.equal(up.payload.phase, '모'); assert.equal(up.payload.cycle_on, '2026-11-05', '12월 칩에서 바꿔도 지금 회차(11/5)에 저장'); assert.equal(up.payload.label, '7');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -234,25 +231,28 @@ module.exports = [
     },
   },
   {
-    name: '회차 월별 통일: 이번 회차만 삭제한 모집일은 안 셈 · 지난 달은 거꾸로 (10·11·12월 한 줄)',
+    name: '모집 칩 회차·모|완 = 업체의 지금 회차 하나 (10·11·12월 같은 표시, 다른 달에서 바꿔도 지금 회차에 저장)',
     async run({ browser, base }) {
       const co = (id, name, x) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], ...x });
       const t = (c, cycle, label, x) => ({ company_id: c, cycle_on: cycle, step: '모집', due_on: cycle, label, ...x });
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-20T10:00:00+09:00', data: {
-        companies: [co('a', '삭제 지점'), co('b', '기준 지점', { camp_round_done: 12, camp_round_cycle: '2026-11-30' })],
-        camp_tasks: [t('a', '2026-11-03', '9'), t('a', '2026-11-30', null, { skipped: true }), t('b', '2026-11-30', '12')],
-        rounds: [{ id: 'r1', company_id: 'a', cycle_on: '2026-11-30', round_no: 9, state: '진행' }],
+        companies: [co('a', '완료 지점', { camp_round_total: 15 }), co('b', '모집 지점')],
+        camp_tasks: [t('a', '2026-11-30', '13', { phase: '완' }), t('b', '2026-11-30', '7', { phase: '모' })],
       } });
       await p.waitForTimeout(1200);
       await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
       const nos = async () => Object.fromEntries(await p.$$eval('.cc', (cs) => cs.map((c) => [c.querySelector('.cc-n')?.innerText.trim(), c.querySelector('.cc-lb')?.innerText.trim() || ''])));
       const prevM = () => p.locator('.cal-mbar .icon-btn').first().click(), nextM = () => p.locator('.cal-mbar .icon-btn').nth(1).click();
-      const nov = await nos(); assert.match(nov['삭제 지점'] || '', /\b9\b/, JSON.stringify(nov)); assert.match(nov['기준 지점'] || '', /\b12\b/);
+      const nov = await nos(); assert.equal(nov['완료 지점'], '13완/15', JSON.stringify(nov)); assert.equal(nov['모집 지점'], '7모');
       await nextM(); await p.waitForTimeout(1200);
-      const dec = await nos(); assert.match(dec['삭제 지점'] || '', /\b10\b/, '12월 = 11월 + 1 (삭제한 11/30 안 셈): ' + JSON.stringify(dec)); assert.match(dec['기준 지점'] || '', /\b13\b/);
+      const dec = await nos(); assert.equal(dec['완료 지점'], '13완/15', '12월도 11월과 같음: ' + JSON.stringify(dec)); assert.equal(dec['모집 지점'], '7모');
       await prevM(); await prevM(); await p.waitForTimeout(1200);
-      const oct = await nos(); assert.match(oct['기준 지점'] || '', /\b11\b/, '10월 = 11월 − 1: ' + JSON.stringify(oct));
-      assert.equal(oct['기준 지점'], '11완', '지난 달 회차는 모|완 저장이 없어도 완'); assert.ok(!/완/.test(dec['기준 지점']), '이번 달 이후는 저장된 모|완만');
+      const oct = await nos(); assert.equal(oct['완료 지점'], '13완/15', '10월도 같음: ' + JSON.stringify(oct)); assert.equal(oct['모집 지점'], '7모');
+      // 10월 칩에서 모|완을 바꾸면 지금 회차(11/30)에 저장
+      await p.locator('.cc', { hasText: '모집 지점' }).locator('.cc-n').first().click(); await p.waitForTimeout(800);
+      await p.locator('.rc-seg button.wan').click(); await p.waitForTimeout(600);
+      const w = (await writes(p, 'camp_tasks')).filter((x) => x.op === 'upsert' && x.payload.phase === '완');
+      assert.ok(w.length && w.every((x) => x.payload.cycle_on === '2026-11-30' && x.payload.label === '7'), JSON.stringify(w));
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
