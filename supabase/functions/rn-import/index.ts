@@ -23,6 +23,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v12(2026-11-30): 명단 저장 = 합치기(merge.js, 지우지 않음) · 같은 회차에 다른 캠페인 번호 명단이 있으면 막지 않고 합침 · 같은 번호 텍스트 회차가 있으면 그 행에 합침
 // v13(2026-11-30): 같은 사람 찾기 = 전화 > 블로그 > 이름·닉네임(서로 바꿔서도, 빈칸 표시 ㅡ·. 제외) 중 가장 강한 일치 — 닉네임이 이름 칸에 든 예전 행과 겹쳐 두 줄씩 생기던 문제
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
+// v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -346,6 +347,17 @@ Deno.serve(async (req) => {
       const { data: tA } = await sb.from("camp_tasks").select("due_on").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", "발표").maybeSingle();
       let ann = tA?.due_on || (cycle! < start ? addDays(cycle!, off["발표"] || 0) : null);
       if (!ann) { ann = today; await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: cycle, step: "발표", due_on: today, skipped: false }, { onConflict: "company_id,cycle_on,step" }); applied.push(`발표 ${+today.slice(5, 7)}/${+today.slice(8)}(오늘)`); }
+      // v15(2026-12-01): 북마크 전에 발표 달력에 수기로 넣어 둔 같은 업체 발표(다른 회차, 발표일 ±3일)는 새로 하나 더 만들지 않고 덮어씀
+      //  = 그 수기 발표를 skipped(달력 [삭제]와 같음) → 발표 칩은 북마크 회차 하나만. 수기는 '그날 이전 최근 회차'에 붙으므로 지난 회차(명단 있음)일 수 있음
+      //  → 그 회차에 명단이 없을 때만 마감도 같이 뺌(명단 있는 회차의 직접 넣은 마감은 유지)
+      const { data: manual } = await sb.from("camp_tasks").select("cycle_on,due_on").eq("company_id", co.id).eq("step", "발표").eq("skipped", false).neq("cycle_on", cycle).gte("due_on", addDays(ann, -3)).lte("due_on", addDays(ann, 3)).gte("cycle_on", addDays(cycle!, -62));
+      for (const m of manual || []) {
+        const { data: rr } = await sb.from("rounds").select("id").eq("company_id", co.id).eq("cycle_on", m.cycle_on);
+        const ids = (rr || []).map((x: any) => x.id);
+        const has = ids.length ? ((await sb.from("roster").select("id", { count: "exact", head: true }).in("round_id", ids)).count || 0) : 0;
+        await sb.from("camp_tasks").update({ skipped: true }).eq("company_id", co.id).eq("cycle_on", m.cycle_on).in("step", has ? ["발표"] : ["발표", "마감"]);
+        applied.push(`수기 발표 ${+m.due_on.slice(5, 7)}/${+m.due_on.slice(8)} 덮어씀`);
+      }
       const { data: tD } = await sb.from("camp_tasks").select("due_on").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", "마감").maybeSingle();
       const deadline = tD?.due_on || addDays(ann, gap);
       await enrich(co, rows);
