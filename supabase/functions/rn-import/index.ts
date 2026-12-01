@@ -18,6 +18,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 //      달력은 그 마감일에 '추가' 마감 칩으로 표시(crm-calendar campEvents)
 // v9(2026-11-27): 북마크 버전(bm) — 새 북마크는 bm:9를 보냄. bm 없는 예전 북마크(회차 입력칸, '추가 명단 생성' 없음)면 결과 msg 앞에 '다시 설치' 안내
 // v10(2026-11-27): sup:true(extra와 함께) = 보충 명단 — 추가 명단과 같은 저장(state '추가', 회차 안 늘림)인데 이름 'N회차 보충', 마감일이 없으면 그 회차 마감일. 취소 상태 글자 넓힘(취소·포기·cancel·drop·withdraw·give up). bm<10이면 다시 설치 안내
+// v18(2026-12-01): 북마크 확인 창 = [새 회차][추가 명단][보충 명단] 버튼 3개(회차 드롭다운은 새 회차일 때만). 새 북마크는 bm:11을 보냄. bm<11이면 다시 설치 안내
 // v11(2026-11-27): 회차 자동 +1 — 확인 창 기본값 = max(명단 있는 마지막 회차 + 1, 모집 달력 최근 회차(완료·명단 있으면 +1)), 상한 없음.
 //   새 명단 저장 = 그 모집 회차 label = 회차 · phase '모'(모집 중). 고른 모집 회차가 이미 다른 번호면 덮지 않고 다음 회차로. 회차 번호 규칙은 달력 fillRounds와 같게(지난 모집 label 기준점 · 직접 추가 회차 포함)
 // v16(2026-12-01): 같은 번호 텍스트 회차는 같은 블로거가 겹치거나 마감일이 가까울 때만 합침
@@ -393,7 +394,7 @@ Deno.serve(async (req) => {
       results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, posts: ins.m?.posts || 0, ...((prev || takeover.length) && (mergeMsg(ins.m) || takeover.length) ? { msg: [...takeover, mergeMsg(ins.m)].filter(Boolean).join(" — ") } : {}), cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
     }
     // v9: 예전 북마크(bm 없음)는 회차 드롭다운·'＋ 추가 명단 생성'이 없음 → 결과마다 다시 설치 안내 (예전 북마크도 msg는 그대로 보여 줌)
-    if (!(Number(body.bm) >= 10)) results.forEach((r) => { r.msg = "⚠ 예전 북마크입니다 — CRM 체험단 명단 탭 [리뷰노트 북마크 설치]로 다시 설치하면 '＋ 보충 명단'·취소 인원 가져오기가 됩니다. " + (r.msg || ""); });
+    if (!(Number(body.bm) >= 11)) results.forEach((r) => { r.msg = "⚠ 예전 북마크입니다 — CRM 체험단 명단 탭 [리뷰노트 북마크 설치]로 다시 설치하면 '＋ 보충 명단'·취소 인원 가져오기가 됩니다. " + (r.msg || ""); });
     console.log("RN_IMPORT", admin.name, results.map((r) => `${r.id}:${r.status}`).join(" "));
     return json({ by: admin.name, results });
   } catch (e) {
