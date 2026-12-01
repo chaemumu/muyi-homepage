@@ -75,6 +75,28 @@ module.exports = [
     },
   },
   {
+    name: '④ 가이드: [삭제] = 확인 창 → 그 버전 행만 삭제 · 브랜드 공통은 안 지움 · 남은 버전으로 전환',
+    async run({ browser, base }) {
+      const data = { ...DATA, guidelines: [
+        { id: 'g2', company_id: CO, kind: '체험단', body: '크리스마스 휴무', fields: { title: '크리스마스', brand: '공통 안내' }, created_at: '2026-11-26' },
+        { id: 'g1', company_id: CO, kind: '체험단', body: '기본 특이사항', fields: { title: '기본', brand: '공통 안내' }, created_at: '2026-11-20' }] }; // 최신순
+      const p = await adminPage(browser, base, { data, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '블로거 가이드');
+      assert.equal(await p.locator('.ca-sname').inputValue(), '크리스마스');
+      let asked = ''; p.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+      await p.locator('.ca-ver button', { hasText: '삭제' }).click(); await p.waitForTimeout(200);
+      assert.match(asked, /'크리스마스' 버전을 삭제할까요/); assert.match(asked, /공통 가이드는 그대로/);
+      assert.equal((await writes(p, 'guidelines')).length, 0, '취소하면 삭제 안 함');
+      p.once('dialog', (d) => d.accept());
+      await p.locator('.ca-ver button', { hasText: '삭제' }).click(); await p.waitForTimeout(400);
+      const w = await writes(p, 'guidelines'); assert.equal(w.length, 1); assert.equal(w[0].op, 'delete');
+      assert.equal((await writes(p, 'crm_settings')).filter((x) => String(x.payload?.key || '').startsWith('guide_brand')).length, 0, '브랜드 공통 건드리지 않음');
+      assert.equal(await p.locator('.ca-sname').inputValue(), '기본');
+      assert.equal(await p.locator('.ca-sname option').count(), 2, "'기본' + '+ 새 버전'");
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '전체 회차 명단: 추가·보충 명단은 그 회차 아래 구분선 + "추가 명단 · 마감"',
     async run({ browser, base }) {
       const data = { ...DATA, rounds: [...DATA.rounds,
