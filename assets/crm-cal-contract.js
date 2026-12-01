@@ -1,7 +1,7 @@
 // ── 캘린더 계약 탭 (재계약 달력 · 그룹) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
-// 공통 헬퍼·상태는 crm-calendar.js가 window.CRM_CAL 로 내보냄. 이 파일은 필요할 때 crm-calendar.js가 불러옴.
-(function () {
-  const { DOW, S, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, isMine, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = window.CRM_CAL;
+// crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
+(window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).contract = function (C) {
+  const { DOW, S, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, isMine, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = C;
   // 계약 그룹: 진행 중 · 재계약 지남 · 홀딩 · 종료(계약종료·환불·양도) · 정보 없음(재계약일·결제일 비어 있음)
   const CGROUPS = [['all', '전체', 'var(--accent)'], ['run', '진행 중', '#16A34A'], ['past', '재계약 지남', '#E11D48'], ['hold', '홀딩', '#D97706'], ['end', '종료', '#71717A'], ['none', '정보 없음', '#7C3AED']];
   const groupOf = (c, today) => {
@@ -85,5 +85,5 @@
     return [el('div', { className: 'cal-tools' }, [seg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), tbl]), side])];
   }
 
-  window.CRM_CAL_CONTRACT = { contractView };
-})();
+  return { contractView };
+};

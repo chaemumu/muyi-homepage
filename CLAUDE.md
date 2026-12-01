@@ -236,7 +236,7 @@ UX:
 |---|---|
 | 문의함(목록·상태·상담 기록·사업자등록증) | `admin.html` 인라인 스크립트(`render`·`panelRow`·`bizSection`·`showPage`·`routeFromHash`·오늘 할 일 `renderToday`) |
 | 업체 화면(가망·계약) | `assets/crm-companies.js` · 가져오기 `crm-import.js` · 정산 `crm-settle.js` · 문자 `crm-sms.js` · 계정 `crm-accounts.js` · AI 노출 `crm-ai.js` |
-| 캘린더 코어(공통 헬퍼·휴무일·`campEvents` 일정 계산·`fillRounds` 회차·`draw`·`mount`·체험단 탭 `campView`·끌기 `moveRecruit`/`moveStep`·`renewSoon`) | `assets/crm-calendar.js` — 공통 헬퍼는 `window.CRM_CAL`로 내보내 아래 파일이 씀 |
+| 캘린더 코어(공통 헬퍼·휴무일·`campEvents` 일정 계산·`fillRounds` 회차·`draw`·`mount`·체험단 탭 `campView`·끌기 `moveRecruit`/`moveStep`·`renewSoon`) | `assets/crm-calendar.js` — 아래 파일은 코어가 불러와 자기 헬퍼(`CRM_CAL` 객체)를 넘겨 실행함 — 전역 공유 금지(스크립트가 두 번 실리는 경우 있음) |
 | 캘린더 모집 팝업 `recruitPopup` · 재계약/홀딩 보드 `holdBoard` | `assets/crm-cal-recruit.js` |
 | 캘린더 계약 탭 `contractView` | `assets/crm-cal-contract.js` (`execAlerts`는 코어) |
 | 캘린더 콘텐츠 탭 `contentView` · `itemModal` | `assets/crm-cal-content.js` |

@@ -1,7 +1,7 @@
 // ── 캘린더 콘텐츠 탭 (무이 자체 마케팅 제작 일정) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
-// 공통 헬퍼·상태는 crm-calendar.js가 window.CRM_CAL 로 내보냄. 이 파일은 필요할 때 crm-calendar.js가 불러옴.
-(function () {
-  const { CH, CST, DOW, S, addDays, dayDiff, draw, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, toggle } = window.CRM_CAL;
+// crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
+(window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).content = function (C) {
+  const { CH, CST, DOW, S, addDays, dayDiff, draw, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, toggle } = C;
   // ── 무이 콘텐츠 (자체 마케팅 제작 일정): 구글 캘린더처럼 날짜를 끌어 등록 · 막대를 끌어 옮기기 · 눌러서 수정 ──
   const CH_C = Object.fromEntries(CH);
   async function contentView() {
@@ -115,5 +115,5 @@
     F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   }
 
-  window.CRM_CAL_CONTENT = { contentView };
-})();
+  return { contentView };
+};

@@ -1005,10 +1005,11 @@
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
   const campLib = () => loadScript('/assets/crm-camp.js?v=41');
-  const calLib = (src, g) => window[g] ? Promise.resolve(window[g]) : loadScript(src).then(() => window[g]); // 분리된 탭 파일 (crm-cal-*.js) 필요할 때만
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=1', 'CRM_CAL_CONTENT');
-  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=1', 'CRM_CAL_CONTRACT');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=1', 'CRM_CAL_RECRUIT');
+  const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
+  const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=2', 'content');
+  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
@@ -1076,6 +1077,6 @@
   }
 
   // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
-  window.CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, isMine, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewRed, saveDays, startDrag, suggestList, toggle };
+  const CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, isMine, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();

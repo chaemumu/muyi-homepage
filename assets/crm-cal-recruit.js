@@ -1,7 +1,7 @@
 // ── 캘린더 체험단 탭 팝업: 모집 팝업(recruitPopup) · 재계약/홀딩 보드(holdBoard) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
-// 공통 헬퍼·상태는 crm-calendar.js가 window.CRM_CAL 로 내보냄. 이 파일은 필요할 때 crm-calendar.js가 불러옴.
-(function () {
-  const { S, addMemo, applyPreRenew, campLib, clearLater, draw, editDays, findCo, md, mdw, openDetail, popup, preQ, renewRed, saveDays, suggestList, toggle } = window.CRM_CAL;
+// crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
+(window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).recruit = function (C) {
+  const { S, addMemo, applyPreRenew, campLib, clearLater, draw, editDays, findCo, md, mdw, openDetail, popup, preQ, renewRed, saveDays, suggestList, toggle } = C;
   // 모집 삭제: 이번 회차만(camp_tasks 모집 skipped, 직접 추가한 회차는 행 삭제) 또는 매월 그 날짜 규칙까지
   async function delRecruit(e, P) {
     const day = +e.cycle.slice(8), dim = new Date(+e.cycle.slice(0, 4), +e.cycle.slice(5, 7), 0).getDate();
@@ -182,5 +182,5 @@
     P.layer.querySelector('.pm-f').classList.add('rc-f');
   }
 
-  window.CRM_CAL_RECRUIT = { recruitPopup, holdBoard };
-})();
+  return { recruitPopup, holdBoard };
+};
