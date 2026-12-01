@@ -50,4 +50,30 @@ module.exports = [
       assert.equal(cyclesIn(co({ recruit_days: [] }), '2026-01-01', '2026-12-31').size, 0);
     },
   },
+  {
+    name: '이번 회차만 삭제한 모집일은 모집 수·기준점에서 빠짐 (12월이 11월 다음 번호)',
+    run: async () => {
+      const c = co({ recruit_days: [30] });
+      // 경복궁역 형태: 11/3=2, 11/5=3 (직접 추가), 11/30 삭제(명단 번호 2 남음) → 12/30 = 4
+      const anchors = [{ cycle_on: '2026-11-03', round_no: 2, lb: true }, { cycle_on: '2026-11-05', round_no: 3, lb: true }, { cycle_on: '2026-11-30', round_no: 2 }];
+      assert.equal(roundNo({ co: c, cycle: '2026-12-30', anchors, extra: ['2026-11-03', '2026-11-05'], skip: ['2026-11-30'] }).no, 4);
+      // 세종나성 형태: 11/3=9 (11/30 삭제) → 12/30 = 10, 1/30 = 11
+      const a2 = [{ cycle_on: '2026-11-03', round_no: 9, lb: true }];
+      assert.equal(roundNo({ co: c, cycle: '2026-12-30', anchors: a2, extra: ['2026-11-03'], skip: ['2026-11-30'] }).no, 10);
+      assert.equal(roundNo({ co: c, cycle: '2027-01-30', anchors: a2, extra: ['2026-11-03'], skip: ['2026-11-30'] }).no, 11);
+      assert.equal(roundNo({ co: c, cycle: '2026-12-30', anchors: a2, extra: ['2026-11-03'] }).no, 11, 'skip 안 주면 예전과 같음');
+    },
+  },
+  {
+    name: '앞 기준점이 없으면 뒤 기준점에서 거꾸로 (10월 = 11월 − 1)',
+    run: async () => {
+      const c = co({ recruit_days: [30], camp_round_done: 12, camp_round_cycle: '2026-11-30' });
+      const anchors = [{ cycle_on: '2026-11-30', round_no: 12, lb: true }];
+      assert.equal(roundNo({ co: c, cycle: '2026-10-30', anchors }).no, 11);
+      assert.equal(roundNo({ co: c, cycle: '2026-09-30', anchors }).no, 10);
+      assert.equal(roundNo({ co: c, cycle: '2026-12-30', anchors }).no, 13);
+      assert.equal(roundNo({ co: co({ recruit_days: [30], camp_round_done: 5, camp_round_cycle: '2026-11-30' }), cycle: '2026-10-30' }).no, 4, 'camp_round_done만 있어도');
+      assert.deepEqual(roundNo({ co: c, cycle: '2026-10-30', anchors: [{ cycle_on: '2026-11-30', round_no: 1, lb: true }] }), { no: null, auto: false }, '1회차 앞은 회차 없음');
+    },
+  },
 ];
