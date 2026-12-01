@@ -7,9 +7,21 @@
     "v": 1,
     "hash": "d52436b42f4610cb"
   },
+  "assets/crm-cal-content.js": {
+    "v": 1,
+    "hash": "dc12dd7d079c47e9"
+  },
+  "assets/crm-cal-contract.js": {
+    "v": 1,
+    "hash": "88ee7673689f576f"
+  },
+  "assets/crm-cal-recruit.js": {
+    "v": 1,
+    "hash": "96a071ccf6ade5d0"
+  },
   "assets/crm-calendar.js": {
-    "v": 64,
-    "hash": "66b1d3985370cc09"
+    "v": 65,
+    "hash": "b44769dd1a739d63"
   },
   "assets/crm-camp.js": {
     "v": 41,
