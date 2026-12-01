@@ -274,4 +274,19 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '계약·콘텐츠 탭: 분리된 파일(crm-cal-*.js)이 불려와 그려짐 · 오류 없음',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '계약 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', next_renew_due: ym + '25' }],
+        content_items: [{ id: 'k1', title: '테스트 영상', channel: '유튜브', status: '기획', starts_on: ym + '10', ends_on: ym + '12' }],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '계약' }).first().click(); await p.waitForTimeout(1200);
+      assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 채널 버튼');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
