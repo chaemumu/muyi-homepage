@@ -42,8 +42,9 @@ module.exports = [
       const opts = await page.$$eval('#muyi-rn select option', (o) => o.map((x) => ({ v: x.value, t: x.textContent, sel: x.selected, dis: x.disabled })));
       assert.equal(opts.find((o) => o.sel).v, '3');
       assert.match(opts.find((o) => o.v === '3').t, /지금 저장/);
-      assert.equal(opts.at(-2).v, 'extra'); assert.match(opts.at(-2).t, /추가 명단 생성 \(3회차에 추가\)/); assert.equal(opts.at(-2).dis, false);
-      assert.equal(opts.at(-1).v, 'sup'); assert.match(opts.at(-1).t, /보충 명단 \(3회차에 보충\)/); assert.equal(opts.at(-1).dis, false);
+      const bt = await page.$$eval('#muyi-rn [data-m]', (b) => b.map((x) => ({ m: x.dataset.m.split(':')[1], t: x.textContent, dis: x.disabled })));
+      assert.deepEqual(bt.map((b) => b.m), ['new', 'extra', 'sup'], '[새 회차][추가 명단][보충 명단] 버튼 3개');
+      assert.match(bt[1].t, /추가 명단 \(3회차\)/); assert.match(bt[2].t, /보충 명단 \(3회차\)/); assert.ok(bt.every((b) => !b.dis));
       assert.deepEqual(page.errors, []); await page.context().close();
     },
   },
@@ -51,11 +52,11 @@ module.exports = [
     name: "'추가 명단 생성' 저장 = extra:true + 일정 마감일 전송",
     async run({ browser }) {
       const { page, sent, dialogs } = await bookmark(browser, { next: 4, last: 3, have: [1, 2, 3] });
-      await page.selectOption('#muyi-rn select', 'extra');
+      await page.click('#muyi-rn [data-m$=":extra"]');
       await page.click('#muyi-rn [data-s]'); await page.waitForTimeout(600);
       assert.match(dialogs[0] || '', /3회차에 추가 명단으로 저장할까요/); assert.match(dialogs[0], /마감일 2026-12-24/);
       const save = sent.find((s) => !s.preview); assert.ok(save, '저장 요청');
-      assert.equal(save.campaigns[0].extra, true); assert.equal(save.campaigns[0].company_id, 'c1'); assert.equal(save.campaigns[0].dates.reviewEndAt, '2026-12-24'); assert.ok(sent.every((s) => s.bm === 10), '북마크 버전 bm:10 (rn-import v10 예전 북마크 안내 기준)');
+      assert.equal(save.campaigns[0].extra, true); assert.equal(save.campaigns[0].company_id, 'c1'); assert.equal(save.campaigns[0].dates.reviewEndAt, '2026-12-24'); assert.ok(sent.every((s) => s.bm === 11), '북마크 버전 bm:11 (rn-import v11 예전 북마크 안내 기준)');
       assert.match(await page.innerText('#muyi-rn'), /3회차 추가 명단/);
       assert.deepEqual(page.errors, []); await page.context().close();
     },
@@ -64,7 +65,7 @@ module.exports = [
     name: "'보충 명단' 저장 = extra+sup 전송 · 회차 안 늘림",
     async run({ browser }) {
       const { page, sent, dialogs } = await bookmark(browser, { next: 4, last: 3, have: [1, 2, 3] });
-      await page.selectOption('#muyi-rn select', 'sup');
+      await page.click('#muyi-rn [data-m$=":sup"]');
       await page.click('#muyi-rn [data-s]'); await page.waitForTimeout(600);
       assert.match(dialogs[0] || '', /3회차에 보충 명단으로 저장할까요/); assert.match(dialogs[0], /새 회차는 만들지 않습니다/);
       const save = sent.find((s) => !s.preview); assert.ok(save, '저장 요청');
@@ -96,8 +97,8 @@ module.exports = [
     name: '명단 있는 회차가 없으면 추가 명단 선택 불가',
     async run({ browser }) {
       const { page } = await bookmark(browser, { next: null, last: null, have: [] });
-      const last = await page.$eval('#muyi-rn select option:last-child', (o) => ({ dis: o.disabled, t: o.textContent }));
-      assert.equal(last.dis, true); assert.match(last.t, /명단 있는 회차 없음/);
+      const bt = await page.$$eval('#muyi-rn [data-m]', (b) => b.map((x) => ({ m: x.dataset.m.split(':')[1], dis: x.disabled })));
+      assert.deepEqual(bt, [{ m: 'new', dis: false }, { m: 'extra', dis: true }, { m: 'sup', dis: true }]);
       await page.context().close();
     },
   },
