@@ -1346,7 +1346,7 @@ textarea.ca-g.sm{min-height:100px}
         const ok = el('input', { type: 'checkbox', checked: !!r.chk, disabled: !r.id, title: '확인 체크 (단순 확인용)' });
         ok.onchange = async () => { if (await putRow(r, { checked: ok.checked })) r.chk = ok.checked; else ok.checked = !!r.chk; };
         const st = r.off ? ['취소', 'off'] : complete(r) ? ['완료', 'ok'] : ['미완료', 'no'];
-        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r), histB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
+        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
           el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : ''), el('td', { className: 'ca-ok' }, ok)]);
       }));
       reportT.value = reportTxt(); paintKw(); // 노출 현황은 직접 입력하므로 다시 그릴 때 덮지 않음
