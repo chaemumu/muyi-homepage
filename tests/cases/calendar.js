@@ -289,4 +289,33 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '모집 칩 끌기: 저장값 없는 다음 달 칩(지금 회차 표시)을 끌어도 회차·모|완 그대로 → 옮긴 뒤에도 모든 달 같은 표시',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '끌기 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], camp_round_total: 15 }],
+        camp_tasks: [{ id: 't1', company_id: 'c1', cycle_on: '2026-11-30', step: '모집', due_on: '2026-11-30', label: '12', phase: '완' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const lb = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim()));
+      assert.deepEqual(await lb('2026-12-30'), ['12완/15']);
+      await p.evaluate(([f, t]) => {
+        const chip = document.querySelector(`.cal-day[data-d="${f}"] .cc`), cell = document.querySelector(`.cal-day[data-d="${t}"]`), dt = new DataTransfer();
+        chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
+        cell.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      }, ['2026-12-30', '2026-12-20']); await p.waitForTimeout(1000);
+      const up = (await writes(p, 'camp_tasks')).find((x) => x.op === 'upsert' && x.payload.cycle_on === '2026-12-20');
+      assert.ok(up, JSON.stringify(await writes(p, 'camp_tasks')));
+      assert.equal(up.payload.label, '12'); assert.equal(up.payload.phase, '완', '보이던 완 그대로 저장');
+      // 가짜 DB에 쓰기 반영 → 다시 그리면 12/20 · 11/30 · 1월 모두 12완/15
+      await p.evaluate(() => { const d = window.__SB_DATA; d.camp_tasks.push({ id: 't2', company_id: 'c1', cycle_on: '2026-12-20', step: '모집', due_on: null, label: '12', phase: '완' }); d.companies[0].recruit_days = [20]; });
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200); await p.locator('.cal-mbar .icon-btn').first().click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await lb('2026-12-20'), ['12완/15']);
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await lb('2027-01-20'), ['12완/15'], '다음 달도 같음');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];

@@ -534,7 +534,7 @@
     const tk = await sb.from('camp_tasks').update({ cycle_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle);
     if (tk.error) { toast('저장 실패: ' + tk.error.message); return false; }
     const lb = String(e.task?.label ?? ''), keep = lb === '-' || /^\d+$/.test(lb) ? lb : e.rno && !e.renewed ? String(e.rno) : null; // 회차 기준점 (모집일이 바뀌어도 다음 달 번호가 이어지게)
-    const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' });
+    const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? e.cur?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' }); // 저장값 없는 칩(지금 회차 표시)을 끌어도 보이던 모|완 그대로 (2026-12-01)
     if (error) { toast('저장 실패: ' + error.message); return false; }
     await sb.from('rounds').update({ cycle_on: d, recruit_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle); // 명단 내용·회차 번호는 그대로, 모집일만
     const patch = { recruit_days: nd }; if (co.camp_round_cycle === e.cycle) patch.camp_round_cycle = d;
