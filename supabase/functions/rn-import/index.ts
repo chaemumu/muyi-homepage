@@ -20,6 +20,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v10(2026-11-27): sup:true(extra와 함께) = 보충 명단 — 추가 명단과 같은 저장(state '추가', 회차 안 늘림)인데 이름 'N회차 보충', 마감일이 없으면 그 회차 마감일. 취소 상태 글자 넓힘(취소·포기·cancel·drop·withdraw·give up). bm<10이면 다시 설치 안내
 // v11(2026-11-27): 회차 자동 +1 — 확인 창 기본값 = max(명단 있는 마지막 회차 + 1, 모집 달력 최근 회차(완료·명단 있으면 +1)), 상한 없음.
 //   새 명단 저장 = 그 모집 회차 label = 회차 · phase '모'(모집 중). 고른 모집 회차가 이미 다른 번호면 덮지 않고 다음 회차로. 회차 번호 규칙은 달력 fillRounds와 같게(지난 모집 label 기준점 · 직접 추가 회차 포함)
+// v16(2026-12-01): 같은 번호 텍스트 회차는 같은 블로거가 겹치거나 마감일이 가까울 때만 합침
 // v12(2026-11-30): 명단 저장 = 합치기(merge.js, 지우지 않음) · 같은 회차에 다른 캠페인 번호 명단이 있으면 막지 않고 합침 · 같은 번호 텍스트 회차가 있으면 그 행에 합침
 // v13(2026-11-30): 같은 사람 찾기 = 전화 > 블로그 > 이름·닉네임(서로 바꿔서도, 빈칸 표시 ㅡ·. 제외) 중 가장 강한 일치 — 닉네임이 이름 칸에 든 예전 행과 겹쳐 두 줄씩 생기던 문제
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
@@ -329,6 +330,12 @@ Deno.serve(async (req) => {
           for (const t of tx || []) {
             const { count } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", t.id);
             if (!count) continue;
+            // v16(2026-12-01): 같은 번호라고 아무 텍스트 회차나 붙이지 않음 — 이번 명단과 같은 블로거가 하나라도 있거나 마감일이 모집일 근처(±45일)인 회차만
+            //  (두두푸드: 옛 계약 13회차 텍스트 명단 7명에 새 5명이 합쳐져 12명(취소 빼고 10팀)으로 보였음)
+            const { data: tr } = await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", t.id).limit(1000);
+            const overlap = (tr || []).some((o: any) => rows.some((r: any) => (globalThis as any).RN_MERGE.same(r, o)));
+            const near = !!t.deadline && Math.abs(Date.parse(t.deadline) - Date.parse(cycle!)) <= 45 * 864e5;
+            if (!overlap && !near) continue;
             const ad = await sb.from("rounds").update({ cycle_on: cycle, recruit_on: cycle }).eq("id", t.id).select("id,round_no,rn_campaign_id").single();
             if (!ad.error) { r0 = ad.data; takeover.push(`${wantNo}회차 기존 텍스트 명단(${count}명)에 합침`); }
             break;
