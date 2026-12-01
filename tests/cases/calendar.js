@@ -252,6 +252,7 @@ module.exports = [
       const dec = await nos(); assert.match(dec['삭제 지점'] || '', /\b10\b/, '12월 = 11월 + 1 (삭제한 11/30 안 셈): ' + JSON.stringify(dec)); assert.match(dec['기준 지점'] || '', /\b13\b/);
       await prevM(); await prevM(); await p.waitForTimeout(1200);
       const oct = await nos(); assert.match(oct['기준 지점'] || '', /\b11\b/, '10월 = 11월 − 1: ' + JSON.stringify(oct));
+      assert.equal(oct['기준 지점'], '11완', '지난 달 회차는 모|완 저장이 없어도 완'); assert.ok(!/완/.test(dec['기준 지점']), '이번 달 이후는 저장된 모|완만');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
