@@ -37,9 +37,9 @@ module.exports = [
     name: '모집 탭: 계약 회차 − 진행 회차 ≤ 1 → 회차 빨간색 · 재계약 임박 칸 · [확인 완료]로 끄기',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
-      const p = await adminPage(browser, base, { hash: '#calendar', data: {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-10T03:00:00Z', data: { // 날짜 고정: 오늘이 5일 이전이면 그 달 모집 회차가 아직 안 와서 실패하던 문제
         companies: [co('c1', '임박 지점'), co('c2', '여유 지점'), co('c3', '확인한 지점', { camp_renew_ack: 10 })],
-        camp_tasks: ['c1', 'c2', 'c3'].map((id) => ({ company_id: id, cycle_on: ym + '05', step: '모집', due_on: ym + '05', label: id === 'c2' ? '5' : '9' })),
+        camp_tasks: ['c1', 'c2', 'c3'].map((id) => ({ company_id: id, cycle_on: '2026-11-05', step: '모집', due_on: '2026-11-05', label: id === 'c2' ? '5' : '9' })),
       } });
       await p.waitForTimeout(1200);
       await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
