@@ -213,4 +213,23 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '2차마감 수정 요청: 모집일 없는 텍스트 회차가 40개 넘어도 명단 잡힘 (용강림)',
+    async run({ browser, base }) {
+      const D = JSON.parse(JSON.stringify(DATA));
+      // 실제 DB(cycle_on desc)처럼 null 회차가 먼저 오게 앞에 46개
+      D.rounds = [...Array.from({ length: 46 }, (_, i) => ({ id: 't' + i, company_id: CO, round_no: i + 1, round_label: `${i + 1}회차`, cycle_on: null, state: '완료', import_key: `txt:${CO}:01:${i}` })), ...D.rounds];
+      const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+      await p.evaluate(async (a) => {
+        if (!window.CRM_CAMP) await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = '/assets/crm-camp.js?test'; s.onload = ok; s.onerror = ng; document.head.append(s); });
+        window.CRM_CAMP.fixReq(a);
+      }, { co: ARGS.co, cycle: CYCLE });
+      await p.waitForSelector('.fx-pm select'); await p.waitForTimeout(300);
+      const o = await p.$$eval('.fx-pm select', (l) => l.slice(0, 2).map((s) => [...s.options].map((x) => x.textContent)));
+      assert.match(o[0][0], /^3회차 · 모집/);
+      assert.match(o[1][0], /2명/);
+      if (process.env.SHOT) await p.locator('.fx-pm').screenshot({ path: process.env.SHOT });
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
