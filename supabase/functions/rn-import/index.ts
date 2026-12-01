@@ -25,6 +25,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v13(2026-11-30): 같은 사람 찾기 = 전화 > 블로그 > 이름·닉네임(서로 바꿔서도, 빈칸 표시 ㅡ·. 제외) 중 가장 강한 일치 — 닉네임이 이름 칸에 든 예전 행과 겹쳐 두 줄씩 생기던 문제
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
 // v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
+// v17(2026-12-01): 처음 저장 = 발표 오늘(리뷰노트 발표일 안 씀) · 같은 캠페인 다시 누르기는 발표일 안 바꿈(마감만)
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -261,7 +262,7 @@ Deno.serve(async (req) => {
         const { count } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", prev.id);
         const { count: cc } = await sb.from("roster").select("id", { count: "exact", head: true }).eq("round_id", prev.id).eq("cancelled", true);
         if (count === rows.length && (cc || 0) === rows.filter((r: any) => r.cancelled).length) {
-          const ap: string[] = []; for (const [st, due] of [["발표", D.ann || D.ae], ["마감", D.dl]] as [string, string | null][]) { if (!due) continue; const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", prev.company_id).eq("cycle_on", cycle).eq("step", st).maybeSingle(); if (t?.due_on !== due || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: prev.company_id, cycle_on: cycle, step: st, due_on: due, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap.push(`${st} ${+due.slice(5, 7)}/${+due.slice(8)}`); } }
+          const ap: string[] = []; for (const [st, due] of [["마감", D.dl]] as [string, string | null][]) { if (!due) continue; const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", prev.company_id).eq("cycle_on", cycle).eq("step", st).maybeSingle(); if (t?.due_on !== due || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: prev.company_id, cycle_on: cycle, step: st, due_on: due, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap.push(`${st} ${+due.slice(5, 7)}/${+due.slice(8)}`); } }
           // 2026-11-30~: 인원·취소 수가 같아도 글 링크·취소는 합침 (블로거가 글을 올린 뒤 다시 누르면 링크가 들어감)
           const ins = await putRoster(prev.company_id, prev.id, rows);
           if (ins.error) { results.push({ ...out, status: "error", company: co?.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
@@ -348,8 +349,9 @@ Deno.serve(async (req) => {
       // 발표·마감: 리뷰노트 캠페인 날짜가 있으면 그 날짜로 달력 반영, 없으면 예전처럼 (발표 비어 있으면 오늘)
       const applied: string[] = [];
       const putStep = async (step: string, due: string) => { const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", step).maybeSingle(); if (t?.due_on === due && !t?.skipped) return; await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: cycle, step, due_on: due, skipped: false }, { onConflict: "company_id,cycle_on,step" }); applied.push(`${step} ${+due.slice(5, 7)}/${+due.slice(8)}`); };
-      const annD = D.ann || D.ae; // 리뷰노트에 발표일이 없으면 신청 마감일 = 선정 발표
-      if (annD) await putStep("발표", annD);
+      // v17(2026-12-01): 처음 저장하는 명단(새 회차·옮겨 저장)의 발표 = 오늘(북마크 누른 날 = 명단이 나온 날). 리뷰노트 발표일(D.ann)은 안 씀
+      //  같은 캠페인 다시 누르기(prev)는 이미 있는 발표일 그대로 (가야국수 12/1: 리뷰노트 발표일 12/3으로 생기던 문제)
+      if (!prev) await putStep("발표", today);
       if (D.dl) await putStep("마감", D.dl);
       const { data: tA } = await sb.from("camp_tasks").select("due_on").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", "발표").maybeSingle();
       let ann = tA?.due_on || (cycle! < start ? addDays(cycle!, off["발표"] || 0) : null);
