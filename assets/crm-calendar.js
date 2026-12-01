@@ -917,19 +917,24 @@
   //  회차 = camp_tasks 모집 label (바꾸면 그 회차 rounds.round_no도) · 계약 회차 = companies.camp_round_total(업체 공통, 비우면 계약에서 자동) · 진행 = phase
   //  자동 값(기록으로 계산)은 옵션 글자 뒤 '·자동'. 발표일은 발표 달력에서
   function recruitPopup(e, cfg) {
-    const save = async (patch, msg) => {
-      const { data, error } = await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: e.cycle, step: '모집', due_on: e.task?.due_on || e.due || e.cycle, label: e.task?.label ?? null, phase: e.task?.phase ?? null, ...patch }, { onConflict: 'company_id,cycle_on,step' }).select().single(); // 모집 팀·모|완만 저장할 땐 자동 회차를 label로 굳히지 않음 (굳히면 앞 회차를 바꿔도 이 달은 옛 번호로 남음)
+    // 회차·모|완 = 업체의 지금 회차(e.cur, 모든 달 칩 공통)에 저장 · 모집 팀은 이 회차에 (2026-12-01)
+    const save = async (patch, msg, own) => {
+      const cy = own ? e.cycle : e.cur?.cycle_on || e.cycle, tk = cy === e.cycle ? e.task : e.cur;
+      const { data, error } = await sb.from('camp_tasks').upsert({ company_id: e.co.id, cycle_on: cy, step: '모집', due_on: tk?.due_on || (cy === e.cycle ? e.due || e.cycle : cy), label: tk?.label ?? null, phase: tk?.phase ?? null, ...patch }, { onConflict: 'company_id,cycle_on,step' }).select().single(); // 모집 팀·모|완만 저장할 땐 자동 회차를 label로 굳히지 않음 (굳히면 앞 회차를 바꿔도 이 달은 옛 번호로 남음)
       if (error) { toast('저장 실패: ' + error.message); return false; }
-      e.task = data; P.mark(); toast(`${e.co.name} ${md(e.cycle)} → ${msg}`); return true;
+      if (cy === e.cycle) e.task = data;
+      if (!own || e.cur?.cycle_on === cy) e.cur = data;
+      P.mark(); toast(`${e.co.name} ${md(cy)} → ${msg}`); return true;
     };
     const opts = (n, sel, auto, unit, none) => [el('option', { value: '', text: none }), ...Array.from({ length: n }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}${unit}${auto && sel === i + 1 ? ' ·자동' : ''}`, selected: sel === i + 1 }))];
     const rSel = el('select', { className: 'fi rc-sel', title: '이번 회차 (모든 달력·상세에 같은 번호)' }, opts(Math.max(20, e.rno || 0, e.total || 0), e.rno, e.rnoAuto, '회차', '회차 자동'));
-    rSel.insertBefore(el('option', { value: '-', text: '회차 없음', selected: e.task?.label === '-' }), rSel.options[1]);
+    rSel.insertBefore(el('option', { value: '-', text: '회차 없음', selected: (e.cur || e.task)?.label === '-' }), rSel.options[1]);
     rSel.onchange = async () => {
       const v = rSel.value || null, n = /^\d+$/.test(v || '') ? +v : null; // '' = 자동 · '-' = 회차 없음
       if (!(await save({ label: v }, n ? n + '회차' : v === '-' ? '회차 없음' : '회차 자동'))) return;
-      if (n) await sb.from('rounds').update({ round_no: n, round_label: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
-      await clearLater(e.co.id, e.cycle);
+      const cy = e.cur?.cycle_on || e.cycle;
+      if (n) await sb.from('rounds').update({ round_no: n, round_label: v }).eq('company_id', e.co.id).eq('cycle_on', cy);
+      await clearLater(e.co.id, cy);
       e.rno = n; e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); });
     };
     const tSel = el('select', { className: 'fi rc-sel', title: '계약 회차 (업체 공통 · 비우면 계약 기간으로 자동 · 영구 = 회차 계속, 재계약 임박 없음)' }, opts(Math.max(36, e.total || 0), e.total, e.totalAuto, '회 계약', '계약 —'));
@@ -945,11 +950,11 @@
     const mSel = el('select', { className: 'fi rc-sel rc-teams', title: '이번 회차 모집 팀 수' }, [el('option', { value: '', text: e.co.camp_teams ? `${e.co.camp_teams}팀 ·기본` : '모집 팀 —' }), ...Array.from({ length: Math.max(30, nT || 0) }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}팀 모집`, selected: nT === i + 1 }))]);
     mSel.onchange = async () => {
       const v = mSel.value ? +mSel.value : null;
-      if (!(await save({ target: v }, v ? `${v}팀 모집` : '모집 팀 기본'))) return;
+      if (!(await save({ target: v }, v ? `${v}팀 모집` : '모집 팀 기본', true))) return;
       if (v) await sb.from('rounds').update({ teams: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
     };
     const ph = el('div', { className: 'rc-seg', role: 'group' });
-    const paintPh = () => ph.replaceChildren(...[['모', '모집 중'], ['완', '모집 완료']].map(([k, t]) => el('button', { type: 'button', className: (k === '모' ? 'mo' : 'wan') + (e.task?.phase === k ? ' on' : ''), title: t + ' · 다시 누르면 해제', onclick: async () => { const v = e.task?.phase === k ? null : k; if (await save({ phase: v }, v ? t : '진행 해제')) { e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); paintPh(); } } }, [k, el('span', { text: t })])));
+    const paintPh = () => ph.replaceChildren(...[['모', '모집 중'], ['완', '모집 완료']].map(([k, t]) => el('button', { type: 'button', className: (k === '모' ? 'mo' : 'wan') + ((e.cur || e.task)?.phase === k ? ' on' : ''), title: t + ' · 다시 누르면 해제', onclick: async () => { const v = (e.cur || e.task)?.phase === k ? null : k; if (await save({ phase: v }, v ? t : '진행 해제')) { e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); paintPh(); } } }, [k, el('span', { text: t })])));
     paintPh();
     // 선재계약: 다음 계약 회차 + 계약일 → 지금 계약 회차를 다 쓰면 자동 갱신 (applyPreRenew)
     const pre = el('button', { className: 'btn sm rc-pre', type: 'button' });
@@ -1020,7 +1025,7 @@
     const rows = []; for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('rounds').select('company_id,cycle_on,round_no').in('company_id', ids.slice(i, i + 150)); rows.push(...(data || []).filter((r) => r.round_no != null && r.cycle_on)); }
     // 모집 달력에서 직접 정한 회차(label)·직접 추가한 회차는 화면에 보이는 칩만이 아니라 업체 전체에서 가져옴
     //  → 발표·마감·2차마감 달력, 오늘 업무, 상세(바깥 링크)도 모집 달력과 같은 기준점·같은 모집 수로 계산 (2026-11-27)
-    const mt = []; for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('camp_tasks').select('company_id,cycle_on,label,skipped').eq('step', '모집').in('company_id', ids.slice(i, i + 150)).limit(5000); mt.push(...(data || [])); }
+    const mt = []; for (let i = 0; i < ids.length; i += 150) { const { data } = await sb.from('camp_tasks').select('company_id,cycle_on,due_on,label,phase,target,skipped').eq('step', '모집').in('company_id', ids.slice(i, i + 150)).limit(5000); mt.push(...(data || [])); }
     const coBy = new Map(evs.map((e) => [e.co.id, e.co]));
     const regular = window.CRM_ROUNDS.isRegular;
     const labeled = new Set();
@@ -1046,6 +1051,16 @@
       e.rno = r.no; e.rnoAuto = r.auto; if (r.none) e.rnoNone = true;
     });
     await applyPreRenew(evs, totalOf);
+    // 모집 칩 = 업체의 지금 회차 하나 (2026-12-01): 회차·모|완이 저장된 가장 최근 모집 회차 값을 모든 달 칩이 같이 보여 줌
+    //  북마크로 새 회차가 저장되면(+1) 그때 모든 달이 함께 바뀜. 모집 팝업의 회차·모|완도 이 회차에 저장 → 어느 달에서 바꿔도 연동
+    const curBy = new Map(); mt.filter((t) => !t.skipped && (/^\d+$/.test(t.label || '') || t.phase)).forEach((t) => { const c = curBy.get(t.company_id); if (!c || t.cycle_on > c.cycle_on) curBy.set(t.company_id, t); });
+    curBy.forEach((t, coId) => {
+      const es = rec.filter((e) => e.co.id === coId); if (!es.length) return;
+      const at = es.find((e) => e.cycle === t.cycle_on);
+      const no = /^\d+$/.test(t.label || '') ? +t.label : t.label === '-' ? null : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
+      const auto = !t.label && !!at?.rnoAuto, renewed = at ? !!at.renewed : es[0].renewed;
+      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; });
+    });
   }
   // 선재계약 (2026-11-27~): companies.camp_renew_next(다음 계약 회차) · camp_renew_next_on(계약일)
   //  있으면 빨간 표시·'재계약 임박' 칸에서 빠짐. 지금 계약 회차를 넘는 회차부터 새 계약 1회차로 보여 주고(재계약 = 1회차부터)
@@ -1242,8 +1257,8 @@
     const chip = (e) => {
       const b = el('div', { className: 'cc' + (e.step === '모집' && !e.ann ? ' pend' : '') + (e.extra ? ' xtra' : ''), draggable: !e.extra });
       if (e.extra) { const xn = /보충/.test(e.extra.round_label || '') ? '보충' : '추가'; b.append(el('span', { className: 'cc-lb', text: xn, title: `${e.extra.round_no}회차 ${xn} 명단 마감` })); }
-      // 모집 칩 앞: 회차 + 진행 상태 (예: 3모 · 12완). 지난 달 회차는 저장된 모|완이 없어도 '완'으로 표시 (저장 안 함, 2026-12-01 — 어느 달을 봐도 11월처럼)
-      const phs = e.step === '모집' && (e.task?.phase || (!e.extra && (e.due || e.cycle) < monthOf(todayKst()) + '-01' ? '완' : ''));
+      // 모집 칩 앞: 회차 + 진행 상태 (예: 3모 · 12완) = 업체의 지금 회차(e.cur) — 모든 달 같은 표시 (2026-12-01)
+      const phs = e.step === '모집' && ((e.cur ? e.cur.phase : e.task?.phase) || '');
       if (e.step !== '모집' && e.rno) b.append(el('span', { className: 'cc-lb' + (e.rnoAuto ? ' auto' : ''), text: String(e.rno), title: `${e.rno}회차${e.rnoAuto ? ' (자동)' : ''} — 모집 달력 회차와 같음` }));
       if (e.step === '모집' && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (renewRed(e) ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${renewRed(e) ? ' · 재계약 임박 (팝업 [확인 완료]로 끄기)' : ''}` }));
       b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name, title: `${e.step} · ${e.co.name}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
