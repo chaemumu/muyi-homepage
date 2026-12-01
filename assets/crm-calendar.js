@@ -361,16 +361,25 @@
     const skip = new Set(tks.filter((t) => t.company_id === c.id && t.step === '모집' && t.skipped).map((t) => t.cycle_on));
     return [...cs].filter((x) => x && x <= dl && !skip.has(x)).sort().pop() || dl;
   };
+  // 그 달의 모집 회차 날짜 (2026-12-01~): 매월 모집일을 바꿔도 지난 회차는 예전 모집일로 — recruit_days_hist [{to, days}] = 'to' 이전 회차는 그 days
+  //  (예전엔 지금 모집일로 모든 달을 다시 만들어서, 모집일을 바꾸면 지난 달 모집·발표·마감까지 새 날짜로 옮겨졌음)
+  function cyclesIn(c, m, dim) {
+    const out = new Set(); let lo = '';
+    const seg = (days, hi) => { for (const x of days || []) { const cy = `${m}-${pad(Math.min(Number(x) || 1, dim))}`; if (cy >= lo && (!hi || cy < hi)) out.add(cy); } };
+    for (const h of c.recruit_days_hist || []) { if (!h?.to) continue; if (h.to > lo) { seg(h.days, h.to); lo = h.to; } }
+    seg(c.recruit_days);
+    return [...out].sort();
+  }
   // ── 체험단 일정 만들기: [from, to] 사이에 날짜가 걸리는 단계 (모집·발표·마감은 모집일에서, 2차마감은 마감 인원 부족 시 저장된 행) ──
   async function campEvents(from, to) {
     const cfg = await loadCfg();
     const maxOff = Math.max(cfg.off.발표 || 0, (cfg.off.마감 || 0) + (cfg.off['2차마감'] || 0), 0);
     const [co, tk] = await Promise.all([
-      sb.from('companies').select('id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type').eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
+      sb.from('companies').select('id,name,brand,recruit_days,recruit_days_hist,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type').eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
       sb.from('camp_tasks').select('*').gte('cycle_on', addDays(from, -maxOff - 31)).lte('cycle_on', to).limit(5000),
     ]);
     const tasks = new Map((tk.data || []).map((t) => [`${t.company_id}|${t.cycle_on}|${t.step}`, t]));
-    const camp = (co.data || []).filter((c) => (c.recruit_days || []).length);
+    const camp = (co.data || []).filter((c) => (c.recruit_days || []).length || (c.recruit_days_hist || []).length);
     const byId = new Map((co.data || []).map((c) => [c.id, c]));
     const noDays = (co.data || []).filter((c) => !(c.recruit_days || []).length && c.service_type === '체험단 패키지');
     const ev = [], pending = [], gen = new Set();
@@ -379,8 +388,8 @@
     const last = monthOf(to);
     for (; m <= last; m = addMonth(m, 1)) {
       const [y, mo] = m.split('-').map(Number), dim = new Date(y, mo, 0).getDate();
-      for (const c of camp) for (const d of new Set(c.recruit_days.map((x) => Math.min(Number(x) || 1, dim)))) {
-        const cycle = `${m}-${pad(d)}`; gen.add(`${c.id}|${cycle}`);
+      for (const c of camp) for (const cycle of cyclesIn(c, m, dim)) {
+        gen.add(`${c.id}|${cycle}`);
         if (tasks.get(`${c.id}|${cycle}|모집`)?.skipped) continue; // 이번 회차만 삭제한 모집
         // 모집은 혼자 움직임(모집 기간이 업체마다 다름). 발표는 날짜를 정해야 생김(그 전엔 '발표일 미정').
         // 마감 = 발표 + (마감 간격 − 발표 간격, 기본 14일). 추적 시작일 이전 회차는 예전처럼 간격으로 계산.
@@ -537,7 +546,9 @@
     const { error } = await sb.from('camp_tasks').upsert({ company_id: co.id, cycle_on: d, step: '모집', due_on: null, skipped: false, label: keep, phase: e.task?.phase ?? null, target: e.task?.target ?? null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null }, { onConflict: 'company_id,cycle_on,step' });
     if (error) { toast('저장 실패: ' + error.message); return false; }
     await sb.from('rounds').update({ cycle_on: d, recruit_on: d }).eq('company_id', co.id).eq('cycle_on', e.cycle); // 명단 내용·회차 번호는 그대로, 모집일만
-    const patch = { recruit_days: nd }; if (co.camp_round_cycle === e.cycle) patch.camp_round_cycle = d;
+    // 지난 회차는 예전 모집일 그대로 (2026-12-01~): 경계 = 오늘 · 옮긴 회차 중 이른 날 → 그 이전 회차는 예전 모집일로 만듦
+    const cut = [todayKst(), e.cycle, d].sort()[0];
+    const patch = { recruit_days: nd, recruit_days_hist: [...(co.recruit_days_hist || []), { to: cut, days }] }; if (co.camp_round_cycle === e.cycle) patch.camp_round_cycle = d;
     const up = await sb.from('companies').update(patch).eq('id', co.id);
     if (up.error) { toast('저장 실패: ' + up.error.message); return false; }
     [co, ...(S.coAll || []).filter((c) => c.id === co.id && c !== co)].forEach((c) => Object.assign(c, patch));

@@ -223,12 +223,33 @@ module.exports = [
       const up = w.find((x) => x.op === 'upsert');
       assert.equal(up.payload.cycle_on, '2026-11-25'); assert.equal(up.payload.phase, '모'); assert.equal(up.payload.target, 8); assert.equal(up.payload.label, '4');
       assert.deepEqual(co.find((x) => x.op === 'update').payload.recruit_days, [5, 25]);
+      assert.deepEqual(co.find((x) => x.op === 'update').payload.recruit_days_hist, [{ to: '2026-11-10', days: [5, 20] }], '오늘 이전 회차는 예전 모집일로 남김');
       assert.ok(rd.some((x) => x.op === 'update' && x.payload.recruit_on === '2026-11-25'), '명단 회차 모집일도 같이');
       // 다른 달로 끌면 예전처럼 이번 회차 날짜만 (모집일 그대로)
       await p.evaluate(() => { window.__writes.length = 0; });
       await drag('2026-11-05', '2026-12-02'); await p.waitForTimeout(800);
       assert.ok(!(await writes(p, 'companies')).some((x) => x.payload.recruit_days), '다른 달 = 모집일 안 바꿈');
       assert.ok((await writes(p, 'camp_tasks')).some((x) => x.op === 'upsert' && x.payload.cycle_on === '2026-11-05' && x.payload.due_on === '2026-12-02'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '모집일 변경 이력: 지난 회차(모집·발표)는 예전 모집일 그대로, 오늘 이후만 새 모집일',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T03:00:00Z', data: {
+        crm_settings: [{ key: 'camp_start', value: '2026-11-16' }, { key: 'camp_offsets', value: { 발표: 7, 마감: 21, '2차마감': 7 } }],
+        companies: [{ id: 'c1', name: '이력 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [10], recruit_days_hist: [{ to: '2026-12-01', days: [5] }] }],
+      } });
+      await p.waitForTimeout(1200);
+      const days = () => p.$$eval('.cal-day:not(.out)', (ds) => ds.filter((x) => x.querySelector('.cc')).map((x) => x.dataset.d));
+      const go = async (re) => { await p.locator('.cal-seg button', { hasText: re }).first().click(); await p.waitForTimeout(1200); };
+      const prev = async () => { await p.locator('.cal-mbar button[title="이전 달"]').click(); await p.waitForTimeout(1000); };
+      await go(/^모집/);
+      assert.deepEqual(await days(), ['2026-12-10'], '12월 = 새 모집일');
+      await prev();
+      assert.deepEqual(await days(), ['2026-11-05'], '11월 = 예전 모집일 그대로');
+      await go(/^발표/); await prev();
+      assert.deepEqual(await days(), ['2026-10-12'], '지난 발표(10/5 + 7) 안 움직임');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
