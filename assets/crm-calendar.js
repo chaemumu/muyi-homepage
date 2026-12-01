@@ -1051,15 +1051,18 @@
       e.rno = r.no; e.rnoAuto = r.auto; if (r.none) e.rnoNone = true;
     });
     await applyPreRenew(evs, totalOf);
-    // 모집 칩 = 업체의 지금 회차 하나 (2026-12-01): 회차·모|완이 저장된 가장 최근 모집 회차 값을 모든 달 칩이 같이 보여 줌
-    //  북마크로 새 회차가 저장되면(+1) 그때 모든 달이 함께 바뀜. 모집 팝업의 회차·모|완도 이 회차에 저장 → 어느 달에서 바꿔도 연동
-    const curBy = new Map(); mt.filter((t) => !t.skipped && (/^\d+$/.test(t.label || '') || t.phase)).forEach((t) => { const c = curBy.get(t.company_id); if (!c || t.cycle_on > c.cycle_on) curBy.set(t.company_id, t); });
+    // 모집 칩 = 업체의 지금 회차 (2026-12-01): 회차·모|완을 직접 저장한 칩은 그 값 그대로(11월 입력값 유지),
+    //  저장값이 없는 칩(다음 달 등)은 업체의 '지금 회차' = 저장값이 있는 모집 회차 중 칩 날짜(due_on)가 가장 늦은 것을 그대로 보여 줌
+    //  북마크로 새 회차가 저장되면(+1) 그때 함께 바뀜. 저장값 없는 칩의 팝업에서 바꾸면 지금 회차에 저장 → 모든 달 연동
+    const saved = (t) => !!t && !t.skipped && (/^\d+$/.test(t.label || '') || !!t.phase);
+    const dueOf = (t) => t.due_on || t.cycle_on;
+    const curBy = new Map(); mt.filter(saved).forEach((t) => { const c = curBy.get(t.company_id); if (!c || dueOf(t) > dueOf(c) || (dueOf(t) === dueOf(c) && t.cycle_on > c.cycle_on)) curBy.set(t.company_id, t); });
     curBy.forEach((t, coId) => {
-      const es = rec.filter((e) => e.co.id === coId); if (!es.length) return;
-      const at = es.find((e) => e.cycle === t.cycle_on);
-      const no = /^\d+$/.test(t.label || '') ? +t.label : t.label === '-' ? null : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
+      const es = rec.filter((e) => e.co.id === coId && !(e.task && (e.task.label || e.task.phase))); if (!es.length) return;
+      const at = rec.find((e) => e.co.id === coId && e.cycle === t.cycle_on);
+      const no = /^\d+$/.test(t.label || '') ? +t.label : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
       const auto = !t.label && !!at?.rnoAuto, renewed = at ? !!at.renewed : es[0].renewed;
-      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; });
+      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; if (at) { e.total = at.total; e.totalAuto = at.totalAuto; } });
     });
   }
   // 선재계약 (2026-11-27~): companies.camp_renew_next(다음 계약 회차) · camp_renew_next_on(계약일)
