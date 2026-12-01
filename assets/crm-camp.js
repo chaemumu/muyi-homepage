@@ -767,11 +767,18 @@ textarea.ca-g.sm{min-height:100px}
     P.L.firstChild.classList.add('rt-pm');
     paint(); ta.focus();
   }
+  // 같은 브랜드 판정 (2026-12-01~): 브랜드 칸이 있으면 그 값, 없으면 첫 단어가 다른 업체의 브랜드 칸과 같을 때만 같은 브랜드. 그 외(예: '카페 ○○')는 단독 업체 = 자기 안에서만 비교
+  function sameBrandSet(co, cos) {
+    const br = brandOf(co), known = new Set((cos || []).map((c) => String(c.brand || '').trim()).filter(Boolean));
+    const key = (c) => { const b = String(c.brand || '').trim(); if (b) return b; const w = String(c.name || '').split(/\s+/)[0] || ''; return known.has(w) ? w : ''; };
+    const k = key(co) || (known.has(br) ? br : '');
+    return (cos || []).filter((c) => c.id === co.id || (k && key(c) === k));
+  }
   // 같은 브랜드 다른 지점(이 업체 제외) 명단 전체 → [{ co, round, cycle_on, nickname, name, phone, blog_url, cancelled }]
   async function brandOthers(co) {
     const br = brandOf(co); if (!br) return [];
     const { data: cos } = await sb.from('companies').select('id,name,brand').eq('stage', '결제').limit(3000);
-    const mine = (cos || []).filter((c) => c.id !== co.id && brandOf(c) === br);
+    const mine = sameBrandSet(co, cos).filter((c) => c.id !== co.id);
     const cIds = mine.map((c) => c.id); if (!cIds.length) return [];
     const rds = await fetchIn(cIds, (ids) => sb.from('rounds').select('id,company_id,round_no,round_label,cycle_on').in('company_id', ids).order('id'));
     const rIds = rds.map((r) => r.id); if (!rIds.length) return [];
@@ -781,9 +788,9 @@ textarea.ca-g.sm{min-height:100px}
   }
   // 같은 브랜드 전체 지점 명단에서 같은 블로그(블로그 아이디) 찾기 → Map(blogId → [{ name, round_no, cycle_on }])
   async function brandDups(co, exceptRound) {
-    const br = brandOf(co); if (!br) return new Map();
+    if (!brandOf(co)) return new Map();
     const { data: cos } = await sb.from('companies').select('id,name,brand').eq('stage', '결제').limit(3000);
-    const mine = (cos || []).filter((c) => brandOf(c) === br);
+    const mine = sameBrandSet(co, cos);
     const cIds = mine.map((c) => c.id); if (!cIds.length) return new Map();
     const rds = await fetchIn(cIds, (ids) => sb.from('rounds').select('id,company_id,round_no,cycle_on').in('company_id', ids).order('id'));
     const rIds = rds.filter((r) => r.id !== exceptRound).map((r) => r.id); if (!rIds.length) return new Map();
