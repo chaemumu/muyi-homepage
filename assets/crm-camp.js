@@ -1544,8 +1544,9 @@ textarea.ca-g.sm{min-height:100px}
   const FIX_REASONS = ['하단 태그 누락', '생성형 이미지 사용', '타 지점 언급'];
   const josa = (w) => { const c = String(w || '').trim().slice(-1).charCodeAt(0); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; };
   async function fixReq({ co, cycle, extra, task, onDelete }) {
-    const { data: rds } = await sb.from('rounds').select('id,cycle_on,round_no').eq('company_id', co.id).order('cycle_on', { ascending: false }).limit(40);
-    const rounds = (rds || []).filter((r) => r.cycle_on); // 모집일 없는 옛 회차는 제외 (팝업이 안 뜨던 원인)
+    const { data: rds } = await sb.from('rounds').select('id,cycle_on,round_no').eq('company_id', co.id).not('cycle_on', 'is', null).order('cycle_on', { ascending: false }).limit(40);
+    // 모집일 없는 옛(텍스트) 회차는 DB에서 거름 — desc 정렬은 null이 먼저라 텍스트 회차가 40개 넘는 업체(용강림 46개)는 명단이 하나도 안 잡혔음 (2026-12-01)
+    const rounds = (rds || []).filter((r) => r.cycle_on);
     const S = { rid: (rounds.find((r) => r.cycle_on === cycle) || rounds.find((r) => r.cycle_on <= cycle) || rounds[0])?.id || '', rows: [], hist: [], who: '', reasons: new Set(), etc: '', memo: '', msgEdited: false };
     const rSel = el('select', { className: 'fi' }, rounds.length ? rounds.map((r) => el('option', { value: r.id, text: `${r.round_no || '?'}회차 · 모집 ${md(r.cycle_on)}`, selected: r.id === S.rid })) : [el('option', { value: '', text: '저장된 명단 없음' })]);
     const bSel = el('select', { className: 'fi' });
