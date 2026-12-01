@@ -318,4 +318,22 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '발표·마감 칩도 모집 칩과 같은 회차 칩 (12완/15 · 같은 색) — 저장값 없는 다음 회차도 같은 값',
+    async run({ browser, base }) {
+      const k = (cycle, step, due, x) => ({ company_id: 'c1', cycle_on: cycle, step, due_on: due, ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
+        companies: [{ id: 'c1', name: '연동 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [30], camp_round_total: 15 }],
+        camp_tasks: [k('2026-11-30', '모집', '2026-11-30', { label: '12', phase: '완' }), k('2026-11-30', '발표', '2026-12-04'), k('2026-11-30', '마감', '2026-12-18'), k('2026-12-30', '발표', '2026-12-31')],
+      } });
+      await p.waitForTimeout(1200);
+      const lb = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim() + '|' + x.className));
+      await p.locator('.cal-seg button', { hasText: /^발표/ }).first().click(); await p.waitForTimeout(1500);
+      const a1 = await lb('2026-12-04'), a2 = await lb('2026-12-31');
+      assert.deepEqual(a1, ['12완/15|cc-lb wan'], JSON.stringify(a1)); assert.deepEqual(a2, ['12완/15|cc-lb wan'], '다음 회차 발표도 같은 값: ' + JSON.stringify(a2));
+      await p.locator('.cal-seg button', { hasText: /^마감/ }).first().click(); await p.waitForTimeout(1500);
+      assert.deepEqual(await lb('2026-12-18'), ['12완/15|cc-lb wan']);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];
