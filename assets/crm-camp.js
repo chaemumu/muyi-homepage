@@ -1645,5 +1645,5 @@ textarea.ca-g.sm{min-height:100px}
   }
 
   const parseRN = (txt) => { if (!/^MUYI-RN:/.test(txt || '')) return null; try { return JSON.parse(txt.slice(8)); } catch { return null; } };
-  window.CRM_CAMP = { open, pick, closeCheck, parseRN, fixReq, guideView };
+  window.CRM_CAMP = { open, pick, closeCheck, parseRN, fixReq, guideView, memoSide };
 })();
