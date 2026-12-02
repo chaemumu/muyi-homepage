@@ -211,6 +211,7 @@ UX:
   계약 업체 = `service_type`(체험단 패키지·프로젝트·ETC) × 상태. 애매한 건 `needs_review`+`review_reason` → 담당자가 [확인 완료]
 - 정산(대표 전용, `assets/crm-settle.js`): `ledger`(매출 원장, 결제 등록 시 트리거로 자동 기록) · `settle_people`(김동환 60%, 4대보험 가입 보수 100만원) · `settlements`(월 확정) · `settle_prices`(정산계산기 실비 단가). RLS = `is_master()`
   월 정산 = 인센 합계 − 4대보험 가입 보수 → 3.3% 처리분(음수면 그대로 −표기), 원천세 = 3% + 0.3% 각 10원 절사
+  세금계산서(2026-12-02~): 정산 > 매출 원장 [세금계산서 올리기] — PDF·이미지는 Edge Function `tax-ocr`(마스터만, verify_jwt, Secret `ANTHROPIC_API_KEY`), XML은 브라우저에서 직접 파싱 → 확인 화면 → `tax_invoices`(RLS `is_master()`, 원본은 비공개 버킷 `tax-docs`) 저장 + 금액·업체 일치 결제 건에 연결(`ledger.tax_invoice`='완료'). 승인번호 중복은 건너뜀
 - **체험단·캘린더·발표 도우미·리뷰노트 북마크 상세 명세는 `docs/camp-spec.md`** (grep으로 필요한 항목만. 항목마다 날짜·버전 이력 있음). 아래 '코드 지도'와 '핵심 규칙'만 먼저 볼 것
 - 업체 화면(가망·계약) 같은 구조: 1단 구분(전체·출처/서비스) → 2단 상태 → 같은 필터. 가망 등록 종류: 매장 영업(네이버 링크·대표 연락처 필수) / 박람회 / 프로젝트 의뢰(`lead_source='project'`). 계약 업체 직접 등록 → 결제 등록. 업종 = 네이버 기준 토글(`CATS`)
   영업 담당은 마스터만 지정·변경: 화면 + DB 트리거 `guard_sales_owner`(로그인 사용자가 마스터가 아니면 등록 시 본인 고정, 수정 시 기존 유지)
