@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=7');
+        await loadScript('/assets/crm-settle.js?v=8');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -25,17 +25,17 @@ module.exports = [
   {
     name: '세금계산서: XML 읽기 · 금액+업체 일치 건 자동 연결 · 저장하면 계산서 기록 + 원장 완료',
     async run({ browser, base }) {
-      const XML = `<?xml version="1.0" encoding="UTF-8"?><TaxInvoice xmlns="urn:kr:or:kec:standard:Tax:ReusableAggregateBusinessInformationEntitySchemaModule:1:0"><ExchangedDocument><IssueDateTime>20261125</IssueDateTime></ExchangedDocument><TaxInvoiceDocument><IssueID>2026112541000000-12345678</IssueID></TaxInvoiceDocument><TaxInvoiceTradeSettlement><InvoicerParty><ID>1234567890</ID><NameText>무이코퍼레이션</NameText></InvoicerParty><InvoiceeParty><ID>2208801234</ID><NameText>(주)가야국수</NameText></InvoiceeParty><SpecifiedMonetarySummation><ChargeTotalAmount>1000000</ChargeTotalAmount><TaxTotalAmount>100000</TaxTotalAmount><GrandTotalAmount>1100000</GrandTotalAmount></SpecifiedMonetarySummation></TaxInvoiceTradeSettlement><TaxInvoiceTradeLineItem><NameText>체험단 패키지</NameText></TaxInvoiceTradeLineItem></TaxInvoice>`;
+      const XML = `<?xml version="1.0" encoding="UTF-8"?><TaxInvoice xmlns="urn:kr:or:kec:standard:Tax:ReusableAggregateBusinessInformationEntitySchemaModule:1:0"><ExchangedDocument><IssueDateTime>20261125</IssueDateTime></ExchangedDocument><TaxInvoiceDocument><IssueID>2026112541000000-12345678</IssueID></TaxInvoiceDocument><TaxInvoiceTradeSettlement><InvoicerParty><ID>1234567890</ID><NameText>무이코퍼레이션</NameText></InvoicerParty><InvoiceeParty><ID>2208801234</ID><NameText>(주)가야국수</NameText><PrimaryDefinedContact><EmailURICommunication><URIID>gaya@example.com</URIID></EmailURICommunication></PrimaryDefinedContact></InvoiceeParty><SpecifiedMonetarySummation><ChargeTotalAmount>1000000</ChargeTotalAmount><TaxTotalAmount>100000</TaxTotalAmount><GrandTotalAmount>1100000</GrandTotalAmount></SpecifiedMonetarySummation></TaxInvoiceTradeSettlement><TaxInvoiceTradeLineItem><NameText>체험단 패키지</NameText></TaxInvoiceTradeLineItem></TaxInvoice>`;
       const ledger = [
         { id: 'L1', paid_on: '2026-11-24', settle_month: '2026-11', kind: '결제', company_name: '가야국수', item: '체험단', amount_won: 1100000, tax_invoice: '미처리', checked: '완료' },
         { id: 'L2', paid_on: '2026-11-20', settle_month: '2026-11', kind: '결제', company_name: '다른가게', item: '체험단', amount_won: 1100000, tax_invoice: '미처리', checked: '완료' },
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=7'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=8'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
-      assert.equal(parsed.item, '체험단 패키지');
+      assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');
       const m = await p.evaluate((a) => window.CRM_SETTLE.tax.matchLedger(a.inv, a.rows, new Set()).map((x) => [x.r.id, x.s]), { inv: parsed, rows: ledger });
       assert.deepEqual(m, [['L1', 4], ['L2', 2]], '금액+업체 일치가 1순위, 금액만 일치는 2점 후보');
       // 화면: 올리기 → 자동 선택 확인 → 저장
@@ -49,7 +49,7 @@ module.exports = [
       await p.waitForFunction(() => !document.querySelector('.pm-layer'));
       const w = await p.evaluate(() => window.__writes || []);
       const ins = w.find((x) => x.table === 'tax_invoices' && x.op === 'insert'), upd = w.find((x) => x.table === 'ledger' && x.op === 'update');
-      assert.ok(ins, '계산서 저장'); assert.equal(ins.payload.ledger_id, 'L1'); assert.equal(ins.payload.total_won, 1100000); assert.equal(ins.payload.source, 'xml');
+      assert.ok(ins, '계산서 저장'); assert.equal(ins.payload.ledger_id, 'L1'); assert.equal(ins.payload.total_won, 1100000); assert.equal(ins.payload.source, 'xml'); assert.equal(ins.payload.buyer_email, 'gaya@example.com');
       assert.ok(upd && upd.payload.tax_invoice === '완료', '원장 세금계산서 → 완료');
       assert.deepEqual(p.errors, []); await p.context().close();
     },

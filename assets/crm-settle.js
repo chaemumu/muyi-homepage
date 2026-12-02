@@ -470,6 +470,7 @@
   // ── 세금계산서 자동 연결: 파일(PDF·이미지=AI tax-ocr, XML=브라우저에서 직접 파싱) → 확인 → 원장 결제 건에 연결 ──
   const TAX_BUCKET = 'tax-docs';
   const digitsOf = (v) => String(v || '').replace(/\D/g, '');
+  const EMAIL_RE = /[^\s@<>;,]+@[^\s@<>;,]+\.[A-Za-z]{2,}/;
   const fmtBrn = (v) => { const d = digitsOf(v); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : (v || ''); };
   // 홈택스 전자세금계산서 XML (표준 스키마) → 항목. 태그 이름만 보므로 네임스페이스는 신경 쓰지 않는다
   function parseTaxXml(text) {
@@ -484,7 +485,7 @@
       approval_no: digitsOf(one(doc, 'IssueID')) || null,
       issue_date: d8.length === 8 ? `${d8.slice(0, 4)}-${d8.slice(4, 6)}-${d8.slice(6)}` : null,
       supplier_brn: fmtBrn(one(inv, 'ID')), supplier_name: one(inv, 'NameText') || one(inv, 'Name'),
-      buyer_brn: fmtBrn(one(ie, 'ID')), buyer_name: one(ie, 'NameText') || one(ie, 'Name'),
+      buyer_brn: fmtBrn(one(ie, 'ID')), buyer_name: one(ie, 'NameText') || one(ie, 'Name'), buyer_email: ((one(ie, 'URIID') || '').match(EMAIL_RE) || [null])[0],
       supply_won: n('ChargeTotalAmount'), vat_won: n('TaxTotalAmount'), total_won: n('GrandTotalAmount'),
       item: one([...doc.getElementsByTagName('*')].find((e) => /TradeLineItem$/.test(e.localName)), 'NameText'),
     };
@@ -541,7 +542,7 @@
       if (error || data?.error) { let msg = data?.error || error?.message || '읽기 실패'; try { const j = await error?.context?.json?.(); if (j?.error) msg = j.error; } catch {} throw new Error(msg); }
       return { inv: data.fields, source: 'ai', sumOk: data.sum_ok };
     }
-    const FIELD_DEFS = [['issue_date', '발행일', 'date'], ['buyer_name', '공급받는자', 'text'], ['buyer_brn', '사업자번호', 'text'], ['supply_won', '공급가액', 'num'], ['vat_won', '세액', 'num'], ['total_won', '합계', 'num'], ['approval_no', '승인번호', 'text'], ['item', '품목', 'text']];
+    const FIELD_DEFS = [['issue_date', '발행일', 'date'], ['buyer_name', '공급받는자', 'text'], ['buyer_brn', '사업자번호', 'text'], ['buyer_email', '공급받는자 이메일', 'text'], ['supply_won', '공급가액', 'num'], ['vat_won', '세액', 'num'], ['total_won', '합계', 'num'], ['approval_no', '승인번호', 'text'], ['item', '품목', 'text']];
     function readFields(it) {
       FIELD_DEFS.forEach(([k, , t]) => { const v = it.F[k].value.trim(); it.inv[k] = t === 'num' ? num(v) : (v || null); });
     }
@@ -586,12 +587,13 @@
         if (it.err || it.dup) continue;
         try {
           readFields(it);
+          if (it.inv.buyer_email && !EMAIL_RE.test(it.inv.buyer_email)) throw new Error('이메일 형식이 올바르지 않습니다');
           if (it.inv.approval_no) { const li = await loadLinked(); if (li.approvals.has(it.inv.approval_no)) continue; }
           const ext = (it.file.name.split('.').pop() || 'bin').toLowerCase();
           const path = `${(it.inv.issue_date || todayKst()).slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
           const up = await sb.storage.from(TAX_BUCKET).upload(path, it.file, { contentType: it.file.type || (ext === 'xml' ? 'text/xml' : ext === 'pdf' ? 'application/pdf' : 'application/octet-stream') });
           if (up.error) throw new Error(up.error.message);
-          const row = { issue_date: it.inv.issue_date, approval_no: it.inv.approval_no, buyer_brn: it.inv.buyer_brn, buyer_name: it.inv.buyer_name, supplier_brn: it.inv.supplier_brn, supplier_name: it.inv.supplier_name,
+          const row = { issue_date: it.inv.issue_date, approval_no: it.inv.approval_no, buyer_brn: it.inv.buyer_brn, buyer_name: it.inv.buyer_name, buyer_email: it.inv.buyer_email || null, supplier_brn: it.inv.supplier_brn, supplier_name: it.inv.supplier_name,
             supply_won: it.inv.supply_won, vat_won: it.inv.vat_won, total_won: it.inv.total_won, item: it.inv.item, source: it.source, file_path: path, ledger_id: it.sel || null, created_by: me };
           const ins = await sb.from('tax_invoices').insert(row);
           if (ins.error) { await sb.storage.from(TAX_BUCKET).remove([path]); throw new Error(ins.error.message); }

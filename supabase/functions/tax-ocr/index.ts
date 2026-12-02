@@ -18,6 +18,7 @@ const FIELDS = {
   supplier_name: "공급자 상호",
   buyer_brn: "공급받는자 사업자등록번호 000-00-00000",
   buyer_name: "공급받는자 상호",
+  buyer_email: "공급받는자 이메일 주소 (문서에 적힌 경우만, 없으면 null)",
   item: "품목 (여러 개면 첫 번째 품목 + ' 외')",
 } as const;
 const NUMS = { supply_won: "공급가액 합계(원, 정수)", vat_won: "세액 합계(원, 정수)", total_won: "합계금액(원, 정수)" } as const;
