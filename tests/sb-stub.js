@@ -5,6 +5,7 @@
 // 실제 Supabase처럼 select는 한 번에 최대 1,000줄 (MAX_ROWS) — range로 이어 읽어야 전부 나옴
 (function () {
   window.__writes = [];
+  try { if (!(window.__SB_DATA || {}).__askMasterPw) sessionStorage.setItem('muyi-master-ok', 'u1:' + Date.now()); } catch {} // 마스터 비밀번호 재확인은 이미 통과한 상태로 시작 (__askMasterPw로 끌 수 있음)
   const DATA = () => window.__SB_DATA || {};
   window.__SB_RPC = (window.__SB_DATA || {}).__rpc;
   let nid = 0;
@@ -49,7 +50,7 @@
   window.supabase = {
     createClient() {
       return {
-        auth: { getSession: async () => ({ data: { session } }), getUser: async () => ({ data: { user } }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }, signOut: async () => ({}), signInWithPassword: async () => ({}) },
+        auth: { getSession: async () => ({ data: { session } }), getUser: async () => ({ data: { user } }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }, signOut: async () => ({}), signInWithPassword: async (a) => { (window.__signIn = window.__signIn || []).push(a); return a.password === (window.__SB_DATA || {}).__goodPw || !(window.__SB_DATA || {}).__goodPw ? {} : { error: { message: 'Invalid login credentials' } }; } },
         rpc: (n) => Promise.resolve({ data: (window.__SB_RPC || {})[n] ?? (/^is_/.test(n) ? true : []), error: null }), // is_admin · is_master = true (__SB_DATA.__rpc로 바꿀 수 있음)
         from: (t) => q(t),
         functions: { invoke: async (n, o) => { (window.__fn = window.__fn || []).push({ n, body: o && o.body }); return { data: { nick: {}, notes: {}, posts: {} }, error: null }; } },
