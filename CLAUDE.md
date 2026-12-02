@@ -219,6 +219,7 @@ UX:
 - 문자(`assets/crm-sms.js`, 가망 목록 [문자 보내기] · 업체 상세 [문자]): Edge Function `sms-send`(관리자만, 알리고 `send_mass`, Secret `ALIGO_API_KEY`·`ALIGO_USER_ID`·`ALIGO_SENDER`)
   광고 문자는 서버에서 강제: `(광고)` 표기 + 080 무료수신거부 문구(`crm_settings 'sms_config'`) + 밤 9시~아침 8시 차단. `sms_optout` 번호·중복·유선 자동 제외, 전부 `sms_logs` 기록 → **안전장치 제거 금지**(정보통신망법 50조)
   템플릿 `crm_settings 'sms_templates'`, `#{업체명}` 자동 치환
+- 카카오(2026-12-02~, 문자 창 위 탭 [카카오 친구톡/알림톡]): Edge Function `kakao-send`(`supabase/functions/kakao-send/`, 관리자만, 알리고 카카오 API). Secret `KAKAO_SENDER_KEY`(발신 프로필 키) + 문자와 같은 `ALIGO_*`. **실발송 스위치 `crm_settings 'kakao_config'.enabled`(기본 꺼짐)** — 꺼져 있으면 테스트(내 번호 1건)만. 친구톡 = 광고(광고 표기·080·야간 차단 강제), 알림톡 = 승인 템플릿 코드(`kakao_config.tpls`)만·광고 문구 금지. 수신거부·중복·휴대폰 아님(0507 안심번호 포함) 제외, 기록은 `sms_logs`(msg_type FT/AT)
 - 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, 빈 화면·오류·완료 안내에만 사용)
 - 계정 관리(`assets/crm-accounts.js`, 사이드바 관리 > 계정 관리, 마스터 전용): 관리자 목록 · [재설정 메일](본인이 새 비밀번호 설정) · [임시 비밀번호](바로 변경, 8자 이상)
   Edge Function `admin-users`(verify_jwt=true, 서버에서 `admins.role='master'` 재확인, 대상은 `admins`에 있는 계정만)
