@@ -19,6 +19,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v9(2026-11-27): 북마크 버전(bm) — 새 북마크는 bm:9를 보냄. bm 없는 예전 북마크(회차 입력칸, '추가 명단 생성' 없음)면 결과 msg 앞에 '다시 설치' 안내
 // v10(2026-11-27): sup:true(extra와 함께) = 보충 명단 — 추가 명단과 같은 저장(state '추가', 회차 안 늘림)인데 이름 'N회차 보충', 마감일이 없으면 그 회차 마감일. 취소 상태 글자 넓힘(취소·포기·cancel·drop·withdraw·give up). bm<10이면 다시 설치 안내
 // v18(2026-12-01): 북마크 확인 창 = [새 회차][추가 명단][보충 명단] 버튼 3개(회차 드롭다운은 새 회차일 때만). 새 북마크는 bm:11을 보냄. bm<11이면 다시 설치 안내
+// v19(2026-12-02): Codex 리뷰 지적 수정 — 삭제한 모집일(skip)을 회차 계산에 반영 · 겹치는 뒤 회차의 발표는 수기 발표 덮어쓰기에서 제외 · 이름만 같은 옛 행은 45일 가드를 건너뛰지 않음(전화·블로그가 같을 때만 같은 블로거)
 // v11(2026-11-27): 회차 자동 +1 — 확인 창 기본값 = max(명단 있는 마지막 회차 + 1, 모집 달력 최근 회차(완료·명단 있으면 +1)), 상한 없음.
 //   새 명단 저장 = 그 모집 회차 label = 회차 · phase '모'(모집 중). 고른 모집 회차가 이미 다른 번호면 덮지 않고 다음 회차로. 회차 번호 규칙은 달력 fillRounds와 같게(지난 모집 label 기준점 · 직접 추가 회차 포함)
 // v16(2026-12-01): 같은 번호 텍스트 회차는 같은 블로거가 겹치거나 마감일이 가까울 때만 합침
@@ -136,7 +137,8 @@ Deno.serve(async (req) => {
       const { data: pr } = await sb.from("rounds").select("round_no,cycle_on").eq("company_id", co.id).lt("cycle_on", cycle).not("round_no", "is", null).order("cycle_on", { ascending: false }).limit(1);
       const anchors = [...(pr || []), ...tk.filter((x) => !x.skipped && /^\d+$/.test(x.label || "")).map((x) => ({ cycle_on: x.cycle_on, round_no: +x.label, lb: true }))];
       const extra = tk.filter((x) => !x.skipped && !isRegular(co, x.cycle_on)).map((x) => x.cycle_on);
-      return R.roundNo({ co, cycle, anchors, extra }).no; // 달력 fillRounds와 같은 함수 (assets/crm-rounds.js)
+      const skip = tk.filter((x) => x.skipped).map((x) => x.cycle_on); // 이번 회차만 삭제한 모집일 — 달력처럼 모집 수에서 빼야 번호가 어긋나지 않음 (2026-12-02)
+      return R.roundNo({ co, cycle, anchors, extra, skip }).no; // 달력 fillRounds와 같은 함수 (assets/crm-rounds.js)
     };
     // 모집 달력 기준 다음 회차 (v11): 오늘(+3일)까지 가장 최근 모집 회차의 번호 — 그 회차가 '완'(모집 완료)이거나 명단이 있으면 +1, 아니면 그 회차
     const calNext = async (co: any) => {
@@ -335,7 +337,8 @@ Deno.serve(async (req) => {
             // v16(2026-12-01): 같은 번호라고 아무 텍스트 회차나 붙이지 않음 — 이번 명단과 같은 블로거가 하나라도 있거나 마감일이 모집일 근처(±45일)인 회차만
             //  (두두푸드: 옛 계약 13회차 텍스트 명단 7명에 새 5명이 합쳐져 12명(취소 빼고 10팀)으로 보였음)
             const { data: tr } = await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", t.id).limit(1000);
-            const overlap = (tr || []).some((o: any) => rows.some((r: any) => (globalThis as any).RN_MERGE.same(r, o)));
+            //  2026-12-02: 이름·닉네임만 같은 사람은 '같은 블로거'로 보지 않음(전화·블로그가 같을 때만) — 이름만 같은 옛 행 때문에 45일 가드를 건너뛰지 않게
+            const overlap = (tr || []).some((o: any) => rows.some((r: any) => (globalThis as any).RN_MERGE.score(r, o) >= 2));
             const near = !!t.deadline && Math.abs(Date.parse(t.deadline) - Date.parse(cycle!)) <= 45 * 864e5;
             if (!overlap && !near) continue;
             const ad = await sb.from("rounds").update({ cycle_on: cycle, recruit_on: cycle }).eq("id", t.id).select("id,round_no,rn_campaign_id").single();
@@ -360,7 +363,8 @@ Deno.serve(async (req) => {
       // v15(2026-12-01): 북마크 전에 발표 달력에 수기로 넣어 둔 같은 업체 발표(다른 회차, 발표일 ±3일)는 새로 하나 더 만들지 않고 덮어씀
       //  = 그 수기 발표를 skipped(달력 [삭제]와 같음) → 발표 칩은 북마크 회차 하나만. 수기는 '그날 이전 최근 회차'에 붙으므로 지난 회차(명단 있음)일 수 있음
       //  → 그 회차에 명단이 없을 때만 마감도 같이 뺌(명단 있는 회차의 직접 넣은 마감은 유지)
-      const { data: manual } = await sb.from("camp_tasks").select("cycle_on,due_on").eq("company_id", co.id).eq("step", "발표").eq("skipped", false).neq("cycle_on", cycle).gte("due_on", addDays(ann, -3)).lte("due_on", addDays(ann, 3)).gte("cycle_on", addDays(cycle!, -62));
+      //  2026-12-02: 이번 회차보다 뒤 회차(겹치는 회차)의 발표는 건드리지 않음 — 그 회차의 정상 발표 일정을 숨기지 않게 (cycle_on < 이번 회차)
+      const { data: manual } = await sb.from("camp_tasks").select("cycle_on,due_on").eq("company_id", co.id).eq("step", "발표").eq("skipped", false).gt("cycle_on", addDays(cycle!, -62)).lt("cycle_on", cycle).gte("due_on", addDays(ann, -3)).lte("due_on", addDays(ann, 3));
       for (const m of manual || []) {
         const { data: rr } = await sb.from("rounds").select("id").eq("company_id", co.id).eq("cycle_on", m.cycle_on);
         const ids = (rr || []).map((x: any) => x.id);

@@ -818,16 +818,18 @@
     await applyPreRenew(evs, totalOf);
     // 모집 칩 = 업체의 지금 회차 (2026-12-01): 회차·모|완을 직접 저장한 칩은 그 값 그대로(11월 입력값 유지),
     //  저장값이 없는 칩(다음 달 등)은 업체의 '지금 회차' = 저장값이 있는 모집 회차 중 칩 날짜(due_on)가 가장 늦은 것을 그대로 보여 줌
+    //  ('회차 없음'(-)도 저장값 — 그 뒤 달 칩도 번호를 다시 계산하지 않고 회차 없음으로) (2026-12-02)
     //  북마크로 새 회차가 저장되면(+1) 그때 함께 바뀜. 저장값 없는 칩의 팝업에서 바꾸면 지금 회차에 저장 → 모든 달 연동
-    const saved = (t) => !!t && !t.skipped && (/^\d+$/.test(t.label || '') || !!t.phase);
+    const saved = (t) => !!t && !t.skipped && (/^\d+$/.test(t.label || '') || String(t.label ?? '') === '-' || !!t.phase); // '회차 없음'(-)도 저장한 값 — 다른 달 칩에 그대로 (2026-12-02)
     const dueOf = (t) => t.due_on || t.cycle_on;
     const curBy = new Map(); mt.filter(saved).forEach((t) => { const c = curBy.get(t.company_id); if (!c || dueOf(t) > dueOf(c) || (dueOf(t) === dueOf(c) && t.cycle_on > c.cycle_on)) curBy.set(t.company_id, t); });
     curBy.forEach((t, coId) => {
       const es = evs.filter((e) => e.co.id === coId && !e.extra && !hasOwn(e)); if (!es.length) return; // 발표·마감·2차마감 칩도 그 회차 모집 칩과 같은 값
       const at = rec.find((e) => e.co.id === coId && e.cycle === t.cycle_on) || evs.find((e) => e.co.id === coId && e.cycle === t.cycle_on);
-      const no = /^\d+$/.test(t.label || '') ? +t.label : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
+      const none = String(t.label ?? '') === '-'; // 명시적으로 고른 '회차 없음'
+      const no = none ? null : /^\d+$/.test(t.label || '') ? +t.label : at ? at.rno : window.CRM_ROUNDS.roundNo({ co: es[0].co, cycle: t.cycle_on, label: '', anchors: by.get(coId) || [], extra: [...(cyc.get(coId) || [])], seen: cyc.get(coId) || new Set(), skip: skips.get(coId) || [] }).no;
       const auto = !t.label && !!at?.rnoAuto, renewed = at ? !!at.renewed : es[0].renewed;
-      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; e.renewed = renewed; if (at) { e.total = at.total; e.totalAuto = at.totalAuto; } });
+      es.forEach((e) => { e.cur = t; e.rno = no; e.rnoAuto = auto; if (none) e.rnoNone = true; e.renewed = renewed; if (at) { e.total = at.total; e.totalAuto = at.totalAuto; } });
     });
   }
   // 선재계약 (2026-11-27~): companies.camp_renew_next(다음 계약 회차) · camp_renew_next_on(계약일)
@@ -1001,7 +1003,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=47');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=48');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=3', 'content');
