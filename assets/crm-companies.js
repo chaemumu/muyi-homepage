@@ -2,6 +2,10 @@
 // admin.html의 sb·el·$·admins·me·toast·kst 사용. window.CRM_COMPANIES.mount(box, 'leads' | 'clients')
 (function () {
   const PAGE = 100;
+  // 날짜 계산은 한국 날짜 기준 (UTC로 바꾸면 자정~9시에 하루 어긋남)
+  const ymdLocal = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  const dayAdd = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return ymdLocal(x); };
+  const monthAdd = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + Number(n || 0)); return ymdLocal(x); };
   const STAGE_COLOR = { 가망: '#71717A', 결정업체: 'var(--accent)', 결제: '#16A34A', 뿌러짐: '#A1A1AA' };
   const RUN_COLOR = { '진행 중': '#16A34A', 홀딩: '#D97706', 계약종료: '#A1A1AA', 환불: '#DC2626', 양도: '#71717A' };
   const SVC = ['체험단 패키지', '프로젝트', 'ETC'];
@@ -396,7 +400,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
 
   function drawRows() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayKst();
     const ncol = columns().length;
     if (!state.rows.length) { state.listEl.replaceChildren(el('tr', {}, el('td', { colSpan: ncol, className: 'empty', text: state.review ? '확인할 업체가 없습니다 👍' : '조건에 맞는 업체가 없습니다.' }))); return; }
     const sub = (t) => el('td', { className: 'sub', text: t || '—' });
@@ -428,7 +432,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     sel.onchange = async () => { const v = sel.value || null, cur = r.service_type; if (await quickUpdate(r, { service_type: v }, `구분: ${cur || '—'} → ${v || '—'}`)) sel.style.setProperty('--c', SVC_COLOR[v] || 'var(--amber)'); else sel.value = cur || ''; };
     return el('td', {}, sel);
   }
-  const addDaysIso = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const addDaysIso = (n) => dayAdd(todayKst(), n);
 
   // ── 상세 패널 ──
   const smsOpen = (o) => loadScript('/assets/crm-sms.js?v=4').then(() => window.CRM_SMS.open(o)).catch(() => toast('문자 화면을 불러오지 못했습니다'));
@@ -547,7 +551,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       sumItem(co.lead_source === 'expo' ? '창업 상태' : '업종', (co.lead_source === 'expo' ? co.founder_status : co.category) || '—'), sumItem('영업 담당', co.sales_owner_name || '미배정'), sumItem('연락처', co.phone || co.store_phone || '—'), sumItem('최근 기록', D.ev.length ? kst(D.ev[D.ev.length - 1].created_at) : '없음')]);
     const last = D.ct[0];
     const renew = D.ct.map((c) => c.renew_due).filter(Boolean).sort().pop();
-    const dd = renew ? Math.round((new Date(renew) - new Date(new Date().toISOString().slice(0, 10))) / 864e5) : null;
+    const dd = renew ? Math.round((new Date(renew) - new Date(todayKst())) / 864e5) : null;
     const cur = D.dl.filter((d) => !last || d.contract_id === last.id || !d.contract_id);
     const left = cur.reduce((s, d) => s + Math.max(0, (Number(d.planned) || 0) - (Number(d.done) || 0)), 0);
     const ck = checks(co, D).filter(([, v]) => v !== null);
@@ -746,8 +750,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   let openRound = null;
   function roundsView(co, D) {
     const box = el('div', { className: 'dr-sec' });
-    const today = new Date().toISOString().slice(0, 10);
-    const addDays = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const today = todayKst();
+    const addDays = (d, n) => dayAdd(d, n);
     const draw = async () => {
       const rds = [...D.rd].sort((a, b) => (a.round_no ?? 0) - (b.round_no ?? 0) || String(a.created_at).localeCompare(b.created_at));
       const ids = rds.map((r) => r.id);
@@ -945,7 +949,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const last = D.ct[0];
     const items = el('div', { className: 'ck-list' }, list.map(([label, ok, hint]) => el('div', { className: 'ck' + (ok ? ' ok' : '') }, [el('span', { className: 'ck-box', text: ok ? '✓' : '' }), el('b', { text: label }), el('small', { text: hint })])));
     const taxBtn = last && last.tax_invoice === '발행 필요' && el('button', { className: 'btn', type: 'button', text: '세금계산서 발행 완료', onclick: async () => {
-      const { error } = await sb.from('contracts').update({ tax_invoice: '발행 완료', tax_invoice_at: new Date().toISOString().slice(0, 10) }).eq('id', last.id);
+      const { error } = await sb.from('contracts').update({ tax_invoice: '발행 완료', tax_invoice_at: todayKst() }).eq('id', last.id);
       if (error) { toast('저장 실패: ' + error.message); return; }
       await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: '세금계산서 발행 완료' });
       toast('세금계산서 발행 완료'); open(co.id, 'info');
@@ -971,8 +975,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const PKG_DEFAULT = ['체험단', '영수증 리뷰', '기자단', '인스타 타겟', '플레이스 SA', 'SEO'];
   function payModal(co, D) {
     const renew = co.stage === '결제' && (D?.ct?.length || 0) > 0; // 직접 등록한 계약 업체의 첫 결제는 신규 결제
-    const today = new Date().toISOString().slice(0, 10);
-    const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + Number(n || 0)); return x.toISOString().slice(0, 10); };
+    const today = todayKst();
+    const addMonths = (d, n) => monthAdd(d, n);
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = {
       owner: f('select', {}), manager: f('select', {}),
@@ -1077,7 +1081,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     if (expo && !EVENTS.length) await loadEvents();
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     let lastEv = ''; try { lastEv = localStorage.getItem('crm-last-event') || ''; } catch {}
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayKst();
     const todayEv = EVENTS.find((e) => e.starts_on && e.starts_on <= today && (e.ends_on || e.starts_on) >= today);
     const F = {
       name: f('input', { value: keep.name || '', placeholder: expo ? '업체명 (없으면 비워두세요)' : project ? '업체·기관명' : '업체명 (네이버 링크로 자동)' }),
