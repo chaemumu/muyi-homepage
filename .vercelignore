@@ -9,3 +9,6 @@ todo.md
 backup
 .github
 docs
+
+# 쓰지 않는 원본 대용량 PNG (2026-12-02: 사이트에서 참조 안 함, 수 MB)
+cases/*.png

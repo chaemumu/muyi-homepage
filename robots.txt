@@ -63,6 +63,6 @@ Allow: /
 User-agent: meta-externalagent
 Allow: /
 
-# AI 크롤러용 요약 컨텍스트: https://www.muyi.co.kr/llms.txt
+# AI 크롤러용 요약 컨텍스트: https://www.muyi.co.kr/llms.txt (전체 본문: /llms-full.txt)
 
 Sitemap: https://www.muyi.co.kr/sitemap.xml

@@ -5,7 +5,7 @@ name: IndexNow
 on:
   push:
     branches: [main]
-    paths: ['*.html', 'sitemap.xml', 'llms.txt']
+    paths: ['*.html', 'sitemap.xml', 'llms.txt', 'llms-full.txt']
   workflow_dispatch:
 
 jobs:
