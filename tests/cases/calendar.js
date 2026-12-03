@@ -337,6 +337,26 @@ module.exports = [
     },
   },
   {
+    name: "모집 칩 '회차 없음'(-) = 지금 회차 → 다른 달도 회차 번호 없음 · 팝업도 '회차 없음' 선택",
+    async run({ browser, base }) {
+      const t = (cycle, label, x) => ({ company_id: 'n', cycle_on: cycle, step: '모집', due_on: cycle, label, ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-11-20T10:00:00+09:00', data: {
+        companies: [{ id: 'n', name: '회차없음 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5] }],
+        camp_tasks: [t('2026-09-05', '3', { phase: '완' }), t('2026-11-05', '-')], // 11/5 = 최신 모집 행이 '회차 없음' (기준점 3회차는 남아 있음)
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const lb = (d) => p.$$eval(`.cal-day[data-d="${d}"] .cc .cc-lb`, (xs) => xs.map((x) => x.innerText.trim()));
+      assert.deepEqual(await lb('2026-11-05'), [], '회차 없음 칩에는 번호 없음');
+      await p.locator('.cal-mbar .icon-btn').nth(1).click(); await p.waitForTimeout(1200);
+      assert.deepEqual(await lb('2026-12-05'), [], '12월도 회차 없음 (6회차로 다시 계산하지 않음)');
+      await p.locator('.cal-day[data-d="2026-12-05"] .cc-n').first().click();
+      await p.waitForSelector('.rc-sel');
+      assert.equal(await p.locator('.rc-sel >> nth=0').inputValue(), '-', "다른 달 팝업도 '회차 없음'이 선택됨");
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 팝업: 업체 메모 칸이 보이고 저장된 메모가 채워짐 (CRM_CAMP.memoSide 내보내기 유지)',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {

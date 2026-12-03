@@ -1331,9 +1331,9 @@ textarea.ca-g.sm{min-height:100px}
       // 지우고 난 뒤: 남은 버전 중 가장 최근 것으로, 없으면 빈 '기본'
       const next = [...notes.entries()].filter(([, g]) => g).sort((a, b) => String(b[1].created_at).localeCompare(String(a[1].created_at)))[0]?.[0] || [...notes.keys()][0] || '기본';
       S.storeTitle = next; const g = notes.get(next) || null; S.storeGuide = g?.body || ''; const f = g?.fields || {};
-      ['price', 'must', 'opt'].forEach((k) => { if (f[k] != null) { info[k] = f[k]; infoF[k].value = f[k]; infoDirty = true; } });
+      // 체험 금액·키워드(camp_info)는 남은 버전 값으로 덮어쓰지 않고 업체의 지금 값 그대로 둔다 — 버전 하나를 지웠다고 단가가 바뀌면 안 됨 (2026-12-02)
       if (f.brand != null) { S.brandGuide = f.brand; bg.value = f.brand; }
-      saveInfo(); sg.value = S.storeGuide; paintNames(); guideOut.value = guideTxt(); meta.store = { at: g?.created_at, by: g?.created_by }; paintMeta(); toast(`'${t}' 버전 삭제${g ? ` — '${next}' 버전을 보여줍니다` : ''}`);
+      sg.value = S.storeGuide; paintNames(); guideOut.value = guideTxt(); meta.store = { at: g?.created_at, by: g?.created_by }; paintMeta(); toast(`'${t}' 버전 삭제${g ? ` — '${next}' 버전을 보여줍니다` : ''}`);
     } });
     const histBtn = (kind) => el('button', { className: 'btn sm ghost', type: 'button', text: '이전 버전', onclick: () => history(kind) });
     // 저장할 때 이름을 직접 정함 (같은 이름이면 그 특이사항의 새 버전, 이전 내용은 보관)

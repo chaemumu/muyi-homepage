@@ -97,6 +97,25 @@ module.exports = [
     },
   },
   {
+    name: '④ 가이드: 버전 삭제 = 남은 버전 값으로 체험 금액·키워드(camp_info)를 덮어쓰지 않음',
+    async run({ browser, base }) {
+      const data = { ...DATA, guidelines: [
+        { id: 'g2', company_id: CO, kind: '체험단', body: '크리스마스 휴무', fields: { title: '크리스마스', price: '5만원', must: '크리스마스 키워드' }, created_at: '2026-11-26' },
+        { id: 'g1', company_id: CO, kind: '체험단', body: '기본 특이사항', fields: { title: '기본', price: '1만원', must: '기본 키워드' }, created_at: '2026-11-20' }] };
+      const p = await adminPage(browser, base, { data, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '블로거 가이드');
+      assert.equal(await p.locator('.ca-sname').inputValue(), '크리스마스');
+      p.once('dialog', (d) => d.accept());
+      await p.locator('.ca-ver button', { hasText: '삭제' }).click(); await p.waitForTimeout(500);
+      assert.equal(await p.locator('.ca-sname').inputValue(), '기본', '남은 버전을 보여줌');
+      const up = (await writes(p, 'companies')).filter((x) => x.payload && 'camp_info' in x.payload);
+      assert.deepEqual(up, [], '지운 버전의 남은 값으로 camp_info를 저장하지 않음: ' + JSON.stringify(up));
+      assert.equal(await p.locator('.ca-info label', { hasText: '체험 금액' }).locator('input').inputValue(), '2인 3만원', '업체의 지금 금액 그대로');
+      assert.equal(await p.locator('.ca-info label', { hasText: '필수 키워드' }).locator('input').inputValue(), '마포 맛집');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '전체 회차 명단: 추가·보충 명단은 그 회차 아래 구분선 + "추가 명단 · 마감"',
     async run({ browser, base }) {
       const data = { ...DATA, rounds: [...DATA.rounds,
