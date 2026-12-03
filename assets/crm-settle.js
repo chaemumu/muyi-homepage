@@ -104,6 +104,21 @@
 .nv-line .btn{flex:none;height:34px}
 .st-imp{display:grid;gap:8px}
 .pm.st-modal.wide{width:min(860px,100%)}
+.st-tx{display:grid;gap:12px}
+.st-tx-item{border:1px solid var(--line);border-radius:var(--r-lg);padding:12px;display:grid;gap:10px;background:var(--surface)}
+.st-tx-item.dup{border-color:color-mix(in srgb,var(--amber) 50%,var(--line))}
+.st-tx-item.bad{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.st-tx-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:700}
+.st-tx-head small{font-weight:500;color:var(--t3);word-break:break-all}
+.st-tx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.st-tx-grid label{min-width:0;display:grid;gap:3px;font-size:12px;color:var(--t2)}
+.st-tx-grid .fi{min-width:0;height:36px;font-size:14px;color:var(--t1)}
+.st-tx-link{display:grid;gap:4px;font-size:12px;color:var(--t2)}
+.st-tx-link select{height:36px;font-size:13px}
+.st-tx-warn{font-size:12px;color:var(--amber);font-weight:600}
+.st-tx-err{font-size:12px;color:var(--red);font-weight:600}
+.st-tx-drop{border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);padding:20px;text-align:center;color:var(--t2);font-size:13px;display:grid;gap:8px;justify-items:center}
+@media (max-width:900px){.st-tx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st-modal .dr-grid,#settleBody .dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .st-modal .dr-grid label.wide{grid-column:1/-1}
 @media (max-width:900px){.st-grid2{grid-template-columns:minmax(0,1fr)}.st-month{margin-left:0}.st-modal .dr-grid{grid-template-columns:1fr}.pm-layer{padding:0;place-items:stretch}.pm{width:100%!important;max-height:none;height:var(--vh,100vh);border-radius:0}}
@@ -213,6 +228,7 @@
       el('div', { className: 'co-filters' }, [
         el('button', { className: 'btn primary', type: 'button', text: '+ 줄 추가', onclick: () => rowModal(null) }),
         el('button', { className: 'btn', type: 'button', text: 'CSV 내보내기', onclick: () => csv(rows) }),
+        el('button', { className: 'btn', type: 'button', text: '세금계산서 올리기', onclick: taxModal }),
         el('span', { className: 'ml-auto' }),
         el('button', { className: 'btn ghost', type: 'button', text: '엑셀 가져오기 (영업사원 결제건)', onclick: importModal }),
       ]),
@@ -450,6 +466,147 @@
     const layer = modal(`정산계산기 · ${r.company_name || ''}`, view, [el('button', { className: 'btn lg ghost', type: 'button', text: '닫기', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '원장에 적용', onclick: apply })], true);
   }
 
+
+  // ── 세금계산서 자동 연결: 파일(PDF·이미지=AI tax-ocr, XML=브라우저에서 직접 파싱) → 확인 → 원장 결제 건에 연결 ──
+  const TAX_BUCKET = 'tax-docs';
+  const digitsOf = (v) => String(v || '').replace(/\D/g, '');
+  const EMAIL_RE = /[^\s@<>;,]+@[^\s@<>;,]+\.[A-Za-z]{2,}/;
+  const fmtBrn = (v) => { const d = digitsOf(v); return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : (v || ''); };
+  // 홈택스 전자세금계산서 XML (표준 스키마) → 항목. 태그 이름만 보므로 네임스페이스는 신경 쓰지 않는다
+  function parseTaxXml(text) {
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('XML을 읽지 못했습니다');
+    const all = (root, name) => [...(root || doc).getElementsByTagName('*')].filter((e) => e.localName === name);
+    const one = (root, name) => { const e = all(root, name)[0]; return e && e.textContent.trim() ? e.textContent.trim() : null; };
+    const inv = all(doc, 'InvoicerParty')[0], ie = all(doc, 'InvoiceeParty')[0];
+    const d8 = digitsOf(one(doc, 'IssueDateTime')).slice(0, 8);
+    const n = (name) => { const v = num(one(doc, name)); return v == null ? null : v; };
+    const out = {
+      approval_no: digitsOf(one(doc, 'IssueID')) || null,
+      issue_date: d8.length === 8 ? `${d8.slice(0, 4)}-${d8.slice(4, 6)}-${d8.slice(6)}` : null,
+      supplier_brn: fmtBrn(one(inv, 'ID')), supplier_name: one(inv, 'NameText') || one(inv, 'Name'),
+      buyer_brn: fmtBrn(one(ie, 'ID')), buyer_name: one(ie, 'NameText') || one(ie, 'Name'), buyer_email: ((one(ie, 'URIID') || '').match(EMAIL_RE) || [null])[0],
+      supply_won: n('ChargeTotalAmount'), vat_won: n('TaxTotalAmount'), total_won: n('GrandTotalAmount'),
+      item: one([...doc.getElementsByTagName('*')].find((e) => /TradeLineItem$/.test(e.localName)), 'NameText'),
+    };
+    if (!out.buyer_name && !out.buyer_brn || out.supply_won == null && out.total_won == null) throw new Error('세금계산서 XML 형식이 달라 읽지 못했어요. PDF로 올려 주세요');
+    return out;
+  }
+  // 원장 후보 점수: 합계(=결제금액 VAT 포함) 일치 2점 · 공급가액만 일치 1점 · 업체명 포함 2점. 2점 미만은 후보에서 뺀다
+  function matchLedger(inv, rows, linked) {
+    const tot = inv.total_won != null ? inv.total_won : (inv.supply_won != null && inv.vat_won != null ? inv.supply_won + inv.vat_won : null);
+    const bk = keyOf(inv.buyer_name);
+    return rows.filter((r) => r.kind === '결제' && !linked.has(r.id)).map((r) => {
+      let s = 0; const amt = Number(r.amount_won) || 0;
+      if (tot != null && Math.abs(amt - tot) < 1) s += 2; else if (inv.supply_won != null && Math.abs(amt - inv.supply_won) < 1) s += 1;
+      const ck = keyOf(r.company_name);
+      if (ck && bk && (ck === bk || ck.includes(bk) || bk.includes(ck))) s += 2;
+      return { r, s };
+    }).filter((x) => x.s >= 2).sort((a, b) => b.s - a.s || String(b.r.paid_on).localeCompare(String(a.r.paid_on)));
+  }
+  const b64Of = (file) => new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ng; fr.readAsDataURL(file); });
+  const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+  function taxModal() {
+    const items = []; // { file, inv, cands, sel(ledger id|''), dup, err, F(필드 입력칸) }
+    let linkedInfo = null;
+    const list = el('div', { className: 'st-tx' });
+    const file = el('input', { type: 'file', multiple: true, accept: '.pdf,.xml,image/*' });
+    const go = el('button', { className: 'btn primary lg', type: 'button', text: '저장', disabled: true, onclick: save });
+    const layer = modal('세금계산서 올리기', [
+      el('div', { className: 'st-tx-drop' }, [el('div', { text: '홈택스에서 받은 세금계산서 PDF · XML · 사진을 한 번에 여러 개 올릴 수 있어요. XML은 가장 정확합니다.' }), file]),
+      list,
+    ], [el('button', { className: 'btn lg ghost', type: 'button', text: '닫기', onclick: () => layer.remove() }), go], true);
+
+    async function loadLinked() {
+      if (linkedInfo) return linkedInfo;
+      const { data } = await sb.from('tax_invoices').select('ledger_id,approval_no').limit(5000);
+      linkedInfo = { ids: new Set((data || []).map((x) => x.ledger_id).filter(Boolean)), approvals: new Set((data || []).map((x) => x.approval_no).filter(Boolean)) };
+      return linkedInfo;
+    }
+    async function rematch(it) {
+      const inv = it.inv, li = await loadLinked();
+      const base0 = inv.issue_date || todayKst();
+      const { data } = await sb.from('ledger').select('*').eq('kind', '결제').gte('paid_on', addDays(base0, -75)).lte('paid_on', addDays(base0, 45)).limit(2000);
+      it.cands = matchLedger(inv, data || [], li.ids);
+      const best = it.cands[0], second = it.cands[1];
+      it.sel = best && best.s >= 4 && !(second && second.s >= 4) ? best.r.id : '';
+      it.dup = !!(inv.approval_no && li.approvals.has(inv.approval_no));
+    }
+    async function parseFile(f) {
+      const name = f.name.toLowerCase();
+      if (name.endsWith('.xml') || f.type === 'text/xml') return { inv: parseTaxXml(await f.text()), source: 'xml' };
+      const mt = name.endsWith('.pdf') ? 'application/pdf' : f.type;
+      if (f.size > 4.5 * 1024 * 1024) throw new Error('파일이 너무 큽니다 (4.5MB 이하)');
+      const { data, error } = await sb.functions.invoke('tax-ocr', { body: { file_base64: await b64Of(f), media_type: mt } });
+      if (error || data?.error) { let msg = data?.error || error?.message || '읽기 실패'; try { const j = await error?.context?.json?.(); if (j?.error) msg = j.error; } catch {} throw new Error(msg); }
+      return { inv: data.fields, source: 'ai', sumOk: data.sum_ok };
+    }
+    const FIELD_DEFS = [['issue_date', '발행일', 'date'], ['buyer_name', '공급받는자', 'text'], ['buyer_brn', '사업자번호', 'text'], ['buyer_email', '공급받는자 이메일', 'text'], ['supply_won', '공급가액', 'num'], ['vat_won', '세액', 'num'], ['total_won', '합계', 'num'], ['approval_no', '승인번호', 'text'], ['item', '품목', 'text']];
+    function readFields(it) {
+      FIELD_DEFS.forEach(([k, , t]) => { const v = it.F[k].value.trim(); it.inv[k] = t === 'num' ? num(v) : (v || null); });
+    }
+    function renderItem(it) {
+      it.F = {};
+      const grid = el('div', { className: 'st-tx-grid' }, FIELD_DEFS.map(([k, t, type]) => {
+        const v = it.inv[k];
+        const inp = fi({ type: type === 'date' ? 'date' : 'text', inputMode: type === 'num' ? 'numeric' : undefined, value: v == null ? '' : type === 'num' ? Math.round(v).toLocaleString() : v });
+        inp.onchange = async () => { readFields(it); await rematch(it); paint(); };
+        it.F[k] = inp; return el('label', {}, [t, inp]);
+      }));
+      const sel = fi({}, 'select', [el('option', { value: '', text: it.cands.length ? '연결 안 함 (계산서만 저장)' : '일치하는 결제 건이 없어요 — 계산서만 저장' }),
+        ...it.cands.map(({ r, s }) => el('option', { value: r.id, selected: r.id === it.sel, text: `${r.paid_on.slice(5).replace('-', '/')} · ${r.company_name || '—'} · ${won(r.amount_won)}원${r.item ? ' · ' + r.item : ''}${s >= 4 ? ' (금액·업체 일치)' : ' (일부 일치)'}` }))]);
+      sel.onchange = () => { it.sel = sel.value; };
+      const head = el('div', { className: 'st-tx-head' }, [el('span', { className: 'st-badge' + (it.source === 'xml' ? '' : ' wait'), text: it.source === 'xml' ? 'XML' : 'AI 추출' }), el('small', { text: it.file.name }),
+        el('button', { className: 'btn sm ghost', type: 'button', text: '빼기', onclick: () => { items.splice(items.indexOf(it), 1); paint(); } })]);
+      const warn = [];
+      if (it.dup) warn.push(el('div', { className: 'st-tx-warn', text: '이미 저장된 승인번호입니다 — 저장하면 건너뜁니다.' }));
+      if (it.source === 'ai') warn.push(el('div', { className: 'st-tx-warn', text: it.sumOk === false ? '공급가액 + 세액 ≠ 합계입니다. 숫자를 확인해 주세요.' : 'AI가 읽은 값입니다. 숫자를 한 번 확인해 주세요.' }));
+      return el('div', { className: 'st-tx-item' + (it.dup ? ' dup' : '') }, [head, grid, el('label', { className: 'st-tx-link' }, ['연결할 결제 건', sel]), ...warn]);
+    }
+    function paint() {
+      list.replaceChildren(...items.map((it) => it.err ? el('div', { className: 'st-tx-item bad' }, [el('div', { className: 'st-tx-head' }, [el('span', { text: '읽지 못함' }), el('small', { text: it.file.name })]), el('div', { className: 'st-tx-err', text: it.err }), el('button', { className: 'btn sm', type: 'button', text: '빼기', onclick: () => { items.splice(items.indexOf(it), 1); paint(); } })]) : it.loading ? el('div', { className: 'st-tx-item' }, el('div', { className: 'hint', text: `${it.file.name} 읽는 중…` })) : renderItem(it)));
+      const ok = items.filter((it) => !it.err && !it.loading && !it.dup);
+      go.disabled = !ok.length || items.some((it) => it.loading);
+      go.textContent = ok.length ? `저장 · ${ok.length}장${ok.filter((it) => it.sel).length ? ` (연결 ${ok.filter((it) => it.sel).length})` : ''}` : '저장';
+    }
+    file.onchange = async () => {
+      const files = [...file.files]; file.value = '';
+      const fresh = files.map((f) => ({ file: f, loading: true, cands: [], sel: '' }));
+      items.push(...fresh); paint();
+      for (const it of fresh) {
+        try { const r = await parseFile(it.file); it.inv = r.inv; it.source = r.source; it.sumOk = r.sumOk; await rematch(it); }
+        catch (e) { it.err = e.message; }
+        it.loading = false; paint();
+      }
+    };
+    async function save() {
+      go.disabled = true; go.textContent = '저장 중…';
+      const me = (await sb.auth.getUser()).data.user?.id; let n = 0, linkedN = 0; const fails = [];
+      for (const it of items) {
+        if (it.err || it.dup) continue;
+        try {
+          readFields(it);
+          if (it.inv.buyer_email && !EMAIL_RE.test(it.inv.buyer_email)) throw new Error('이메일 형식이 올바르지 않습니다');
+          if (it.inv.approval_no) { const li = await loadLinked(); if (li.approvals.has(it.inv.approval_no)) continue; }
+          const ext = (it.file.name.split('.').pop() || 'bin').toLowerCase();
+          const path = `${(it.inv.issue_date || todayKst()).slice(0, 7)}/${crypto.randomUUID()}.${ext}`;
+          const up = await sb.storage.from(TAX_BUCKET).upload(path, it.file, { contentType: it.file.type || (ext === 'xml' ? 'text/xml' : ext === 'pdf' ? 'application/pdf' : 'application/octet-stream') });
+          if (up.error) throw new Error(up.error.message);
+          const row = { issue_date: it.inv.issue_date, approval_no: it.inv.approval_no, buyer_brn: it.inv.buyer_brn, buyer_name: it.inv.buyer_name, buyer_email: it.inv.buyer_email || null, supplier_brn: it.inv.supplier_brn, supplier_name: it.inv.supplier_name,
+            supply_won: it.inv.supply_won, vat_won: it.inv.vat_won, total_won: it.inv.total_won, item: it.inv.item, source: it.source, file_path: path, ledger_id: it.sel || null, created_by: me };
+          const ins = await sb.from('tax_invoices').insert(row);
+          if (ins.error) { await sb.storage.from(TAX_BUCKET).remove([path]); throw new Error(ins.error.message); }
+          if (it.sel) { const u = await sb.from('ledger').update({ tax_invoice: '완료' }).eq('id', it.sel); if (u.error) throw new Error('원장 반영 실패: ' + u.error.message); linkedN++; }
+          n++;
+        } catch (e) { fails.push(`${it.file.name}: ${e.message}`); }
+      }
+      if (fails.length) { toast(`저장 ${n}장, 실패 ${fails.length}장 — ${fails[0]}`); go.disabled = false; go.textContent = '다시 저장'; if (n) draw(); return; }
+      layer.remove(); toast(`세금계산서 ${n}장 저장 · 원장 연결 ${linkedN}건`); draw();
+    }
+    paint();
+  }
+
   // ── 단가표 ──
   async function pricesView() {
     const list = await loadPrices();
@@ -567,5 +724,5 @@
     return { rows, warn, sheets };
   }
 
-  window.CRM_SETTLE = { mount, calc: { incentive, tax33 } }; // calc = 테스트용 (tests/cases/settle.js)
+  window.CRM_SETTLE = { mount, calc: { incentive, tax33 }, tax: { parseTaxXml, matchLedger } }; // calc = 테스트용 (tests/cases/settle.js)
 })();

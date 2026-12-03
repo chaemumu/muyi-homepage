@@ -11,7 +11,7 @@ const TARGETS = [
   { name: '거부', phone: '010-2222-3333' }, { name: '유선', phone: '02-123-4567' }, { name: '가게B', phone: '010-4444-5555' },
 ];
 async function openSms(p) {
-  await p.evaluate(async (t) => { await loadScript('/assets/crm-sms.js?v=4'); window.CRM_SMS.open({ title: '테스트', load: async () => t }); }, TARGETS);
+  await p.evaluate(async (t) => { await loadScript('/assets/crm-sms.js?v=5'); window.CRM_SMS.open({ title: '테스트', load: async () => t }); }, TARGETS);
   await p.waitForSelector('.sm-bubble'); await p.waitForTimeout(200);
   return p.evaluate(() => ({ preview: document.querySelector('.sm-bubble').textContent, warn: document.querySelector('.sm-warn').hidden ? '' : document.querySelector('.sm-warn').innerText, send: document.querySelector('.sm-col .btn.primary.lg'), kpi: [...document.querySelectorAll('.sm-kpi b')].map((b) => b.textContent) }))
     .then(async (r) => ({ ...r, send: await p.$eval('.sm-col .btn.primary.lg', (b) => ({ disabled: b.disabled, text: b.textContent })) }));
@@ -44,6 +44,36 @@ module.exports = [
         const p = await adminPage(browser, base, { data: DATA(), now: t });
         const r = await openSms(p);
         assert.match(r.warn, /밤 9시~아침 8시/, t); assert.equal(r.send.disabled, true, t);
+        await p.context().close();
+      }
+    },
+  },
+  {
+    name: '카카오 탭: 연동 키 없으면 발송 불가 · 친구톡은 광고(광고+수신거부) · 알림톡은 광고 아님',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: DATA(), now: '2026-11-27T05:00:00Z' });
+      await openSms(p);
+      await p.click('.sm-ch button:nth-child(2)');
+      let r = await p.evaluate(() => ({ note: document.querySelector('.sm-note').innerText, prev: document.querySelector('.sm-bubble').textContent, type: document.querySelector('.sm-type').textContent, disabled: document.querySelector('.sm-col .btn.primary.lg').disabled, ad: document.querySelector('.sm-bar input[type=checkbox]').checked }));
+      assert.match(r.note, /연동 전/); assert.equal(r.disabled, true); assert.equal(r.ad, true);
+      assert.match(r.prev, /^\(광고\) /); assert.match(r.prev, /080-123-4567$/); assert.match(r.type, /친구톡/);
+      await p.click('.sm-ch button:nth-child(3)');
+      r = await p.evaluate(() => ({ prev: document.querySelector('.sm-bubble').textContent, warn: document.querySelector('.sm-warn').innerText, disabled: document.querySelector('.sm-col .btn.primary.lg').disabled }));
+      assert.doesNotMatch(r.prev, /광고/); assert.match(r.warn, /템플릿 코드/); assert.equal(r.disabled, true);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '카카오 연동돼도 실발송 스위치가 꺼져 있으면 보내기 막힘(테스트만) · 켜지면 보내기 가능',
+    async run({ browser, base }) {
+      for (const [enabled, want] of [[false, true], [true, false]]) {
+        const p = await adminPage(browser, base, { data: DATA(), now: '2026-11-27T05:00:00Z' });
+        await p.evaluate((en) => { const o = sb.functions.invoke; sb.functions.invoke = async (n, a) => n === 'kakao-send' && a.body.action === 'status' ? { data: { configured: true, enabled: en }, error: null } : o(n, a); }, enabled);
+        await openSms(p);
+        await p.click('.sm-ch button:nth-child(2)'); await p.waitForTimeout(200);
+        const r = await p.evaluate(() => ({ note: document.querySelector('.sm-note').innerText, disabled: document.querySelector('.sm-col .btn.primary.lg').disabled }));
+        assert.equal(r.disabled, want, enabled ? '켜짐' : '꺼짐');
+        if (!enabled) assert.match(r.note, /실발송은 꺼져/);
         await p.context().close();
       }
     },

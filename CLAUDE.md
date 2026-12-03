@@ -211,6 +211,7 @@ UX:
   계약 업체 = `service_type`(체험단 패키지·프로젝트·ETC) × 상태. 애매한 건 `needs_review`+`review_reason` → 담당자가 [확인 완료]
 - 정산(대표 전용, `assets/crm-settle.js`): `ledger`(매출 원장, 결제 등록 시 트리거로 자동 기록) · `settle_people`(김동환 60%, 4대보험 가입 보수 100만원) · `settlements`(월 확정) · `settle_prices`(정산계산기 실비 단가). RLS = `is_master()`
   월 정산 = 인센 합계 − 4대보험 가입 보수 → 3.3% 처리분(음수면 그대로 −표기), 원천세 = 3% + 0.3% 각 10원 절사
+  세금계산서(2026-12-02~): 정산 > 매출 원장 [세금계산서 올리기] — PDF·이미지는 Edge Function `tax-ocr`(마스터만, verify_jwt, Secret `ANTHROPIC_API_KEY`), XML은 브라우저에서 직접 파싱 → 확인 화면 → `tax_invoices`(RLS `is_master()`, 원본은 비공개 버킷 `tax-docs`) 저장 + 금액·업체 일치 결제 건에 연결(`ledger.tax_invoice`='완료'). 승인번호 중복은 건너뜀
 - **체험단·캘린더·발표 도우미·리뷰노트 북마크 상세 명세는 `docs/camp-spec.md`** (grep으로 필요한 항목만. 항목마다 날짜·버전 이력 있음). 아래 '코드 지도'와 '핵심 규칙'만 먼저 볼 것
 - 업체 화면(가망·계약) 같은 구조: 1단 구분(전체·출처/서비스) → 2단 상태 → 같은 필터. 가망 등록 종류: 매장 영업(네이버 링크·대표 연락처 필수) / 박람회 / 프로젝트 의뢰(`lead_source='project'`). 계약 업체 직접 등록 → 결제 등록. 업종 = 네이버 기준 토글(`CATS`)
   영업 담당은 마스터만 지정·변경: 화면 + DB 트리거 `guard_sales_owner`(로그인 사용자가 마스터가 아니면 등록 시 본인 고정, 수정 시 기존 유지)
@@ -218,6 +219,7 @@ UX:
 - 문자(`assets/crm-sms.js`, 가망 목록 [문자 보내기] · 업체 상세 [문자]): Edge Function `sms-send`(관리자만, 알리고 `send_mass`, Secret `ALIGO_API_KEY`·`ALIGO_USER_ID`·`ALIGO_SENDER`)
   광고 문자는 서버에서 강제: `(광고)` 표기 + 080 무료수신거부 문구(`crm_settings 'sms_config'`) + 밤 9시~아침 8시 차단. `sms_optout` 번호·중복·유선 자동 제외, 전부 `sms_logs` 기록 → **안전장치 제거 금지**(정보통신망법 50조)
   템플릿 `crm_settings 'sms_templates'`, `#{업체명}` 자동 치환
+- 카카오(2026-12-02~, 문자 창 위 탭 [카카오 친구톡/알림톡]): Edge Function `kakao-send`(`supabase/functions/kakao-send/`, 관리자만, 알리고 카카오 API). Secret `KAKAO_SENDER_KEY`(발신 프로필 키) + 문자와 같은 `ALIGO_*`. **실발송 스위치 `crm_settings 'kakao_config'.enabled`(기본 꺼짐)** — 꺼져 있으면 테스트(내 번호 1건)만. 친구톡 = 광고(광고 표기·080·야간 차단 강제), 알림톡 = 승인 템플릿 코드(`kakao_config.tpls`)만·광고 문구 금지. 수신거부·중복·휴대폰 아님(0507 안심번호 포함) 제외, 기록은 `sms_logs`(msg_type FT/AT)
 - 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, 빈 화면·오류·완료 안내에만 사용)
 - 계정 관리(`assets/crm-accounts.js`, 사이드바 관리 > 계정 관리, 마스터 전용): 관리자 목록 · [재설정 메일](본인이 새 비밀번호 설정) · [임시 비밀번호](바로 변경, 8자 이상)
   Edge Function `admin-users`(verify_jwt=true, 서버에서 `admins.role='master'` 재확인, 대상은 `admins`에 있는 계정만)
