@@ -29,7 +29,7 @@
     if(wa){
       load('https://wcs.pstatic.net/wcslog.js',function(){
         try{ if(!window.wcs_add)window.wcs_add={}; window.wcs_add['wa']=wa; window._nasa=window._nasa||{};
-          if(window.wcs){ wcs.inflow('muyi.co.kr'); wcs_do(window._nasa); } }catch(_){}
+          if(window.wcs){ wcs_do(); } }catch(_){}
       });
     }
     var cl=window.MUYI_CLARITY_ID;
