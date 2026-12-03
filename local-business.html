@@ -249,6 +249,9 @@ window.MUYI_GA4_ID   = 'G-GMHE5GQDBV';
 /* Google Ads 전환: 'AW-123456789' 와 리드 전환 액션의 라벨. 비어 있으면 구글 광고 태그를 쓰지 않는다 */
 window.MUYI_GADS_ID  = 'AW-11170573795';
 window.MUYI_GADS_LEAD_LABEL = 'eEDoCKW5_rkdEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) */
+/* 네이버 애널리틱스(wcs_add['wa'])·Microsoft Clarity 프로젝트 ID — 비어 있으면 안 불러옴 (assets/muyi-track.js) */
+window.MUYI_NAVER_WA = '';
+window.MUYI_CLARITY_ID = '';
 </script>
 <!-- Meta Pixel -->
 <script>
@@ -356,6 +359,14 @@ a{color:inherit}
 /* ═══ 등장 애니메이션 ═══ */
 .rise{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .rise.on{opacity:1;transform:none}
+/* 히어로는 본문 끝 스크립트를 기다리지 않고 CSS로 바로 등장 (모바일 첫 화면·LCP 단축) */
+@keyframes riseIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+#hero .rise{animation:riseIn .7s var(--ease) both}
+#hero .hero-in>.rise:nth-child(2){animation-delay:.06s}
+#hero .hero-in>.rise:nth-child(3){animation-delay:.12s}
+#hero .hero-in>.rise:nth-child(4){animation-delay:.18s}
+#hero .hero-in>.rise:nth-child(5){animation-delay:.24s}
+#hero .hero-in>.rise:nth-child(6){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){
   .rise{opacity:1;transform:none;transition:none}
   *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -1127,6 +1138,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 }
 </style>
 <script src="/assets/muyi-monitor.js?v=2"></script>
+<script src="/assets/muyi-track.js?v=1" defer></script>
 <!-- guide:css:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <style>
 /* 업종별 가이드 (#guide) — 탭으로 한 업종씩. 모든 업종 내용은 HTML에 그대로 있음(검색·AI가 읽음) */
@@ -1186,7 +1198,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 <!-- ═══════════ S00. HEADER ═══════════ -->
 <header id="hd">
   <a href="/" class="hd-logo" aria-label="MUYI 홈">
-    <img src="assets/logo/logo-white.png" alt="MUYI"
+    <img src="assets/logo/logo-white-240.webp" width="240" height="240" alt="MUYI"
          onerror="this.onerror=null;this.remove();document.querySelector('.hd-logo').insertAdjacentHTML('beforeend','<span class=\'fallback\'>MUYI</span>');">
   </a>
   <div class="hd-r">
@@ -2490,7 +2502,7 @@ function showSuccessPopup(store){
 
   var chatBtn=document.createElement('button');
   chatBtn.style.cssText='width:100%;padding:1rem;border-radius:12px;background:#EE4E00;color:#fff;border:none;cursor:pointer;font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.95rem;font-weight:700;transition:background .2s';
-  chatBtn.textContent='카카오톡으로 상담하기';
+  chatBtn.textContent='카카오톡으로 상담하기';chatBtn.setAttribute('data-track','kakao');
   chatBtn.onmouseenter=function(){this.style.background='#D64500';};
   chatBtn.onmouseleave=function(){this.style.background='#EE4E00';};
   chatBtn.onclick=function(){

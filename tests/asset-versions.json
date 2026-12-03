@@ -50,5 +50,9 @@
   "assets/muyi-monitor.js": {
     "v": 2,
     "hash": "369400b2a2b0b652"
+  },
+  "assets/muyi-track.js": {
+    "v": 1,
+    "hash": "a4b2cd51d82ab262"
   }
 }
