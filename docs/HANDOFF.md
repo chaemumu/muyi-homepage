@@ -1,6 +1,6 @@
 # 인수인계 — CRM 수정 담당자용 (2026-12-04)
 
-> 대상: 새로 합류한 수정 담당자. 마스터 권한·소유권은 소유자(chaemumu)가 유지한다.
+> 대상: 임시 수정 담당자(Claude로 코드 수정·PR만). **임시 이관이며 소유자가 나중에 회수한다.** 마스터 권한·소유권은 소유자(chaemumu)만 가진다.
 > 먼저 읽을 것: 루트 `CLAUDE.md`(구조·핵심 규칙) → 이 문서 → `docs/camp-spec.md`(필요한 항목만 grep). 연동 맵·분리 계획은 PR #120 머지 후 `docs/`에 추가됨.
 
 ## 1. 지금 CRM은 어디에 있나
@@ -12,7 +12,7 @@
 |---|---|---|
 | GitHub `muyi-homepage` | Write (브랜치 푸시·PR) | Admin (머지·설정) |
 | `main` 직접 푸시 | 불가 (PR + 소유자 승인 1명) | 가능 |
-| Supabase `pacyhanuwuizcxwoggen` | 대시보드 Developer(또는 Read-only) | Owner |
+| Supabase `pacyhanuwuizcxwoggen` | **Read-only 권장**(코드 수정만이면 초대 생략 가능) | Owner |
 | CRM 로그인 | **일반 직원 계정만** | 마스터 |
 | 마스터 화면(정산·가져오기·계정 관리) | 접근하지 않음 | 사용 |
 | 서비스 키·마스터 비밀번호·`sbp_` 토큰 | **공유 안 함** (채팅·커밋·PR에도 금지) | 보관 |
@@ -56,4 +56,10 @@ node tests/run.js            # 전체 (~10초). 일부만: node tests/run.js cam
 ## 7. 소유자가 해야 할 설정 (1회)
 - GitHub: Settings → Collaborators → `ki3790gg-create` **Write** 로 초대.
 - GitHub: Settings → Branches → `main` 규칙: PR 필수 · 승인 1명 · (관리자 우회 허용 = 소유자 본인 작업 유지).
-- Supabase: 조직 Team → `ki3790gg@gmail.com` 을 **Developer**(또는 Read-only)로 초대. Owner/Administrator 금지.
+- Supabase: 조직 Team → `ki3790gg@gmail.com` 을 **Read-only**로 초대(코드 수정만이면 생략 가능). Developer 이상·Owner/Administrator 금지.
+
+## 8. 회수 방법 (소유자)
+1. GitHub: Settings → Collaborators → `ki3790gg-create` → Remove. (진행 중인 PR은 머지 전 확인)
+2. Supabase: Organization → Team → `ki3790gg@gmail.com` → Remove member.
+3. 담당자용으로 만든 CRM 일반 직원 계정이 있으면 `inactive`로 전환(로그인 차단) 또는 삭제.
+4. 담당자가 비밀번호·키를 받은 적이 없는지 확인. 의심되면 `main` 보호 규칙은 유지한 채 Supabase 키·Secret 교체.
