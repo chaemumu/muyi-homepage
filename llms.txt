@@ -30,6 +30,13 @@
   - [필라테스](https://www.muyi.co.kr/local-business#guide-pilates) · [학원](https://www.muyi.co.kr/local-business#guide-academy) · [프랜차이즈 매장](https://www.muyi.co.kr/local-business#guide-franchise) · [네이버 플레이스 상위노출](https://www.muyi.co.kr/local-business#guide-naver-place)
 - [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/local-business#studio): MUYI의 영상 촬영 브랜드. 매장 방문 촬영·편집, 촬영 종류와 시작가, 촬영 영상, 자주 묻는 질문
 - [숏폼 제작 비용](https://www.muyi.co.kr/shortform-marketing#cost): 매장 릴스·쇼츠 제작 단가, 비용을 정하는 요소, 맡기기 전 체크리스트
+- 업종 전용 랜딩페이지 (무료 진단 폼 포함)
+  - [음식점·식당 마케팅](https://www.muyi.co.kr/local-business/restaurant): 플레이스 정비 → 숏폼 → 지역 광고 순서, 무이 스튜디오 촬영 영상, 공개 비용, FAQ
+  - [병원·한의원 마케팅](https://www.muyi.co.kr/local-business/clinic): 의료광고 심의 기준 안에서 검색·플레이스·블로그·홈페이지를 상담 문의로 잇는 설계, 한가온 한방병원 사례, FAQ
+  - [필라테스·PT 마케팅](https://www.muyi.co.kr/local-business/pilates): 검색 광고 → 플레이스 예약 → 체험 신청 → 재등록 흐름, 진단 항목, FAQ
+- [마케팅 칼럼](https://www.muyi.co.kr/insights): 대표 이채원이 쓰는 실전 마케팅 칼럼
+  - [동네 가게 마케팅, 업종마다 '첫 단추'가 다릅니다](https://www.muyi.co.kr/insights/local-business-first-step)
+  - [광고 리포트에 '클릭'만 있다면, 매출은 아무도 안 보고 있는 겁니다](https://www.muyi.co.kr/insights/b2b-marketing-funnel)
 
 ## 비용
 

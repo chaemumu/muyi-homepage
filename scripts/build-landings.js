@@ -1,0 +1,380 @@
+#!/usr/bin/env node
+// 업종별 랜딩(industry/<slug>.html → /local-business/<slug>) · 칼럼(insights/*.html → /insights, /insights/<slug>) 생성
+//   node scripts/build-landings.js
+// 내용 = scripts/landings-data.js + scripts/insights/<slug>.md · 스타일/동작 = /assets/lp.css · /assets/lp.js
+// 만들어진 HTML은 직접 고치지 말 것 (다시 돌리면 덮어씀). 테스트: node tests/run.js landings
+const fs = require('fs');
+const path = require('path');
+const D = require('./landings-data');
+
+const ROOT = path.resolve(__dirname, '..');
+const SITE = 'https://www.muyi.co.kr';
+const V = { css: 1, js: 1, monitor: 2, track: 2 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const strip = (s) => String(s).replace(/<[^>]+>/g, '');
+const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+const KAKAO = 'https://pf.kakao.com/_VbxkKG/chat';
+
+const ORG = {
+  '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'MUYI', alternateName: ['무이', '무이코퍼레이션', 'MUYI Corporation'],
+  legalName: '주식회사 무이코퍼레이션', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/assets/logo/logo-blue.png`, width: 1512, height: 1512 },
+  telephone: '+82-70-8833-8210', email: 'info@muyi.co.kr',
+  address: { '@type': 'PostalAddress', streetAddress: '디지털로 178, 퍼블릭 가산 B동 1313호', addressLocality: '금천구', addressRegion: '서울특별시', postalCode: '08513', addressCountry: 'KR' },
+  sameAs: ['https://www.instagram.com/muyi_official_/', 'https://www.youtube.com/@muyicorp', 'https://pf.kakao.com/_VbxkKG'],
+};
+const AUTHOR = { '@type': 'Person', '@id': `${SITE}/#ceo`, name: '이채원', jobTitle: '대표', worksFor: { '@id': `${SITE}/#organization` } };
+const crumbs = (list) => ({ '@type': 'BreadcrumbList', itemListElement: list.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })) });
+
+function head({ title, desc, keywords, url, og, ogAlt, type = 'website', graph, wa, light, extra = '' }) {
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- 생성 파일: scripts/build-landings.js (내용은 scripts/landings-data.js) — 직접 고치지 말 것 -->
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+${keywords ? `<meta name="keywords" content="${esc(keywords)}">\n` : ''}<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
+<meta name="theme-color" content="${light ? '#FAFAF8' : '#0A0A0B'}">
+<link rel="canonical" href="${SITE}${url}">
+<meta property="og:type" content="${type}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${SITE}${url}">
+<meta property="og:site_name" content="MUYI">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="${SITE}/assets/og/${og}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(ogAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${SITE}/assets/og/${og}.png">
+${extra}<link rel="icon" type="image/png" sizes="512x512" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/lp.css?v=${V.css}">
+<script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': graph })}</script>
+<script>
+window.MUYI_PIXEL_ID='1587710412407596';window.MUYI_GA4_ID='G-GMHE5GQDBV';
+window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_LEAD_LABEL='eEDoCKW5_rkdEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) */
+window.MUYI_NAVER_WA='${wa}';window.MUYI_CLARITY_ID='znk8kp92ug';
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init',window.MUYI_PIXEL_ID);fbq('track','PageView');
+(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+window.MUYI_GA4_ID;document.head.appendChild(s);
+window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config',window.MUYI_GA4_ID);gtag('config',window.MUYI_GADS_ID);})();
+/* 광고 유입 정보(UTM·클릭ID)를 세션에 저장해 두고 폼 제출 때 함께 보냄 — local-business와 같은 규칙 */
+(function(){var UTM=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'],q=new URLSearchParams(location.search),a={},hit=false;
+UTM.concat(['fbclid','gclid']).forEach(function(k){var v=q.get(k);if(v){a[k]=v;hit=true;}});
+if(hit){a.landed_at=Date.now();try{sessionStorage.setItem('muyi_attr',JSON.stringify(a));}catch(e){}}
+function ck(n){try{var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):null;}catch(e){return null;}}
+window.muyiAttribution=function(){var s=a;if(!hit){try{s=JSON.parse(sessionStorage.getItem('muyi_attr')||'{}');}catch(e){s={};}}
+var utm={};UTM.forEach(function(k){if(s[k])utm[k]=s[k];});
+return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),fbc:ck('_fbc')||(s.fbclid?'fb.1.'+s.landed_at+'.'+s.fbclid:null)}};};})();
+</script>
+<script src="/assets/muyi-monitor.js?v=${V.monitor}"></script>
+<script src="/assets/muyi-track.js?v=${V.track}" defer></script>
+<script src="/assets/lp.js?v=${V.js}" defer></script>
+</head>
+<body${light ? ' class="t-light"' : ''}>
+<a href="#main" class="skip">본문 바로가기</a>
+`;
+}
+
+const logo = (light) => `<a href="/" class="hd-logo" aria-label="MUYI 홈"><img src="/assets/logo/${light ? 'muyi-logo' : 'muyi-logo-white'}.svg" width="494" height="214" alt="MUYI"></a>`;
+
+function footer(light) {
+  const nav = [['/', '기업·브랜드 마케팅'], ['/local-business', '소상공인 무료 진단'], ...D.INDUSTRIES.map((p) => [`/local-business/${p.slug}`, `${p.label} 마케팅`]),
+    ['/shortform-marketing', '숏폼 마케팅'], ['/case-studies', '마케팅 사례'], ['/insights', '마케팅 칼럼']];
+  return `<footer id="ft">
+  <div class="wrap">
+    <nav class="ft-nav" aria-label="사이트 링크">${nav.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join('')}</nav>
+    <div class="ft-g" style="margin-top:22px">
+      <address>(주)무이코퍼레이션 · 대표 이채원 · 사업자등록번호 481-81-02827<br>서울특별시 금천구 디지털로 178, 퍼블릭 가산 B동 1313호 (08513) · 평일 09:00–18:00<br><a href="tel:07088338210">070-8833-8210</a> · <a href="mailto:info@muyi.co.kr">info@muyi.co.kr</a></address>
+      <div class="ft-legal"><button type="button" data-legal="privacy">개인정보처리방침</button><button type="button" data-legal="terms">이용약관</button></div>
+    </div>
+  </div>
+</footer>
+<div class="lm" id="lm" role="dialog" aria-modal="true" aria-label="약관"><div class="lm-box"><button class="lm-x" type="button" aria-label="닫기">&times;</button><div id="lmBody"></div></div></div>
+</body>
+</html>
+`;
+}
+
+/* ───────── 업종별 랜딩 ───────── */
+function industryPage(p) {
+  const url = `/local-business/${p.slug}`;
+  const cases = (p.cases || []).map((k) => D.CASES[k]);
+  const others = D.INDUSTRIES.filter((x) => x !== p);
+  const art = D.ARTICLES.find((a) => a.slug === p.insight);
+  const artTitle = art ? mdTitle(art.slug) : '';
+  const graph = [
+    ORG,
+    { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: p.title, description: p.desc, inLanguage: 'ko-KR', isPartOf: { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'MUYI' }, about: { '@id': `${SITE + url}#service` }, dateModified: D.UPDATED, primaryImageOfPage: `${SITE}/assets/og/${p.og}.png` },
+    crumbs([['MUYI', '/'], ['소상공인 마케팅', '/local-business'], [`${p.label} 마케팅`, url]]),
+    { '@type': 'Service', '@id': `${SITE + url}#service`, name: `${p.label} 마케팅 대행`, serviceType: `${p.label} 마케팅`, provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: '대한민국' }, description: strip(p.sub),
+      offers: [
+        { '@type': 'Offer', name: '무료 매장 진단', price: 0, priceCurrency: 'KRW', description: '광고비 누수 리포트 · 같은 상권 경쟁사 3곳 분석 · 30일 실행 체크리스트', url: `${SITE + url}#cta` },
+        { '@type': 'Offer', name: '매장 숏폼 촬영·편집', priceCurrency: 'KRW', priceSpecification: { '@type': 'PriceSpecification', minPrice: 200000, priceCurrency: 'KRW' }, url: `${SITE}/shortform-marketing#cost` },
+      ] },
+    { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ];
+  const logos = D.LOGOS[p.logos];
+  const logoSet = logos.map(([n, w, alt]) => `<img src="/assets/logos/client-${String(n).padStart(2, '0')}.webp" width="${w}" height="104" alt="${esc(alt)} 로고" loading="lazy" decoding="async">`).join('');
+  const ctaLine = (note) => `<div class="sec-cta rv"><a href="#cta" class="btn btn-p">${esc(p.label)} 무료 진단받기${ARROW}</a>${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`;
+
+  let proofExtra = '';
+  if (p.reels) proofExtra += `<div class="reels">${p.reels.map((k, i) => `<a class="reel rv d${i % 4}" href="/shortform-marketing"><img src="/assets/video/thumb/${k}.jpg" width="360" height="640" alt="${esc(D.REELS[k])} 숏폼 — 무이 스튜디오 촬영" loading="lazy" decoding="async"><span>${esc(D.REELS[k])}</span></a>`).join('')}</div>`;
+  if (p.checks) proofExtra += `<ul class="rule">${p.checks.map(([h, t]) => `<li class="rv"><b>${esc(h)}</b> — ${esc(t)}</li>`).join('')}</ul>`;
+  if (p.rules) proofExtra += `<h3 class="rv" style="margin-top:40px;font-size:1.15rem">${esc(p.rulesH)}</h3><ul class="rule">${p.rules.map((t) => `<li class="rv">${esc(t)}</li>`).join('')}</ul>`;
+
+  return head({ title: p.title, desc: p.desc, keywords: p.keywords, url, og: p.og, ogAlt: p.ogAlt, graph, wa: WA.local }) + `<header id="hd">
+  ${logo(false)}
+  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/local-business#guide">업종 가이드</a><a class="hd-link opt" href="/insights">칼럼</a><a class="hd-cta" href="#cta">무료 진단</a></nav>
+</header>
+<main id="main">
+<section id="hero">
+  <div class="wrap hero-g">
+    <div>
+      <span class="eyebrow rv in">${esc(p.eyebrow)}</span>
+      <h1 class="hero-h1 rv in d1">${p.h1}</h1>
+      <p class="hero-sub rv in d2">${esc(p.sub)}</p>
+      <div class="hero-btns rv in d3"><a href="#cta" class="btn btn-p">내 ${esc(p.label.split('·')[0])} 무료 진단받기${ARROW}</a><a href="${KAKAO}" target="_blank" rel="noopener" class="btn btn-g">카카오톡으로 물어보기</a></div>
+      <p class="micro">비용 0원 · 계약 의무 없음 · 통화 없이 리포트만 받아보셔도 됩니다</p>
+      <div class="trust">${D.TRUST.map((t) => `<div><div class="trust-n num"><span class="cnt" data-to="${t.to}">${t.to.toLocaleString('en-US')}</span><small>${esc(t.unit)}</small></div><div class="trust-l">${esc(t.label)}</div></div>`).join('')}</div>
+    </div>
+    <div class="jr rv in d2" aria-label="손님이 가게를 고르는 순서">
+      <div class="jr-t"><span>손님이 고르는 순서</span><span class="num">${esc(p.label)}</span></div>
+      <ol class="jr-l">${p.journey.map(([b, s, leak]) => `<li class="jr-i${leak ? ' leak' : ''}"><span class="jr-dot"></span><div><b>${esc(b)}</b><span>${esc(s)}</span></div></li>`).join('')}</ol>
+    </div>
+  </div>
+</section>
+<section class="logos" aria-label="함께한 클라이언트">
+  <p class="logos-t">함께한 브랜드·기관</p>
+  <div class="mq" aria-hidden="true">${logoSet}${logoSet}</div>
+</section>
+<section id="problem" class="sec">
+  <div class="wrap pn">
+    <div class="pn-head">
+      <span class="eyebrow rv">Problem</span>
+      <h2 class="h2 rv d1">${p.pain.h}</h2>
+      <p class="lead rv d2">대부분은 광고가 잘못된 게 아니라, 광고로 들어온 손님이 머무를 곳이 준비되지 않은 경우입니다.</p>
+      ${ctaLine('무엇부터 고칠지 진단에서 순서로 정리해 드립니다')}
+    </div>
+    <ol class="pn-l">${p.pain.items.map(([b, t]) => `<li class="pn-i"><b>${esc(b)}</b><p>${esc(t)}</p></li>`).join('')}</ol>
+  </div>
+</section>
+<section id="solution" class="sec">
+  <div class="wrap">
+    <span class="eyebrow rv">How MUYI works</span>
+    <h2 class="h2 rv d1">${p.flowH}</h2>
+    <p class="lead rv d2">${esc(p.flowLead)}</p>
+    <div class="flow"><span class="flow-bar" aria-hidden="true"></span>${p.steps.map(([h, t]) => `<div class="flow-i"><div class="flow-n" aria-hidden="true"></div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
+    ${ctaLine('1단계 무료 진단은 비용 0원입니다')}
+  </div>
+</section>
+<section id="proof" class="sec">
+  <div class="wrap">
+    <span class="eyebrow rv">Proof</span>
+    <h2 class="h2 rv d1">${p.proofH}</h2>
+    <p class="lead rv d2">${esc(p.proofLead)}</p>
+    ${proofExtra}
+    <div class="pf-g">${cases.map((c, i) => `<article class="case rv d${i + 1}"><span class="case-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p><a class="tlink" href="/case-studies#${c.id}">사례 자세히 보기 →</a></article>`).join('')}</div>
+    ${p.proofNote ? `<p class="lead rv" style="margin-top:20px;font-size:.92rem">${esc(p.proofNote)}</p>` : ''}
+    <h3 class="rv" style="margin-top:48px;font-size:1.15rem">비용 — 공개된 기준만 안내합니다</h3>
+    <table class="price rv"><tbody>${D.PRICE_ROWS.map(([h, t]) => `<tr><th scope="row">${esc(h)}</th><td>${t}</td></tr>`).join('')}</tbody></table>
+    ${ctaLine('')}
+  </div>
+</section>
+<section id="faq" class="sec">
+  <div class="wrap">
+    <span class="eyebrow rv">FAQ</span>
+    <h2 class="h2 rv d1">${esc(p.label)} 마케팅, 자주 묻는 질문</h2>
+    <div class="faq">${p.faq.map(([q, a], i) => `<div class="faq-i"><button class="faq-q" type="button" aria-expanded="false" aria-controls="fa-${i}" id="fq-${i}">${esc(q)}</button><div class="faq-a" id="fa-${i}" role="region" aria-labelledby="fq-${i}"><div>${esc(a)}</div></div></div>`).join('')}</div>
+    ${ctaLine('궁금한 점은 폼 아래 칸에 적어 주세요')}
+  </div>
+</section>
+<section id="cta" class="sec">
+  <div class="wrap cta-g">
+    <div>
+      <span class="eyebrow rv">Free Diagnosis</span>
+      <h2 class="h2 rv d1">${esc(p.label)}, 지금 어디서<br><em>손님이 새는지</em>부터</h2>
+      <p class="lead rv d2">상호명과 연락처만 남겨 주세요. 영업일 기준 24시간 안에 담당자가 연락드립니다.</p>
+      <ul class="gets rv d3"><li>광고비 누수 리포트 — 성과 없이 새는 예산을 금액으로</li><li>같은 상권 경쟁사 3곳 비교 — 상위 업체가 하는 것</li><li>30일 실행 체크리스트 — 무엇부터 손댈지 우선순위로</li></ul>
+      <p class="alt rv">전화로 바로 상담: <a href="tel:07088338210">070-8833-8210</a> (평일 09:00–18:00)</p>
+    </div>
+    <form class="form rv d1" id="form" novalidate data-industry="${esc(p.industry)}" data-landing="${esc(p.label)}" data-slug="${p.slug}">
+      <div class="fg"><span class="fl">업종</span><div class="chips"><span class="chip" aria-pressed="true">${esc(p.label)}</span></div></div>
+      <div class="fg"><label class="fl" for="f-store">상호명<span class="req">*</span></label><input class="fi" id="f-store" name="store" type="text" autocomplete="organization" placeholder="예) 무이 ${esc(p.label.split('·')[0])}" required></div>
+      <div class="fg"><label class="fl" for="f-phone">연락처<span class="req">*</span></label><input class="fi" id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></div>
+      <div class="fg"><span class="fl">통화 편한 시간 <small>(선택)</small></span><div class="chips" id="ctGrid">${[['오전', '오전 (9~12시)'], ['점심', '점심 (12~14시)'], ['오후', '오후 (14~18시)'], ['저녁', '저녁 (18시 이후)'], ['언제든', '언제든']].map(([t, v]) => `<button class="chip" type="button" aria-pressed="false" data-ct="${v}">${t}</button>`).join('')}</div></div>
+      <div class="fg"><label class="fl" for="f-msg">문의 내용 <small>(선택)</small></label><textarea class="ft" id="f-msg" name="message" placeholder="지금 하고 있는 광고, 고민 등"></textarea></div>
+      <label class="agree"><input type="checkbox" id="f-nocall"><span>통화 없이 리포트만 받아볼게요</span></label>
+      <label class="agree"><input type="checkbox" id="f-agree" required><span>개인정보 수집·이용(AI 상담원 확인 전화·통화 녹음 포함)에 동의합니다. (<a href="#" data-legal="privacy">전문 보기</a>)<span class="req">*</span></span></label>
+      <button class="fsub" type="submit" id="sbtn">무료 진단 신청하기</button>
+      <div class="fst" id="fst" role="status" aria-live="polite"></div>
+      <p class="alt">바로 답변 받고 싶다면 → <a href="${KAKAO}" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
+    </form>
+  </div>
+</section>
+<section id="more" class="sec" style="padding-top:0">
+  <div class="wrap">
+    <h2 class="h2 rv" style="font-size:clamp(1.3rem,3.4vw,1.7rem)">다른 업종 · 더 읽을거리</h2>
+    <div class="more">${others.map((o) => `<a class="rv" href="/local-business/${o.slug}"><span>${esc(o.label)} 마케팅<small>${esc(strip(o.h1))}</small></span></a>`).join('')}<a class="rv" href="/local-business#guide"><span>업종별 마케팅 가이드<small>카페·미용실·학원·프랜차이즈 포함 8개 업종</small></span></a>${art ? `<a class="rv" href="/insights/${art.slug}"><span>칼럼<small>${esc(artTitle)}</small></span></a>` : ''}</div>
+  </div>
+</section>
+</main>
+<div id="mbar"><a href="#cta" class="m-p">무료 진단받기</a><a href="${KAKAO}" target="_blank" rel="noopener" class="m-g">카카오톡</a></div>
+` + footer(false);
+}
+
+/* ───────── 칼럼 ───────── */
+const mdSrc = (slug) => fs.readFileSync(path.join(__dirname, 'insights', slug + '.md'), 'utf8');
+const mdTitle = (slug) => (mdSrc(slug).match(/^# (.+)$/m) || [])[1] || slug;
+
+function inline(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${u}"${/^https?:/.test(u) && !u.startsWith(SITE) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`);
+}
+// 원고용 최소 마크다운: ## ### 문단 - 1. > 표 --- **굵게** *기울임* [링크](주소)
+function md(src) {
+  const lines = src.replace(/\r/g, '').split('\n');
+  let title = '', sub = '', out = [], toc = [], i = 0, n = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^# /.test(l)) { title = l.slice(2).trim(); i++; continue; }
+    if (!sub && !out.length && /^\*[^*].*\*$/.test(l.trim())) { sub = l.trim().slice(1, -1); i++; continue; }
+    if (/^---+$/.test(l.trim())) { if (out.length) out.push('<hr>'); i++; continue; }
+    if (/^## /.test(l)) { const t = l.slice(3).trim(); const id = 's' + (++n); toc.push([id, t]); out.push(`<h2 id="${id}">${inline(t)}</h2>`); i++; continue; }
+    if (/^### /.test(l)) { out.push(`<h3>${inline(l.slice(4).trim())}</h3>`); i++; continue; }
+    if (/^> /.test(l)) { const b = []; while (i < lines.length && /^> ?/.test(lines[i])) b.push(lines[i++].replace(/^> ?/, '')); out.push(`<blockquote><p>${inline(b.join(' '))}</p></blockquote>`); continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const [h, , ...body] = rows;
+      out.push(`<div class="tw"><table><thead><tr>${cells(h).map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^- /.test(l)) { const b = []; while (i < lines.length && /^- /.test(lines[i])) b.push(lines[i++].slice(2)); out.push(`<ul>${b.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^\d+\. /.test(l)) { const b = []; while (i < lines.length && /^\d+\. /.test(lines[i])) b.push(lines[i++].replace(/^\d+\. /, '')); out.push(`<ol>${b.map((x) => `<li>${inline(x)}</li>`).join('')}</ol>`); continue; }
+    const b = []; while (i < lines.length && lines[i].trim() && !/^(#|>|\||- |\d+\. |---)/.test(lines[i])) b.push(lines[i++].trim());
+    out.push(`<p>${inline(b.join(' '))}</p>`);
+  }
+  const text = out.join('').replace(/<[^>]+>/g, '');
+  return { title, sub, html: out.join('\n'), toc, minutes: Math.max(1, Math.round(text.length / 500)) };
+}
+
+const kdate = (d) => d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, dd) => `${y}년 ${+m}월 ${+dd}일`);
+
+function articlePage(a) {
+  const m = md(mdSrc(a.slug));
+  const url = `/insights/${a.slug}`;
+  const title = `${m.title} — MUYI 칼럼`;
+  const graph = [
+    ORG, AUTHOR,
+    { '@type': 'BlogPosting', '@id': `${SITE + url}#article`, headline: m.title, alternativeHeadline: m.sub, description: a.desc, inLanguage: 'ko-KR',
+      datePublished: a.date, dateModified: a.updated || a.date, author: { '@id': `${SITE}/#ceo` }, publisher: { '@id': `${SITE}/#organization` },
+      image: `${SITE}/assets/og/${a.og}.png`, mainEntityOfPage: SITE + url, articleSection: a.cat, keywords: a.keywords, isPartOf: { '@id': `${SITE}/insights#blog` },
+      ...(a.brunch ? { sameAs: a.brunch } : {}) },
+    crumbs([['MUYI', '/'], ['마케팅 칼럼', '/insights'], [m.title, url]]),
+  ];
+  const extra = `<meta property="article:published_time" content="${a.date}">\n<meta property="article:author" content="이채원">\n<meta property="article:section" content="${esc(a.cat)}">\n`;
+  return head({ title, desc: a.desc, keywords: a.keywords, url, og: a.og, ogAlt: m.title, type: 'article', graph, wa: WA.main, light: true, extra }) + `<div id="prog" aria-hidden="true"></div>
+<header id="hd">
+  ${logo(true)}
+  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/insights">칼럼</a><a class="hd-link opt" href="/local-business">소상공인</a><a class="hd-cta" href="${a.cta.href}">${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</a></nav>
+</header>
+<main id="main">
+<article>
+  <header class="art-hero">
+    <div class="wrap">
+      <nav class="crumb" aria-label="현재 위치"><a href="/">MUYI</a><span>/</span><a href="/insights">마케팅 칼럼</a></nav>
+      <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue)">${esc(a.cat)}</span>
+      <h1 class="rv in d1">${esc(m.title)}</h1>
+      ${m.sub ? `<p class="art-sub rv in d2">${esc(m.sub)}</p>` : ''}
+      <div class="byline"><span><b>이채원</b> · 무이코퍼레이션 대표</span><time datetime="${a.date}">${kdate(a.date)}</time><span>${m.minutes}분 읽기</span></div>
+    </div>
+  </header>
+  <div class="wrap art-g">
+    <div>
+      <div class="prose">
+${m.html}
+      </div>
+      <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>MUYI(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 2,800곳+ 진단. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
+      <section class="art-cta rv" aria-label="상담 신청">
+        <h2>${esc(a.cta.h)}</h2>
+        <p>${esc(a.cta.p)}</p>
+        <a class="btn btn-p" href="${a.cta.href}">${esc(a.cta.label)}${ARROW}</a>
+      </section>
+      <h2 class="h2" style="font-size:1.25rem;margin-top:48px">함께 보면 좋은 페이지</h2>
+      <div class="more">${a.related.map(([h, t]) => `<a href="${h}"><span>${esc(t)}</span></a>`).join('')}</div>
+    </div>
+    <nav class="toc" aria-label="목차"><b>목차</b>${m.toc.map(([id, t]) => `<a href="#${id}">${esc(t.replace(/\*\*/g, ''))}</a>`).join('')}</nav>
+  </div>
+</article>
+</main>
+` + footer(true);
+}
+
+function hubPage() {
+  const url = '/insights';
+  const items = D.ARTICLES.map((a) => ({ a, m: md(mdSrc(a.slug)) }));
+  const title = '마케팅 칼럼 | 소상공인·기업 마케팅 실전 가이드 — MUYI';
+  const desc = '무이코퍼레이션 대표 이채원이 쓰는 마케팅 칼럼. 동네 가게의 네이버 플레이스·숏폼·지역 광고 순서부터 기업의 광고 퍼널 설계까지, 현장에서 바로 쓰는 체크리스트.';
+  const graph = [
+    ORG, AUTHOR,
+    { '@type': 'Blog', '@id': `${SITE}/insights#blog`, url: SITE + url, name: 'MUYI 마케팅 칼럼', description: desc, inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#organization` },
+      blogPost: items.map(({ a, m }) => ({ '@type': 'BlogPosting', headline: m.title, url: `${SITE}/insights/${a.slug}`, datePublished: a.date, author: { '@id': `${SITE}/#ceo` } })) },
+    crumbs([['MUYI', '/'], ['마케팅 칼럼', url]]),
+  ];
+  return head({ title, desc, keywords: '마케팅 칼럼,소상공인 마케팅,B2B 마케팅,네이버 플레이스,숏폼 마케팅,마케팅 퍼널', url, og: 'insights', ogAlt: 'MUYI 마케팅 칼럼', graph, wa: WA.main, light: true }) + `<header id="hd">
+  ${logo(true)}
+  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/local-business">소상공인</a><a class="hd-link opt" href="/">기업</a><a class="hd-cta" href="/local-business#cta">무료 진단</a></nav>
+</header>
+<main id="main">
+<section class="ins-hero">
+  <div class="wrap">
+    <nav class="crumb" aria-label="현재 위치"><a href="/">MUYI</a><span>/</span><span>마케팅 칼럼</span></nav>
+    <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue)">MUYI Insights</span>
+    <h1 class="h1 rv in d1">광고비를 쓰기 전에 읽는<br><em>마케팅 칼럼</em></h1>
+    <p class="lead rv in d2">손님이 어디서 새는지부터 보는 마케팅. 2,800곳+ 진단과 기업·기관 프로젝트에서 나온 순서와 체크리스트를 정리합니다.</p>
+  </div>
+</section>
+<section class="sec" style="padding-top:8px">
+  <div class="wrap">
+    <div class="ins-list">${items.map(({ a, m }, i) => `<a class="ins-card rv d${i % 3}" href="/insights/${a.slug}"><span class="ins-cat">${esc(a.cat)}<br><time datetime="${a.date}" style="color:var(--text-mute);font-weight:400">${kdate(a.date)}</time></span><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p></div><span class="go" aria-hidden="true">${ARROW}</span></a>`).join('')}</div>
+    <div class="more" style="margin-top:56px">
+      <a class="rv" href="/local-business#cta"><span>소상공인 무료 매장 진단<small>광고비 누수 리포트 · 경쟁사 3곳 비교 · 30일 체크리스트</small></span></a>
+      ${D.INDUSTRIES.map((p) => `<a class="rv" href="/local-business/${p.slug}"><span>${esc(p.label)} 마케팅<small>${esc(strip(p.h1))}</small></span></a>`).join('')}
+      <a class="rv" href="/"><span>기업·브랜드 마케팅<small>첫 30분 전략 미팅 무료</small></span></a>
+    </div>
+  </div>
+</section>
+</main>
+` + footer(true);
+}
+
+function build() {
+  const out = {};
+  for (const p of D.INDUSTRIES) out[`industry/${p.slug}.html`] = industryPage(p);
+  for (const a of D.ARTICLES) out[`insights/${a.slug}.html`] = articlePage(a);
+  out['insights/index.html'] = hubPage();
+  return out;
+}
+
+if (require.main === module) {
+  for (const [f, html] of Object.entries(build())) {
+    fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, f), html);
+    console.log('wrote', f, (html.length / 1024).toFixed(1) + 'KB');
+  }
+}
+module.exports = { build, md };

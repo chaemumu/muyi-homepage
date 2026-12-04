@@ -14,7 +14,13 @@
     { "source": "/brochure.html", "destination": "/brochure", "permanent": true },
     { "source": "/case-studies.html", "destination": "/case-studies", "permanent": true },
     { "source": "/expo-event.html", "destination": "/expo-event", "permanent": true },
-    { "source": "/shortform-marketing.html", "destination": "/shortform-marketing", "permanent": true }
+    { "source": "/shortform-marketing.html", "destination": "/shortform-marketing", "permanent": true },
+    { "source": "/industry/restaurant.html", "destination": "/local-business/restaurant", "permanent": true },
+    { "source": "/industry/clinic.html", "destination": "/local-business/clinic", "permanent": true },
+    { "source": "/industry/pilates.html", "destination": "/local-business/pilates", "permanent": true },
+    { "source": "/insights/index.html", "destination": "/insights", "permanent": true },
+    { "source": "/insights/local-business-first-step.html", "destination": "/insights/local-business-first-step", "permanent": true },
+    { "source": "/insights/b2b-marketing-funnel.html", "destination": "/insights/b2b-marketing-funnel", "permanent": true }
   ],
   "rewrites": [
     { "source": "/local-business", "destination": "/local-business.html" },
@@ -23,7 +29,13 @@
     { "source": "/case-studies", "destination": "/case-studies.html" },
     { "source": "/expo-event", "destination": "/expo-event.html" },
     { "source": "/shortform-marketing", "destination": "/shortform-marketing.html" },
-    { "source": "/admin", "destination": "/admin.html" }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/local-business/restaurant", "destination": "/industry/restaurant.html" },
+    { "source": "/local-business/clinic", "destination": "/industry/clinic.html" },
+    { "source": "/local-business/pilates", "destination": "/industry/pilates.html" },
+    { "source": "/insights", "destination": "/insights/index.html" },
+    { "source": "/insights/local-business-first-step", "destination": "/insights/local-business-first-step.html" },
+    { "source": "/insights/b2b-marketing-funnel", "destination": "/insights/b2b-marketing-funnel.html" }
   ],
   "headers": [
     {
