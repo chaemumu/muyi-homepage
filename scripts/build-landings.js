@@ -13,7 +13,7 @@ const V = { css: 1, js: 1, monitor: 2, track: 2 }; // /assets 캐시 버전 — 
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const strip = (s) => String(s).replace(/<[^>]+>/g, '');
+const strip = (s) => String(s).replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
 const KAKAO = 'https://pf.kakao.com/_VbxkKG/chat';
