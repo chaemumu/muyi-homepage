@@ -1019,6 +1019,7 @@ $('form').addEventListener('submit',function(e){
     })
     .then(function(r){
       if(!r.ok)throw new Error('send');
+      try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
       showDone();
     })
     .catch(function(){
@@ -1029,6 +1030,6 @@ $('form').addEventListener('submit',function(e){
 })();
 </script>
 <script>window.MUYI_CLARITY_ID='znk8kp92ug';/* Microsoft Clarity — assets/muyi-track.js가 load 후 불러옴 */</script>
-<script src="/assets/muyi-track.js?v=2" defer></script>
+<script src="/assets/muyi-track.js?v=3" defer></script>
 </body>
 </html>

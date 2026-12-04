@@ -654,6 +654,7 @@ footer a{color:var(--text-sub)}
       body:JSON.stringify({name:store,store:store,phone:phoneEl.value.trim(),message:'[숏폼 제작 의뢰'+(kind?' · '+kind:'')+'] '+document.getElementById('f-msg').value.trim(),type:'숏폼 제작',industry:kind||'숏폼 제작',source:'shortform-order',event_id:eid,page_url:location.href})
     }).then(function(r){
       if(!r.ok)throw new Error('fail');
+      try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
       if(typeof fbq==='function'){fbq('track','Lead',{content_name:'shortform-order'},{eventID:eid});}
       if(typeof gtag==='function'){gtag('event','generate_lead',{event_category:'form',method:'shortform-order'});gtag('event','conversion',{send_to:'AW-11170573795/eEDoCKW5_rkdEOPbxc4p',transaction_id:eid});}
       form.reset();kind='';document.querySelectorAll('#kindGrid .biz-b').forEach(function(o){o.classList.remove('sel');});
@@ -676,6 +677,6 @@ footer a{color:var(--text-sub)}
 </script>
 <script src="/assets/muyi-monitor.js?v=2"></script>
 <script>window.MUYI_NAVER_WA='';window.MUYI_CLARITY_ID='znk8kp92ug';/* 네이버 애널리틱스·Clarity ID — 비어 있으면 안 불러옴 */</script>
-<script src="/assets/muyi-track.js?v=2" defer></script>
+<script src="/assets/muyi-track.js?v=3" defer></script>
 </body>
 </html>

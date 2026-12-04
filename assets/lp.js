@@ -96,6 +96,7 @@
     fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(body)})
     .then(function(r){
       if(!r.ok)throw new Error('fail');
+      try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
       try{if(typeof fbq==='function')fbq('track','Lead',{content_category:industry,content_name:'local-business-diagnosis'},{eventID:body.event_id});}catch(_){}
       try{if(typeof gtag==='function'){gtag('event','generate_lead',{event_category:'form',event_label:industry,method:'local-business-'+form.dataset.slug});
         if(window.MUYI_GADS_ID&&window.MUYI_GADS_LEAD_LABEL)gtag('event','conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_LEAD_LABEL,transaction_id:body.event_id});}}catch(_){}
