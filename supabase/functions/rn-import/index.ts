@@ -27,6 +27,8 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
 // v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
 // v17(2026-12-01): 처음 저장 = 발표 오늘(리뷰노트 발표일 안 씀) · 같은 캠페인 다시 누르기는 발표일 안 바꿈(마감만)
+// v18b(2026-12-04): 포스팅 긁기 중복 방지 — 아직 저장 안 한 캠페인이 이미 있는 회차 명단과 절반 이상 겹치면(리뷰노트 글 링크를 가져오려고 누른 경우) 확인 창 기본 회차 = 그 회차,
+//   그 회차로 저장하면 새 회차를 만들지 않고 그 명단에 합침(글 링크만 갱신, 달력·발표일 안 건드림). 전에는 '다음 회차'로 저장돼 전회차와 같은 명단이 새 회차로 또 생겼음 (마고플레인비스타 10회차·손큰대구막창 13회차)
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -163,6 +165,22 @@ Deno.serve(async (req) => {
       const last = have.length ? have[have.length - 1] : null;
       return { next: last ? last + 1 : null, last, have };
     };
+    // 새 명단과 겹치는 기존 회차 (v18b): 회차 번호별로 겹치는 사람 수. only = 그 번호만
+    const overlapRounds = async (co: any, rows: any[], only?: number) => {
+      let q = sb.from("rounds").select("id,round_no,cycle_on,deadline,rn_campaign_id").eq("company_id", co.id).neq("state", "추가").not("round_no", "is", null).order("round_no", { ascending: false }).limit(only ? 10 : 8);
+      if (only) q = q.eq("round_no", only);
+      const out: any[] = [];
+      for (const r of (await q).data || []) {
+        const tr = (await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", r.id).limit(1000)).data || [];
+        out.push({ ...r, n: (globalThis as any).RN_MERGE.overlap(rows, tr) });
+      }
+      return out;
+    };
+    const matchOf = async (co: any, rows: any[], only?: number) => {
+      const by = new Map<number, any>();
+      for (const r of await overlapRounds(co, rows, only)) { const o = by.get(r.round_no); if (!o || r.n > o.n) by.set(r.round_no, r); }
+      return (globalThis as any).RN_MERGE.pickMatch(rows.length, [...by.values()]) as any;
+    };
     // 회차 번호로 저장할 모집 회차 고르기: 그 번호의 모집일 회차(rounds) → 모집 label이 그 번호인 회차 → 날짜로
     const cycleForNo = async (co: any, n: number, D: any) => {
       const { data: r1 } = await sb.from("rounds").select("cycle_on").eq("company_id", co.id).eq("round_no", n).not("cycle_on", "is", null).order("cycle_on", { ascending: false }).limit(1);
@@ -290,10 +308,11 @@ Deno.serve(async (req) => {
         if (preview) {
           // v11: 기본 회차 = 명단 있는 마지막 회차 + 1 과 모집 달력 최근 회차(완료·명단 있으면 +1) 중 큰 값 — 상한 없음
           const nx = await nextOf(co), cn = await calNext(co);
-          const next = Math.max(nx.next || 0, cn?.next || 0) || null;
+          const mt = await matchOf(co, rows); // v18b: 이미 있는 회차 명단과 절반 이상 겹치면 그 회차가 기본 (포스팅 링크 가져오기)
+          const next = mt ? mt.round_no : Math.max(nx.next || 0, cn?.next || 0) || null;
           const calMsg = cn ? `모집 달력 ${cn.no}회차${cn.phase === "완" ? "(완료)" : cn.phase === "모" ? "(모집 중)" : ""}` : "";
-          const msg = next ? `${[nx.last ? `명단 있는 마지막 ${nx.last}회차` : "", calMsg].filter(Boolean).join(" · ")} → 이번 ${next}회차 (저장하면 모집 달력 ${next}회차 · 모집 중으로)` : "명단 있는 회차 없음 — 회차를 입력하세요";
-          results.push({ ...out, status: "confirm", company: co.name, company_id: co.id, next, last: nx.last, have: nx.have, cal: cn, msg }); continue;
+          const msg = mt ? `이 명단은 이미 ${mt.round_no}회차 명단과 ${mt.n}/${rows.length}명 같습니다 — ${mt.round_no}회차로 저장하면 새 회차를 만들지 않고 그 명단에 글 링크만 합칩니다 (다음 회차가 맞으면 회차를 바꾸세요)` : next ? `${[nx.last ? `명단 있는 마지막 ${nx.last}회차` : "", calMsg].filter(Boolean).join(" · ")} → 이번 ${next}회차 (저장하면 모집 달력 ${next}회차 · 모집 중으로)` : "명단 있는 회차 없음 — 회차를 입력하세요";
+          results.push({ ...out, status: "confirm", company: co.name, company_id: co.id, next, last: nx.last, have: nx.have, cal: cn, match: mt ? { no: mt.round_no, n: mt.n } : null, msg }); continue;
         }
         // v8 추가 명단: 새 회차 없이 명단 있는 마지막 회차에 붙임 · 마감일 = 북마크 일정
         if (extra) {
@@ -315,6 +334,26 @@ Deno.serve(async (req) => {
           await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 ${XN} 명단 ${rows.length}명 저장 (북마크 · ${nx.last}회차에 ${XN}${dl ? " · 마감 " + dl.slice(5) : ""})` });
           results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "saved", company: co.name, round_no: nx.last, extra: true, sup, deadline: dl, applied: dl ? `${XN} 마감 ${+dl.slice(5, 7)}/${+dl.slice(8)}` : "", link: pCycle ? linkOf(co.id, pCycle) : null, msg: pCycle ? "" : `${nx.last}회차 ${XN} 명단 저장 (모집일 없는 회차 — 전체 회차 명단에서 확인)` });
           continue;
+        }
+        // v18b: 고른 회차에 이미 같은 명단이 있으면(절반 이상 겹침) 새 회차를 만들지 않고 그 명단에 합침 — 글 링크만 갱신, 달력·발표일·회차 번호 그대로
+        if (wantNo) {
+          const ov = await matchOf(co, rows, wantNo);
+          if (ov) {
+            await enrich(co, rows);
+            await releaseMove();
+            const up: any = {};
+            if (!ov.rn_campaign_id) up.rn_campaign_id = rid;
+            if (D.dl && !ov.cycle_on && !ov.deadline) up.deadline = D.dl;
+            if (Object.keys(up).length) await sb.from("rounds").update(up).eq("id", ov.id);
+            let ap = "";
+            if (D.dl && ov.cycle_on) { const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", co.id).eq("cycle_on", ov.cycle_on).eq("step", "마감").maybeSingle(); if (t?.due_on !== D.dl || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: ov.cycle_on, step: "마감", due_on: D.dl, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap = `마감 ${+D.dl.slice(5, 7)}/${+D.dl.slice(8)}`; } }
+            const ins = await putRoster(co.id, ov.id, rows, moveOld);
+            if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
+            await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${ov.round_no}회차 기존 명단에 합침 (북마크 · 캠페인 ${rid} · 같은 명단 ${ov.n}명 일치 → 새 회차 안 만듦)` });
+            const mm = mergeMsg(ins.m);
+            results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "updated", company: co.name, round_no: ov.round_no, posts: ins.m?.posts || 0, applied: ap, msg: `${ov.round_no}회차 기존 명단에 합침 (새 회차 안 만듦)${mm ? " — " + mm : ""}`, link: ov.cycle_on ? linkOf(co.id, ov.cycle_on) : null });
+            continue;
+          }
         }
         if (wantNo) { const fc = await cycleForNo(co, wantNo, D); cycle = fc.cycle; if (cycle && fc.byDate) { const { data: tm } = await sb.from("camp_tasks").select("cycle_on").eq("company_id", co.id).eq("cycle_on", cycle).eq("step", "모집").maybeSingle(); if (!tm) await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: cycle, step: "모집", due_on: cycle, skipped: false }, { onConflict: "company_id,cycle_on,step" }); } }
         else cycle = (D.rs ? await nearCycle(co, D.rs) : null);

@@ -45,5 +45,13 @@
     cur.forEach((o) => { if (left.has(o.id)) out.kept++; });
     return out;
   }
-  root.RN_MERGE = { mergeRoster, same, score, blogId };
+  // 새 명단 rows 중 roster(DB 행)에 이미 있는 사람 수 — 포스팅 링크를 긁으려고 북마크를 눌렀는데 그 명단이 이미 어느 회차에 있는지 찾는 데 씀 (2026-12-04~)
+  function overlap(rows, roster) { return rows.filter((r) => roster.some((o) => same(r, o))).length; }
+  // 회차별 명단(rounds: [{ round_no, n }]) 중 새 명단과 절반 이상 겹치는 회차 — 가장 많이 겹치는 것(같으면 높은 번호). 없으면 null
+  function pickMatch(total, rounds) {
+    const need = Math.max(1, Math.ceil(total / 2)); let best = null;
+    rounds.forEach((r) => { if (r.n >= need && (!best || r.n > best.n || (r.n === best.n && r.round_no > best.round_no))) best = r; });
+    return best;
+  }
+  root.RN_MERGE = { mergeRoster, same, score, blogId, overlap, pickMatch };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
