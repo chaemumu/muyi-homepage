@@ -10,8 +10,8 @@
 ## 2. 권한 범위
 | 항목 | 담당자 | 소유자 |
 |---|---|---|
-| GitHub `muyi-homepage` | Write (브랜치 푸시·PR) | Admin (머지·설정) |
-| `main` 직접 푸시 | 불가 (PR + 소유자 승인 1명) | 가능 |
+| GitHub `muyi-homepage` | Write (브랜치 푸시·PR·머지) | Admin (설정·협업자 관리) |
+| `main` 머지 | **PR로 직접 머지 가능**(소유자 승인 불필요, 소유자 요청). 직접 푸시 대신 PR 사용 | 가능 |
 | Supabase `pacyhanuwuizcxwoggen` | **Read-only 권장**(코드 수정만이면 초대 생략 가능) | Owner |
 | CRM 로그인 | **일반 직원 계정만** | 마스터 |
 | 마스터 화면(정산·가져오기·계정 관리) | 접근하지 않음 | 사용 |
@@ -21,7 +21,7 @@
 - Edge Function 배포·Secret 변경·DB 스키마 변경은 소유자와 먼저 상의.
 
 ## 3. 작업 규칙 (프로젝트 공통)
-1. **모든 변경은 PR**로 올린다. `main` 직접 푸시 금지. PR 본문에 무엇을·왜 바꿨는지, UI 변경은 **스크린샷(데스크톱·모바일)** 첨부.
+1. **모든 변경은 PR**로 올린다. `main` 직접 푸시 금지. 머지는 담당자가 직접 해도 되지만, **`tests.yml`이 통과한 뒤에만** 머지한다 (main 머지 = Vercel 자동 배포). PR 본문에 무엇을·왜 바꿨는지, UI 변경은 **스크린샷(데스크톱·모바일)** 첨부.
 2. **요청된 부분만 수정**, 관련 없는 부분은 건드리지 않는다. 기존 구조 유지.
 3. **캘린더 외 메뉴**(북마크·명단·정산 등)를 고칠 때는 캘린더 규칙·칩(`camp_tasks`, `cal_marks`, `campEvents` 등 일정 계산 코드)을 **절대** 건드리지 않는다. 영향이 불가피하면 실행 전 소유자 확인.
 4. 가독성(글자 크기·대비)과 **모바일 대응** 우선.
@@ -55,7 +55,7 @@ node tests/run.js            # 전체 (~10초). 일부만: node tests/run.js cam
 
 ## 7. 소유자가 해야 할 설정 (1회)
 - GitHub: Settings → Collaborators → `ki3790gg-create` **Write** 로 초대.
-- GitHub: Settings → Branches → `main` 규칙: PR 필수 · 승인 1명 · (관리자 우회 허용 = 소유자 본인 작업 유지).
+- GitHub `main` 보호(승인 필수)는 **걸지 않는다** — 담당자가 직접 머지. (원하면 나중에 Settings → Branches에서 추가)
 - Supabase: 조직 Team → `ki3790gg@gmail.com` 을 **Read-only**로 초대(코드 수정만이면 생략 가능). Developer 이상·Owner/Administrator 금지.
 
 ## 8. 회수 방법 (소유자)
