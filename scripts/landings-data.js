@@ -190,6 +190,26 @@ const ARTICLES = [
     related: [['/case-studies', '마케팅 사례 7건'], ['/local-business/clinic', '병원·한의원 마케팅'], ['/shortform-marketing', '숏폼 마케팅']],
     brunch: '',
   },
+  {
+    slug: 'naver-place-ranking',
+    cat: '사장님 마케팅 첫 단추',
+    desc: '네이버 플레이스 순위는 네이버가 정합니다. 상위노출 보장 영업을 조심해야 하는 이유와 사장님이 직접 점검할 플레이스 체크리스트 7가지, 순위 대신 봐야 할 숫자.',
+    keywords: '네이버 플레이스 상위노출,플레이스 순위,스마트플레이스,네이버 지도 마케팅,가게 홍보,리뷰 관리',
+    date: '2026-12-04', og: 'insight-naver-place-ranking',
+    cta: { h: '같은 상권 상위 3곳과 비교하면 무엇부터 할지 보입니다', p: '우리 동네 경쟁사 3곳 분석 · 광고비 누수 리포트 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
+    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/local-business/restaurant', '음식점·식당 마케팅'], ['/shortform-marketing', '숏폼 마케팅']],
+    brunch: '',
+  },
+  {
+    slug: 'pre-opening-marketing-checklist',
+    cat: '사장님 마케팅 첫 단추',
+    desc: '오픈하고 나서 마케팅을 시작하면 늦습니다. 예비 창업자를 위한 상권 마케팅 체크리스트 — 오픈 D-60 상권 검색부터 D-30 플레이스 등록, D-14 사진·숏폼 촬영, D+30 숫자 점검까지.',
+    keywords: '창업 마케팅,오픈 준비,예비 창업자,상권 분석,네이버 플레이스 등록,가게 오픈 홍보',
+    date: '2026-12-04', og: 'insight-pre-opening-marketing-checklist',
+    cta: { h: '오픈 전에 우리 상권부터 진단받으세요', p: '같은 상권 경쟁 가게 3곳 비교 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '무료 진단 신청하기' },
+    related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business#studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    brunch: '',
+  },
 ];
 
 module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, ARTICLES };

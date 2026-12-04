@@ -20,7 +20,9 @@
     { "source": "/industry/pilates.html", "destination": "/local-business/pilates", "permanent": true },
     { "source": "/insights/index.html", "destination": "/insights", "permanent": true },
     { "source": "/insights/local-business-first-step.html", "destination": "/insights/local-business-first-step", "permanent": true },
-    { "source": "/insights/b2b-marketing-funnel.html", "destination": "/insights/b2b-marketing-funnel", "permanent": true }
+    { "source": "/insights/b2b-marketing-funnel.html", "destination": "/insights/b2b-marketing-funnel", "permanent": true },
+    { "source": "/insights/naver-place-ranking.html", "destination": "/insights/naver-place-ranking", "permanent": true },
+    { "source": "/insights/pre-opening-marketing-checklist.html", "destination": "/insights/pre-opening-marketing-checklist", "permanent": true }
   ],
   "rewrites": [
     { "source": "/local-business", "destination": "/local-business.html" },
@@ -35,7 +37,9 @@
     { "source": "/local-business/pilates", "destination": "/industry/pilates.html" },
     { "source": "/insights", "destination": "/insights/index.html" },
     { "source": "/insights/local-business-first-step", "destination": "/insights/local-business-first-step.html" },
-    { "source": "/insights/b2b-marketing-funnel", "destination": "/insights/b2b-marketing-funnel.html" }
+    { "source": "/insights/b2b-marketing-funnel", "destination": "/insights/b2b-marketing-funnel.html" },
+    { "source": "/insights/naver-place-ranking", "destination": "/insights/naver-place-ranking.html" },
+    { "source": "/insights/pre-opening-marketing-checklist", "destination": "/insights/pre-opening-marketing-checklist.html" }
   ],
   "headers": [
     {
