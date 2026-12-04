@@ -27,6 +27,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
 // v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
 // v17(2026-12-01): 처음 저장 = 발표 오늘(리뷰노트 발표일 안 씀) · 같은 캠페인 다시 누르기는 발표일 안 바꿈(마감만)
+// v19(2026-12-04): 북마크를 다시 눌러도 확인 창 없이 바로 반영 — 이미 저장한 캠페인은 그 회차에 글 링크 갱신, 아직 저장 안 했어도 이미 있는 회차 명단과 절반 이상 겹치면 그 회차에 합침(처음 보는 명단만 회차 확인)
 // v18b(2026-12-04): 포스팅 긁기 중복 방지 — 아직 저장 안 한 캠페인이 이미 있는 회차 명단과 절반 이상 겹치면(리뷰노트 글 링크를 가져오려고 누른 경우) 확인 창 기본 회차 = 그 회차,
 //   그 회차로 저장하면 새 회차를 만들지 않고 그 명단에 합침(글 링크만 갱신, 달력·발표일 안 건드림). 전에는 '다음 회차'로 저장돼 전회차와 같은 명단이 새 회차로 또 생겼음 (마고플레인비스타 10회차·손큰대구막창 13회차)
 // 같은 캠페인은 rounds.rn_campaign_id로 한 번만: 인원이 같으면 건너뜀(same), 바뀌었으면 글 링크를 지키며 갱신(updated).
@@ -240,24 +241,18 @@ Deno.serve(async (req) => {
       const rows = (Array.isArray(cp.rows) ? cp.rows : []).slice(0, 100).map(mapRow).filter((r: any) => r.name || r.blog || r.phone);
       const out: any = { id: rid, title, count: rows.length };
       const D = pickDates(cp.dates || {});
-      const sup = !!cp.sup, extra = !!cp.extra || sup, XN = sup ? "보충" : "추가";
-      const wantNo = Number(cp.round_no) > 0 ? Math.floor(Number(cp.round_no)) : null;
+      let sup = !!cp.sup, extra = !!cp.extra || sup, XN = sup ? "보충" : "추가";
+      let wantNo = Number(cp.round_no) > 0 ? Math.floor(Number(cp.round_no)) : null;
+      let pv = preview; // v19: 이미 저장했거나 이미 있는 회차 명단이면 확인 단계 없이 바로 합침
       console.log("RN_DATES", rid, JSON.stringify(cp.dates || {}).slice(0, 600), JSON.stringify(D));
       if (!rid || !rows.length) { results.push({ ...out, status: "empty", msg: "선정 명단이 비어 있음" }); continue; }
       // 이미 저장한 캠페인?
       let { data: prev } = await sb.from("rounds").select("id,company_id,cycle_on,round_no,round_label,state,recruit_on").eq("rn_campaign_id", rid).maybeSingle();
       // v8: 이미 저장한 캠페인도 항상 회차를 다시 물어봄 (지금 저장된 회차를 기본값으로)
       const otherCo = !!prev && (!!cp.search || (!!cp.company_id && String(cp.company_id) !== prev.company_id)); // 업체 바꾸기 → 새로 찾기 (저장 때 예전 저장분에서 옮김)
-      if (prev && preview && !otherCo) {
-        const pco = (cos || []).find((c: any) => c.id === prev!.company_id) || (await sb.from("companies").select("id,name").eq("id", prev.company_id).single()).data;
-        const nx = await nextOf({ id: prev.company_id }, prev.id);
-        const isX = prev.state === "추가", isS = isX && /보충/.test(prev.round_label || "");
-        results.push({ ...out, status: "confirm", company: pco?.name, company_id: prev.company_id, saved_no: prev.round_no, saved_extra: isX, saved_sup: isS, next: isX ? null : prev.round_no, last: nx.last, have: nx.have,
-          msg: `이미 ${prev.round_no ? prev.round_no + "회차" : "회차 없음"}${isX ? (isS ? " 보충 명단" : " 추가 명단") : ""}으로 저장됨 — 같은 회차로 저장하면 갱신, 다른 회차를 고르면 옮김` });
-        continue;
-      }
+      if (prev && pv && !otherCo) { pv = false; if (prev.state === "추가") { extra = true; sup = /보충/.test(prev.round_label || ""); XN = sup ? "보충" : "추가"; } else wantNo = prev.round_no; } // v19: 저장된 캠페인 다시 누르면 같은 회차에 바로 갱신
       let moveFrom: any = null;
-      if (prev && preview) prev = null; // 업체 바꾸기 미리보기: 새 업체 기준으로 확인만
+      if (prev && pv) prev = null; // 업체 바꾸기 미리보기: 새 업체 기준으로 확인만
       if (prev) { // 저장: 고른 회차가 예전 저장분과 다르면 옮김(예전 행의 명단은 지우고 글 링크·취소는 새 명단으로 가져감)
         const same = !otherCo && (extra ? prev.state === "추가" : prev.state !== "추가" && (!wantNo || wantNo === prev.round_no));
         if (!same) { moveFrom = prev; prev = null; }
@@ -305,7 +300,8 @@ Deno.serve(async (req) => {
           else { results.push({ ...out, status: "pick", msg: ranked.length ? "어느 업체인지 골라주세요" : "제목과 맞는 업체가 없습니다 (CRM 등록·모집일 확인)", candidates: (top.length ? top : ranked).slice(0, 6).map((x: any) => ({ id: x.c.id, name: x.c.name })) }); continue; }
         }
         if (!co) { results.push({ ...out, status: "pick", msg: "업체를 찾지 못했습니다", candidates: [] }); continue; }
-        if (preview) {
+        if (pv && !extra) { const mt0 = await matchOf(co, rows); if (mt0) { wantNo = mt0.round_no; pv = false; } } // v19: 이미 그 명단이 있는 회차면 바로 그 회차에 합침
+        if (pv) {
           // v11: 기본 회차 = 명단 있는 마지막 회차 + 1 과 모집 달력 최근 회차(완료·명단 있으면 +1) 중 큰 값 — 상한 없음
           const nx = await nextOf(co), cn = await calNext(co);
           const mt = await matchOf(co, rows); // v18b: 이미 있는 회차 명단과 절반 이상 겹치면 그 회차가 기본 (포스팅 링크 가져오기)
