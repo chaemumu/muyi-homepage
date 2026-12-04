@@ -5,6 +5,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 // AI 노출 모니터링. 주 1회 pg_cron이 엔진별로 호출 → 같은 질문을 웹 검색 켠 AI에 던져 '무이' 언급 여부를 ai_visibility에 기록.
 // POST { engine: 'claude'|'openai'|'gemini' }  → 실행 (응답은 바로 202, 작업은 백그라운드)
 // POST { report: true }                        → 이번 주 결과 요약을 마스터에게 카카오워크 1:1 발송
+// POST { status: true }                        → 엔진별 키 등록 여부만 {keys:{claude:true,openai:false,…}} (키 값은 절대 안 보냄)
 // 인증: 헤더 x-ai-vis-key = ai_vis_secret('cron')  또는  로그인한 관리자(문의함 [지금 실행])
 // 질문: crm_settings 'ai_vis_questions' [{g,q}] · 모델·언급 규칙: crm_settings 'ai_vis_config'
 // 키: ANTHROPIC_API_KEY(있음) · OPENAI_API_KEY · GEMINI_API_KEY — 없는 엔진은 건너뜀
@@ -13,6 +14,8 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 //   ② 429면 API가 알려 준 대기 시간(최대 60초)만큼 쉬고 한 번 다시
 //   ③ 결제·인증 문제(OpenAI 크레딧 없음, 401/403, 처음 3개 연속 한도 초과)면 그 엔진은 건너뜀 — 실패 20건을 쌓지 않고 지난 결과 유지
 //   ④ 실행 시간이 길면(110초) 남은 질문을 자기 자신에게 넘겨 이어서 실행 (Free 플랜 백그라운드 150초 제한)
+// v5(2026-12-04) 키 없는 엔진 = '꺼짐': 예약 실행이 키 없는 엔진을 부르면 오류(400) 대신 200 {started:[], skipped}
+//   · 리포트에 '키 미등록(꺼짐)' 한 줄 · 문의함 화면은 {status:true}로 꺼짐 표시. Secret을 등록하면 다음 실행부터 자동으로 켜짐
 const KW = 'https://api.kakaowork.com/v1';
 const ADMIN_URL = 'https://www.muyi.co.kr/admin#ai';
 const SYSTEM = '한국에서 사업을 하는 사용자의 질문에 답하세요. 필요하면 웹 검색을 쓰고, 업체를 추천할 때는 실제 업체명을 번호 목록으로 알려주세요.';
@@ -115,6 +118,8 @@ const ENGINES: Record<string, { key: string; ask: (m: string, q: string) => Prom
   openai: { key: 'OPENAI_API_KEY', ask: askOpenAI },
   gemini: { key: 'GEMINI_API_KEY', ask: askGemini },
 };
+const ENG_NAME: Record<string, string> = { openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude' };
+const hasKey = (e: string) => !!(ENGINES[e] && Deno.env.get(ENGINES[e].key));
 
 // 한 질문: 429면 알려 준 시간(없으면 15초, 최대 60초) 쉬고 한 번 더. 시간 예산을 넘기면 재시도 안 함
 async function askOnce(engine: string, model: string, q: string, deadline: number): Promise<Out> {
@@ -210,7 +215,7 @@ async function report(sb: any) {
     if (!cur.length) continue;
     const old = rows.filter((r: any) => r.run_week === prev && r.engine === e && !r.error);
     const pct = (a: any[]) => Math.round((a.filter((r) => r.mentioned).length / a.length) * 100);
-    const name = ({ openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude' } as any)[e];
+    const name = ENG_NAME[e];
     const diff = old.length ? pct(cur) - pct(old) : null;
     lines.push(`· ${name}: ${cur.filter((r: any) => r.mentioned).length}/${cur.length} 질문 (${pct(cur)}%${diff === null ? '' : diff === 0 ? ', 지난주와 같음' : `, 지난주 대비 ${diff > 0 ? '+' : ''}${diff}%p`})`);
     const oldSet = new Set(old.filter((r: any) => r.mentioned).map((r: any) => r.question));
@@ -222,6 +227,8 @@ async function report(sb: any) {
   }
   const errs = rows.filter((r: any) => r.run_week === week && r.error).length;
   if (errs) lines.push(`· 실패한 질문 ${errs}건 (API 키·모델 이름 확인)`);
+  const off = Object.keys(ENGINES).filter((e) => !hasKey(e)).map((e) => ENG_NAME[e]);
+  if (off.length) lines.push(`· ${off.join('·')}: 키 미등록(꺼짐)`);
   const text = [`[AI 노출 주간 리포트] ${week.slice(5).replace('-', '/')} 주`, '답변에 무이가 언급된 질문 수', ...lines, ADMIN_URL].join('\n');
   const kw = (path: string, init?: RequestInit) => fetch(KW + path, { ...init, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } }).then((r) => r.json()).catch(() => ({}));
   const { data: masters } = await sb.from('admins').select('name,email').eq('role', 'master').not('email', 'is', null);
@@ -259,10 +266,12 @@ Deno.serve(async (req) => {
   if (!ok) return json({ error: 'forbidden' }, 403);
   const body = await req.json().catch(() => ({}));
   if (body.report) return json({ result: await report(sb) });
+  if (body.status) return json({ keys: Object.fromEntries(Object.keys(ENGINES).map((e) => [e, hasKey(e)])) });
   const engines = body.engine === 'all' ? Object.keys(ENGINES) : [body.engine];
-  const todo = engines.filter((e) => ENGINES[e] && Deno.env.get(ENGINES[e].key));
+  if (!engines.every((e) => ENGINES[e])) return json({ error: 'unknown engine' }, 400);
+  const todo = engines.filter(hasKey);
   const skipped = engines.filter((e) => !todo.includes(e));
-  if (!todo.length) return json({ error: 'no engine to run', skipped }, 400);
+  if (!todo.length) return json({ started: [], skipped, reason: 'no key' }); // 키 없음 = 꺼짐 (오류 아님)
   const offset = Math.max(0, Number(body.offset) || 0); // 이어서 실행(handOff)일 때만
   const week = /^\d{4}-\d{2}-\d{2}$/.test(String(body.week || '')) ? body.week : undefined;
   // @ts-ignore EdgeRuntime: 응답 먼저 보내고 백그라운드 실행
