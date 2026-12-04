@@ -759,10 +759,9 @@ textarea.ca-g.sm{min-height:100px}
     let P0 = { rounds: [] };
     const paint = () => {
       P0 = parseRosterText(ta.value); P0.rounds.forEach((r) => { r.key = `txt:${co.id}:${r.key.slice(4)}`; });
-      const nNew = P0.rounds.filter((r) => !had.has(r.key));
-      sum.textContent = P0.rounds.length ? `${P0.rounds.length}개 회차 · ${P0.rounds.reduce((a, r) => a + r.rows.length, 0)}명 (새로 ${nNew.length}개 회차)` : '';
-      pv.replaceChildren(...(P0.rounds.length ? P0.rounds.map((r) => el('details', { className: 'rt-r' + (had.has(r.key) ? ' off' : '') }, [
-        el('summary', {}, [el('b', { text: r.label }), el('span', { text: ` ${r.rows.length}명` + (r.deadline ? ` · 마감 ${md(r.deadline)}` : '') + (had.has(r.key) ? ' · 이미 넣음(건너뜀)' : '') + (r.rows.some((x) => !x.phone) ? ` · 전화 없는 ${r.rows.filter((x) => !x.phone).length}명` : '') })]),
+      sum.textContent = P0.rounds.length ? `${P0.rounds.length}개 회차 · ${P0.rounds.reduce((a, r) => a + r.rows.length, 0)}명 (기존 텍스트 명단은 교체)` : '';
+      pv.replaceChildren(...(P0.rounds.length ? P0.rounds.map((r) => el('details', { className: 'rt-r' }, [
+        el('summary', {}, [el('b', { text: r.label }), el('span', { text: ` ${r.rows.length}명` + (r.deadline ? ` · 마감 ${md(r.deadline)}` : '') + (r.rows.some((x) => !x.phone) ? ` · 전화 없는 ${r.rows.filter((x) => !x.phone).length}명` : '') })]),
         el('table', { className: 'ca-tbl' }, el('tbody', {}, r.rows.map((x) => el('tr', {}, [el('td', { className: 'nick', text: x.nickname || '' }), el('td', { text: x.name || '' }), el('td', { className: 'cphone', text: x.phone || '—' }), el('td', { text: x.blog_url ? blogId(x.blog_url) || x.blog_url : '' }), el('td', { text: x.post_url ? '글 ✓' : '' })])))),
       ])) : [el('div', { className: 'ca-hint', text: ta.value.trim() ? "'N회차' 줄을 찾지 못했습니다. 회차마다 '1회차'처럼 적힌 줄이 있어야 합니다." : '붙여넣으면 여기서 회차별로 나눠 보여줍니다.' })]),
         ...(P0.empty.length ? [el('div', { className: 'ca-hint', text: `명단이 없는 회차: ${P0.empty.map((r) => r.label).join(', ')}` })] : []),
@@ -770,9 +769,11 @@ textarea.ca-g.sm{min-height:100px}
     };
     ta.oninput = paint;
     const save = async (b) => {
-      if (!P0.rounds.some((r) => !had.has(r.key))) { toast('새로 넣을 회차가 없습니다'); return; }
+      if (!P0.rounds.length) { toast('넣을 회차가 없습니다'); return; }
+      // 2026-12-04~: 전체 재입력 = 이 업체의 기존 텍스트 명단을 모두 지우고 붙여넣은 내용으로 교체 (이미 넣은 회차 건너뛰기 없음)
+      if (had.size && !confirm(`${co.name}의 기존 텍스트 명단 ${had.size}개 회차를 모두 지우고\n붙여넣은 ${P0.rounds.length}개 회차로 교체할까요?\n(리뷰노트 북마크로 저장한 회차는 그대로)`)) return;
       b.disabled = true;
-      try { const { n, m } = await saveTxtRounds(co, P0.rounds); toast(`${co.name} ${n}개 회차 · ${m}명 저장`); P.close(); rosterAll(co, { cycle }); }
+      try { const { n, m } = await saveTxtRounds(co, P0.rounds, { replace: true }); toast(`${co.name} ${n}개 회차 · ${m}명 저장`); P.close(); rosterAll(co, { cycle }); }
       catch (e) { toast('저장 실패: ' + e.message); paint(); b.disabled = false; }
     };
     const sv = el('button', { className: 'btn primary', type: 'button', text: '회차별로 저장' }); sv.onclick = () => save(sv);
