@@ -33,3 +33,13 @@
 5. **회귀 테스트**: 업체 A를 수정(북마크·삭제·텍스트 재입력)해도 업체 B의 `camp_tasks`가 그대로임을 확인하는 `tests/cases/isolation.js` 추가(실제 DB 안 건드리는 `sb-stub`).
 
 각 PR은 `node tests/run.js` 통과 + 바뀐 `/assets/*.js`는 `?v=` 올리고 `node scripts/asset-versions.js --write`.
+
+## 4. 캘린더 보호 규칙 (2026-12-04 사용자 요청)
+
+**캘린더 외 메뉴(문의함·업체·정산·문자·계정 등)를 고칠 때 캘린더 규칙은 절대 건드리지 않는다.**
+
+- **모듈 경계**: 캘린더 규칙은 아래 파일에만 있다. 다른 메뉴 작업에서는 이 파일들을 수정하지 않는다.
+  `assets/crm-calendar.js`, `crm-cal-recruit.js`, `crm-cal-contract.js`, `crm-cal-content.js`, `crm-rounds.js`, `supabase/functions/rn-import/*`, `daily-digest`의 일정 계산.
+- **테이블 경계**: `camp_tasks`·`cal_marks`·`camp_holds`는 캘린더 전용. 다른 메뉴는 읽기만 하고 쓰지 않는다. `rounds`·`roster`·`companies.recruit_days/camp_*` 변경은 캘린더 규칙 영향 검토 후에만.
+- **회귀 테스트**: `tests/cases/isolation.js`(분리 계획 5번)가 "캘린더 외 동작 후에도 `camp_tasks`·칩 표시가 그대로"임을 확인. CI(`tests.yml`)에서 항상 실행.
+- **리뷰 체크**: PR이 위 파일·테이블을 건드리면 PR 설명에 '캘린더 영향'을 명시하고, 바뀐 `/assets/*.js`는 `?v=` 올림.
