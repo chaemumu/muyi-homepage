@@ -254,6 +254,9 @@ UX:
 | 아침 요약 | `supabase/functions/daily-digest/` (달력 `campEvents`와 규칙 따로) |
 | 테스트 | `tests/cases/*.js` (calendar·camp·bookmark·merge·rounds·guides·sms·settle·master·versions), 가짜 DB `tests/sb-stub.js` |
 
+### 캘린더 보호 규칙 (2026-12-04, 절대 규칙)
+- 캘린더 외 메뉴를 고칠 때 캘린더 규칙·칩(`camp_tasks`·`cal_marks`·`camp_holds`)과 `crm-calendar.js`·`crm-cal-*.js`·`crm-rounds.js`·`rn-import`는 건드리지 않는다. 경계·테스트 계획: `docs/integration-map.md` 4절, 화면별 규칙: `docs/calendar-rules.md`
+
 ### 핵심 규칙 (어기면 사용자가 바로 알아챔)
 - **회차는 북마크 실행 시에만 +1.** 달마다 +1/−1 계산 금지 — 모집 칩 회차·모|완은 업체의 '지금 회차' 하나를 모든 달에서 같게 표시(`fillRounds`/`CRM_ROUNDS.roundNo`)
 - **추가·보충 명단은 회차를 늘리지 않고** 명단만 붙임(`rounds` 행 state '추가', round_label 'N회차 추가|보충')
