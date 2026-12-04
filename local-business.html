@@ -1139,7 +1139,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 }
 </style>
 <script src="/assets/muyi-monitor.js?v=2"></script>
-<script src="/assets/muyi-track.js?v=2" defer></script>
+<script src="/assets/muyi-track.js?v=3" defer></script>
 <!-- guide:css:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <style>
 /* 업종별 가이드 (#guide) — 탭으로 한 업종씩. 모든 업종 내용은 HTML에 그대로 있음(검색·AI가 읽음) */
@@ -2603,6 +2603,7 @@ function handleSubmit(){
   })
   .then(function(r){
     if(!r.ok)throw new Error('fail');
+    try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
 
     /* 2. Meta Pixel Lead 이벤트 발화
           ★ 반드시 제출 성공 콜백 안에서. 페이지 로드 시점 아님. */
