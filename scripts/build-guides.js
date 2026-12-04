@@ -100,6 +100,8 @@ const LB_CSS = `<style>
 @media (max-width:560px){.st-facts{grid-template-columns:repeat(2,1fr)}.st-reels{grid-template-columns:repeat(2,1fr)}}
 </style>`;
 
+// 업종 전용 랜딩이 있는 업종은 패널에 링크 (scripts/landings-data.js)
+const LANDINGS = new Set(require('./landings-data').INDUSTRIES.map((x) => x.slug));
 let LB_HAVE = new Set(), SF_HAVE = new Set();
 const lbPanel = (p, i) => {
   const cases = p.cases.map((k) => CASES[k]);
@@ -108,7 +110,7 @@ const lbPanel = (p, i) => {
         <p class="gd-a"><b>짧은 답</b>${esc(p.answer)}</p>
         <ol class="gd-steps">${p.steps.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
         <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 제작 20만 원부터(<a href="/shortform-marketing#cost">숏폼 비용</a>) · 대행 수수료는 진단 후 안내</p>
-${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => `<a href="/case-studies#${c.id}">${esc(c.name)}</a>`).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}        <div class="faq-l">
+${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => `<a href="/case-studies#${c.id}">${esc(c.name)}</a>`).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}${LANDINGS.has(p.slug) ? `        <p class="gd-meta"><b>전용 페이지</b> <a href="/local-business/${p.slug}">${esc(p.label)} 마케팅 자세히 보기 →</a></p>\n` : ''}        <div class="faq-l">
 ${p.faq.filter(([q]) => !LB_HAVE.has(q)).map(([q, a]) => `          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">${esc(a)}</div></div></div>`).join('\n')}
         </div>
         <a class="btn btn-primary gd-cta" href="#cta" data-biz="${esc(p.biz)}">${esc(p.label)} 무료 진단 신청<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
