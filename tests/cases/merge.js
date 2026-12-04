@@ -75,4 +75,15 @@ module.exports = [
       assert.equal(mv.inserts[0].checked, true);
     },
   },
+  {
+    name: '포스팅 긁기: 새 명단이 이미 있는 회차와 절반 이상 겹치면 그 회차로 (전회차 중복 방지)',
+    run: async () => {
+      const { overlap, pickMatch } = globalThis.RN_MERGE;
+      const rows = [{ name: '김가', phone: '010-1111-2222' }, { name: '이나', phone: '010-3333-4444' }, { name: '정마', phone: '010-1212-3434' }];
+      assert.equal(overlap(rows, cur), 2);
+      assert.equal(pickMatch(3, [{ round_no: 9, n: 2 }, { round_no: 8, n: 0 }]).round_no, 9);
+      assert.equal(pickMatch(3, [{ round_no: 9, n: 1 }]), null, '절반 미만은 새 회차 (실제 재참여 한두 명)');
+      assert.equal(pickMatch(4, [{ round_no: 7, n: 3 }, { round_no: 8, n: 3 }]).round_no, 8, '같으면 높은 번호');
+    },
+  },
 ];
