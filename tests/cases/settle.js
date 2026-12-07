@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=8');
+        await loadScript('/assets/crm-settle.js?v=9');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -23,6 +23,33 @@ module.exports = [
     },
   },
   {
+    name: '월 정산: 기본은 전체(담당자별 요약) · 담당자 탭으로 개인 정산 · 정산 대상 아닌 담당자도 요약에 보임',
+    async run({ browser, base }) {
+      const data = {
+        settle_people: [{ name: '김동환', rate: 0.6, insured_base_won: 1000000 }, { name: '이영업', rate: 0.5, insured_base_won: 0 }],
+        settlements: [],
+        ledger: [
+          { id: 'A', paid_on: '2026-11-24', settle_month: '2026-11', owner_name: '김동환', kind: '결제', company_name: '가야국수', amount_won: 1100000, exec_won: 0, incentive_rate: 0.6 },
+          { id: 'B', paid_on: '2026-11-20', settle_month: '2026-11', owner_name: '이영업', kind: '결제', company_name: '다른가게', amount_won: 1100000, exec_won: 0, incentive_rate: 0.5 },
+          { id: 'C', paid_on: '2026-11-21', settle_month: '2026-11', owner_name: '박외부', kind: '결제', company_name: '또다른', amount_won: 550000, exec_won: 0, incentive_rate: 0.5 },
+        ],
+      };
+      const p = await adminPage(browser, base, { data, hash: '#settle', now: '2026-11-27T03:00:00Z' });
+      await p.evaluate(() => localStorage.setItem('crm-settle-tab', 'settle'));
+      await p.reload(); await p.waitForFunction(() => !document.getElementById('app')?.hidden);
+      await p.waitForSelector('.st-seg button', { timeout: 8000 });
+      await p.locator('.st-seg button', { hasText: '월 정산' }).click();
+      await p.waitForSelector('.st-seg button.on:has-text("전체")');
+      const t = await p.locator('#settleBody').innerText();
+      for (const n of ['김동환', '이영업', '박외부', '정산 대상 아님']) assert.ok(t.includes(n), n + ' 표시');
+      await p.locator('.st-seg button', { hasText: '이영업' }).click();
+      await p.waitForSelector('.st-calc');
+      const t2 = await p.locator('#settleBody').innerText();
+      assert.ok(t2.includes('이영업') && !t2.includes('박외부'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '세금계산서: XML 읽기 · 금액+업체 일치 건 자동 연결 · 저장하면 계산서 기록 + 원장 완료',
     async run({ browser, base }) {
       const XML = `<?xml version="1.0" encoding="UTF-8"?><TaxInvoice xmlns="urn:kr:or:kec:standard:Tax:ReusableAggregateBusinessInformationEntitySchemaModule:1:0"><ExchangedDocument><IssueDateTime>20261125</IssueDateTime></ExchangedDocument><TaxInvoiceDocument><IssueID>2026112541000000-12345678</IssueID></TaxInvoiceDocument><TaxInvoiceTradeSettlement><InvoicerParty><ID>1234567890</ID><NameText>무이코퍼레이션</NameText></InvoicerParty><InvoiceeParty><ID>2208801234</ID><NameText>(주)가야국수</NameText><PrimaryDefinedContact><EmailURICommunication><URIID>gaya@example.com</URIID></EmailURICommunication></PrimaryDefinedContact></InvoiceeParty><SpecifiedMonetarySummation><ChargeTotalAmount>1000000</ChargeTotalAmount><TaxTotalAmount>100000</TaxTotalAmount><GrandTotalAmount>1100000</GrandTotalAmount></SpecifiedMonetarySummation></TaxInvoiceTradeSettlement><TaxInvoiceTradeLineItem><NameText>체험단 패키지</NameText></TaxInvoiceTradeLineItem></TaxInvoice>`;
@@ -32,7 +59,7 @@ module.exports = [
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=8'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=9'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
       assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');
