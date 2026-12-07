@@ -290,6 +290,24 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
+    async run({ browser, base }) {
+      const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스')],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      const col = (sel) => p.$$eval(sel, (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
+      const bars = await col('.ct-grid .ct-bar');
+      assert.equal(bars['유튜브 영상'], '#E11D48', JSON.stringify(bars)); assert.equal(bars['인스타 피드'], '#C026D3'); assert.equal(bars['채널 없음'], '#71717A'); assert.equal(bars['블로그 글'], '#16A34A');
+      await p.locator('.cal-more').first().evaluate((b) => b.click()); await p.waitForTimeout(300); // 4줄 넘는 날 → +1개 목록
+      const list = await col('.ct-bar.list');
+      assert.equal(list['릴스'], '#EA580C', JSON.stringify(list)); assert.equal(list['유튜브 영상'], '#E11D48');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 칩 끌기: 저장값 없는 다음 달 칩(지금 회차 표시)을 끌어도 회차·모|완 그대로 → 옮긴 뒤에도 모든 달 같은 표시',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
