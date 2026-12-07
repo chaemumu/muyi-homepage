@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=8');
+        await loadScript('/assets/crm-settle.js?v=9');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -32,7 +32,7 @@ module.exports = [
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=8'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=9'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
       assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');
@@ -51,6 +51,21 @@ module.exports = [
       const ins = w.find((x) => x.table === 'tax_invoices' && x.op === 'insert'), upd = w.find((x) => x.table === 'ledger' && x.op === 'update');
       assert.ok(ins, '계산서 저장'); assert.equal(ins.payload.ledger_id, 'L1'); assert.equal(ins.payload.total_won, 1100000); assert.equal(ins.payload.source, 'xml'); assert.equal(ins.payload.buyer_email, 'gaya@example.com');
       assert.ok(upd && upd.payload.tax_invoice === '완료', '원장 세금계산서 → 완료');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '결제방식을 카드(개인·법인)로 바꾸면 세금계산서도 완료로 같이 저장 · 현금은 그대로',
+    async run({ browser, base }) {
+      const ledger = [{ id: 'L1', paid_on: '2026-11-24', settle_month: '2026-11', kind: '결제', company_name: '가야국수', item: '체험단', amount_won: 1100000, pay_method: '개인 현금', tax_invoice: '미처리', checked: '미처리' }];
+      const p = await adminPage(browser, base, { data: { ledger }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
+      await p.waitForSelector('select.pm-sel');
+      await p.selectOption('select.pm-sel', '법인 카드'); await p.waitForTimeout(300);
+      let w = (await p.evaluate(() => window.__writes || [])).filter((x) => x.table === 'ledger');
+      assert.deepEqual(w.map((x) => x.payload), [{ pay_method: '법인 카드', tax_invoice: '완료' }]);
+      await p.selectOption('select.pm-sel', '개인 현금'); await p.waitForTimeout(300);
+      w = (await p.evaluate(() => window.__writes || [])).filter((x) => x.table === 'ledger');
+      assert.deepEqual(w[1].payload, { pay_method: '개인 현금' });
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
