@@ -470,6 +470,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="leads"><svg class="i"><use href="#i-store"/></svg>가망 업체</button>
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
       <div class="nav-sec">관리</div>
+      <button class="mi" data-page="check"><svg class="i"><use href="#i-check"/></svg>누락 점검</button>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
       <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
@@ -558,6 +559,11 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
     <div id="pg-accounts" hidden>
       <header class="topbar"><h1>계정 관리</h1><span class="count">대표 전용 · 팀원 비밀번호 재설정</span></header>
       <div class="pg stack" id="accountsBody"></div>
+    </div>
+
+    <div id="pg-check" hidden>
+      <header class="topbar"><h1>누락 점검</h1><span class="count">결제일·담당자·연락처·주소가 빈 업체만 모아 바로 입력</span></header>
+      <div class="pg stack" id="checkBody"></div>
     </div>
 
     <div id="pg-perf" hidden>
@@ -1166,7 +1172,7 @@ $('source').onchange = (e) => { filter.source = e.target.value; render(); };
 ['today', 'mine', 'unassigned'].forEach((k) => { $(k).onclick = () => { filter[k] = !filter[k]; render(); }; });
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['today', '오늘 할 일'], ['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['perf', '광고 성과']];
+const CMDK_PAGES = [['today', '오늘 할 일'], ['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1288,7 +1294,7 @@ setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState
 
 // ── 메뉴 ──
 // ── 화면 이동 = 주소(#today · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
-const PAGES = ['today', 'inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'ai', 'settle', 'import', 'accounts'];
+const PAGES = ['today', 'inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'check', 'ai', 'settle', 'import', 'accounts'];
 let page = 'today';
 // 마스터 전용 화면(정산·가져오기·계정 관리): 메뉴만 숨기면 주소(#settle 등)로 열 수 있었음 → 마스터 확인 전엔 오늘 할 일로 (확인되면 그 화면으로 다시 이동)
 const MASTER_PAGES = ['settle', 'import', 'accounts'];
@@ -1339,13 +1345,13 @@ function showPage(p, { push = true } = {}) {
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
     const go = () => window.CRM_COMPANIES.mount($('pg-' + p), p);
-    if (window.CRM_COMPANIES) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-companies.js?v=12'; x.onload = go; x.onerror = () => toast('업체 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
+    if (window.CRM_COMPANIES) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-companies.js?v=13'; x.onload = go; x.onerror = () => toast('업체 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'today') renderToday();
-  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=78').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
+  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=79').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
-    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' })); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=8'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
+    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' })); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'import' && !$('importBody').childElementCount) {
     $('importBody').replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' }));
@@ -1354,6 +1360,7 @@ function showPage(p, { push = true } = {}) {
   }
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=1').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=1').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
+  if (p === 'check') loadScript('/assets/crm-check.js?v=1').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=4').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
@@ -1375,7 +1382,6 @@ window.addEventListener('popstate', () => { if (me) routeFromHash(); });
 $('todayAdd').onclick = () => { showPage('inbox'); $('addForm').hidden = false; $('addForm').elements.name.focus(); };
 
 // ── 오늘 할 일: 방치된 신규 → 연락 밀린 문의 → 오늘 연락 예정. 누르면 문의함에서 그 건이 펼쳐진다 ──
-let todayMine = false;
 function openFromToday(id) {
   filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false }; $('q').value = '';
   view = 'table'; openId = id; showPage('inbox'); render();
@@ -1420,7 +1426,7 @@ async function loadTodayCompanies() {
     };
     // 체험단 일정(오늘 + 밀린 것)과 실행 소진·수량 입력 알림은 캘린더 모듈이 계산
     try {
-      await loadScript('/assets/crm-calendar.js?v=78');
+      await loadScript('/assets/crm-calendar.js?v=79');
       const [camp, ex] = await Promise.all([window.CRM_CALENDAR.todayCamp(), window.CRM_CALENDAR.execAlerts()]);
       todayCo.recruit = camp.ev.sort((a, b) => a.due.localeCompare(b.due)).map((e) => ({ co: e.co, e, toggle: camp.toggle }));
       todayCo.exec = ex;
@@ -1435,11 +1441,10 @@ function renderToday() {
   if (me && Date.now() - todayCoAt > 60000) loadTodayCompanies();
   const today = todayKst(), month = today.slice(0, 7);
   const all = groupRows().filter((r) => !isAd(r));
-  const mineOk = (r) => !todayMine || r.assignee === me;
   const active = (r) => !['계약', '종료'].includes(r.status);
-  const fresh = all.filter((r) => r.status === '신규' && firstResponse(r) == null && mineOk(r)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const fresh = all.filter((r) => r.status === '신규' && firstResponse(r) == null).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   const freshIds = new Set(fresh.map((r) => r.id));
-  const due = all.filter((r) => mineOk(r) && active(r) && !freshIds.has(r.id) && r.next_contact_at);
+  const due = all.filter((r) => active(r) && !freshIds.has(r.id) && r.next_contact_at);
   const over = due.filter((r) => kstDay(r.next_contact_at) < today).sort((a, b) => new Date(a.next_contact_at) - new Date(b.next_contact_at));
   const todays = due.filter((r) => kstDay(r.next_contact_at) === today);
   const total = fresh.length + over.length + todays.length;
@@ -1465,11 +1470,10 @@ function renderToday() {
     el('div', { className: 'card todo-list' }, list.length ? list.map(mk) : [el('div', { className: 'todo-empty', text: '없습니다 👍' })]),
   ]);
   // 계약 업체 일정
-  const mineCo = (c) => !todayMine || c.sales_owner === me || c.manager_owner === me;
   const T = todayCo ? {
-    renew: todayCo.renew.filter((x) => mineCo(x.co)), recruit: todayCo.recruit.filter((x) => mineCo(x.co)),
-    posting: todayCo.posting.filter((x) => mineCo(x.co)), checklist: todayCo.checklist.filter((x) => mineCo(x.co)), review: todayCo.review,
-    exec: [...todayCo.exec.empty, ...todayCo.exec.low].filter((x) => mineCo(x.co)), stale: todayCo.exec.stale.filter((x) => mineCo(x.co)),
+    renew: todayCo.renew, recruit: todayCo.recruit,
+    posting: todayCo.posting, checklist: todayCo.checklist, review: todayCo.review,
+    exec: [...todayCo.exec.empty, ...todayCo.exec.low], stale: todayCo.exec.stale,
   } : null;
   const coTotal = T ? T.renew.length + T.recruit.length + T.posting.length + T.checklist.length + T.review.length + T.exec.length + T.stale.length : 0;
   const coItem = (c, memo, dueEl) => el('div', { className: 'todo-row', onclick: () => openCompanyFromToday(c.id) }, [
@@ -1487,7 +1491,7 @@ function renderToday() {
     el('div', { className: 'hello' }, [el('img', { className: 'hello-oct', src: grand ? '/assets/brand/muyi-char.webp' : '/assets/brand/muyi-char-idea.webp', alt: '', width: 74, height: 74 }),
       el('div', { className: 'hello-tx' }, [el('span', { className: 'hello-date', text: new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' }) }), el('h2', { text: `${name}님, 오늘 처리할 일 ${grand}건` }),
       el('span', { text: grand ? '위에서부터 차례로 처리하세요.' : '밀린 일이 없습니다. 오늘도 수고하셨어요!' })]),
-      el('button', { className: 'chip' + (todayMine ? ' on' : ''), type: 'button', text: '내 담당만', onclick: () => { todayMine = !todayMine; renderToday(); } })].filter(Boolean)),
+    ].filter(Boolean)),
     el('div', { className: 'kpi-row' }, [
       kpi('문의 처리', total, `신규 ${fresh.length} · 밀림 ${over.length} · 오늘 ${todays.length}`),
       kpi('계약 업체 일정', T ? coTotal : '…', T ? `체험단 ${T.recruit.length} · 재계약 ${T.renew.length} · 소진 ${T.exec.length} · 체크 ${T.checklist.length} · 확인 ${T.review.length}` : '불러오는 중'),

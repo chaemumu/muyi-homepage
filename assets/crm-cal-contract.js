@@ -1,7 +1,7 @@
 // ── 캘린더 계약 탭 (재계약 달력 · 그룹) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
 // crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
 (window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).contract = function (C) {
-  const { DOW, S, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, isMine, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = C;
+  const { DOW, S, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = C;
   // 계약 그룹: 진행 중 · 재계약 지남 · 홀딩 · 종료(계약종료·환불·양도) · 정보 없음(재계약일·결제일 비어 있음)
   const CGROUPS = [['all', '전체', 'var(--accent)'], ['run', '진행 중', '#16A34A'], ['past', '재계약 지남', '#E11D48'], ['hold', '홀딩', '#D97706'], ['end', '종료', '#71717A'], ['none', '정보 없음', '#7C3AED']];
   const groupOf = (c, today) => {
@@ -16,8 +16,7 @@
     const days = gridDays(); const today = todayKst();
     if (!S.cc || Date.now() - S.cc.at > 60000) S.cc = { at: Date.now(), p: Promise.all([execAlerts(), sb.from('companies').select('id,name,run_status,service_type,next_renew_due,last_paid_at,total_paid_won,sales_owner,manager_owner,sales_owner_name,manager_owner_name').eq('stage', '결제').limit(3000)]) };
     const [[A, all], marks] = await Promise.all([S.cc.p.catch((e) => { S.cc = null; throw e; }), loadMarks('contract', days[0], days[41])]);
-    const f = (l) => S.mine ? l.filter((x) => isMine(x.co || x)) : l;
-    const cos = f(all.data || []);
+    const cos = all.data || [];
     const groups = Object.fromEntries(CGROUPS.map(([k]) => [k, []])); cos.forEach((c) => groupOf(c, today).forEach((g) => groups[g].push(c)));
     if (!S.cgroup) S.cgroup = 'all';
     const cur = groups[S.cgroup];
@@ -73,7 +72,7 @@
         ...(n ? [el('div', { className: 'cs-list' + (open ? ' open' : '') }, (open ? items : items.slice(0, 5)).map(([c, sub, cls]) => el('button', { type: 'button', className: 'cs-line', onclick: () => openCompanyFromToday(c.id) }, [el('b', { text: c.name }), el('small', { className: cls || '', text: sub }), el('span', { className: 'go', text: '›' })]))), more] : [el('div', { className: 'cs-empty', text: emptyT })]).filter(Boolean)]);
     };
     const byCo = (list, fmt) => { const m = new Map(); list.forEach((x) => { const k = x.co.id; if (!m.has(k)) m.set(k, { co: x.co, xs: [] }); m.get(k).xs.push(x); }); return [...m.values()].map(({ co, xs }) => [co, fmt(xs)]); };
-    const low = f(A.low), empty = f(A.empty), stale = f(A.stale);
+    const low = A.low, empty = A.empty, stale = A.stale;
     const side = el('div', { className: 'cal-side' });
     const paintSide = () => side.replaceChildren(
       sec('soon', '재계약 임박 (±30일)', soon.map((c) => { const dd = dayDiff(c.next_renew_due, today); return [c, `${md(c.next_renew_due)} · ${dd < 0 ? -dd + '일 지남' : 'D-' + dd} · ${c.manager_owner_name || c.sales_owner_name || '미배정'}`, dd <= 7 ? 'late' : '']; }), '30일 안에 재계약할 업체가 없습니다.'),

@@ -129,7 +129,7 @@
   let S = null; // { box, tab, month, rows, people, person, prices }
 
   function mount(box) {
-    S = { box, tab: 'ledger', month: ym(todayKst()), rows: [], people: [], person: null, prices: [] };
+    S = { box, tab: 'ledger', month: ym(todayKst()), rows: [], people: [], person: '', prices: [] };
     try { const t = localStorage.getItem('crm-settle-tab'); if (['ledger', 'settle', 'prices'].includes(t)) S.tab = t; } catch {}
     draw();
   }
@@ -317,11 +317,51 @@
     ].filter(Boolean), [del, el('span', { className: 'ml-auto' }), el('button', { className: 'btn lg ghost', type: 'button', text: '취소', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '저장', onclick: save })].filter(Boolean));
   }
 
+  // ── 월 정산: 담당자 탭 (전체 + 정산 대상) ──
+  function personTabs(cur) {
+    const items = [['', '전체'], ...S.people.map((p) => [p.name, p.name])];
+    return el('div', { className: 'st-seg' }, items.map(([k, t]) => el('button', { type: 'button', className: k === cur ? 'on' : '', text: t, onclick: () => { S.person = k; draw(); } })));
+  }
+  // ── 월 정산: 전체 보기 (담당자별 요약 + 이달 전체 결제) ──
+  async function settleAllView() {
+    const [rows, conf] = await Promise.all([loadRows(), sb.from('settlements').select('*').eq('month', S.month)]);
+    const confBy = new Map((conf.data || []).map((c) => [c.person, c]));
+    const byP = new Map(S.people.map((p) => [p.name, { n: 0, base: 0, inc: 0 }]));
+    rows.forEach((r) => { const k = r.owner_name || '(미지정)'; const x = byP.get(k) || { n: 0, base: 0, inc: 0 }; x.n++; x.base += base(r); x.inc += incentive(r); byP.set(k, x); });
+    const known = new Set(S.people.map((p) => p.name));
+    const tot = [...byP.values()].reduce((a, x) => ({ n: a.n + x.n, base: a.base + x.base, inc: a.inc + x.inc }), { n: 0, base: 0, inc: 0 });
+    const noExec = rows.filter((r) => r.kind === '결제' && r.amount_won > 0 && r.exec_won == null && r.incentive_fixed_won == null).length;
+    const status = (k) => { const c = confBy.get(k); return !known.has(k) ? el('span', { className: 'st-badge wait', text: '정산 대상 아님' }) : c ? el('span', { className: 'st-badge', text: '확정' + (c.paid_at ? ' · 입금 ' + c.paid_at : '') }) : el('span', { className: 'st-badge wait', text: '미확정' }); };
+    return [
+      el('div', { className: 'co-filters' }, [personTabs('')]),
+      el('div', { className: 'card' }, [
+        el('div', { className: 'st-head' }, [el('h3', { text: `${S.month.replace('-', '년 ')}월 담당자별 정산 (이름을 누르면 상세)` }), noExec ? el('span', { className: 'st-tag neg', text: `실행비 미입력 ${noExec}건` }) : null].filter(Boolean)),
+        el('div', { className: 'tbl-wrap' }, el('table', { className: 'tbl st-tbl' }, [
+          el('thead', {}, el('tr', {}, [th('담당자'), th('결제 건수', 1), th('원금', 1), th('인센 합계', 1), th('상태')])),
+          el('tbody', {}, [...byP.entries()].map(([k, x]) => el('tr', known.has(k) ? { className: 'click', onclick: () => { S.person = k; draw(); } } : {}, [td(k, 'k'), td(String(x.n), 'num'), ntd(x.base), ntd(x.inc), el('td', {}, status(k))])).concat([
+            el('tr', {}, [td('합계', 'k'), td(String(tot.n), 'num'), ntd(tot.base), ntd(tot.inc), td('')]),
+          ])),
+        ])),
+      ]),
+      el('div', { className: 'card' }, [
+        el('div', { className: 'st-head' }, el('h3', { text: `${S.month.replace('-', '년 ')}월 전체 결제 ${rows.length}건` })),
+        el('div', { className: 'tbl-wrap' }, el('table', { className: 'tbl st-tbl' }, [
+          el('thead', {}, el('tr', {}, [th('결제일'), th('담당자'), th('업체'), th('원금', 1), th('실행원금', 1), th('인센', 1)])),
+          el('tbody', {}, rows.length ? rows.map((r) => el('tr', { className: 'click', onclick: () => rowModal(r) }, [td(r.paid_on.slice(5).replace('-', '/'), 'k'), td(r.owner_name || '(미지정)'),
+            el('td', {}, [r.company_name || '—', r.kind !== '결제' && el('span', { className: 'st-tag neg', text: r.kind })].filter(Boolean)),
+            ntd(base(r)), ntd(execBase(r)), ntd(incentive(r))]))
+            : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: '이 달 결제가 없습니다.' }))]),
+        ])),
+      ]),
+    ];
+  }
+
   // ── 월 정산 (김동환 등) ──
   async function settleView() {
     await loadPeople();
     if (!S.people.length) return [el('div', { className: 'dr-empty', text: '정산 대상이 없습니다.' })];
-    if (!S.person || !S.people.some((p) => p.name === S.person)) S.person = S.people[0].name;
+    if (S.person && !S.people.some((p) => p.name === S.person)) S.person = '';
+    if (!S.person) return settleAllView(); // 기본 = 전체 보기
     const P = S.people.find((p) => p.name === S.person);
     const [rows, conf, hist] = await Promise.all([
       loadRows((q) => q.eq('owner_name', P.name)),
@@ -373,7 +413,7 @@
       const { error } = await sb.from('settle_people').update({ rate: (num(rateIn.value) || 0) / 100, insured_base_won: num(baseIn.value) || 0 }).eq('name', P.name);
       if (error) { toast('저장 실패: ' + error.message); return; } toast('정산 기준 저장 (새 결제부터 적용)'); draw();
     } });
-    const personSel = el('div', { className: 'st-seg' }, S.people.map((p) => el('button', { type: 'button', className: p.name === P.name ? 'on' : '', text: p.name, onclick: () => { S.person = p.name; draw(); } })));
+    const personSel = personTabs(P.name);
     const noExec = rows.filter((r) => r.kind === '결제' && r.amount_won > 0 && r.exec_won == null && r.incentive_fixed_won == null).length;
     return [
       el('div', { className: 'co-filters' }, [personSel, el('div', { className: 'st-people' }, ['인센율', rateIn, '% · 4대보험 가입 보수', baseIn, '원', savePerson])]),
