@@ -11,3 +11,6 @@ backup
 docs
 # 주간 칼럼 원고(브런치·네이버 블로그·리포트) — 사이트 비공개
 weekly
+# DB 작업 SQL(소유자가 SQL Editor에서 실행)·백업 — 사이트 비공개
+sql
+backups

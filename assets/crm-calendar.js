@@ -119,10 +119,14 @@
 .ct-bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0;box-shadow:none}
 .ct-bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
 .ct-bar.done{opacity:.55}
-.ct-bar.done .tt{text-decoration:line-through}
 .ct-bar .st{flex:none;font-size:10px;font-weight:800;opacity:.85}
 .ct-bar .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-bar.list{width:100%;height:34px;margin:0 0 6px;font-size:13px;cursor:pointer}
+.ct-day{min-width:0}
+.ct-day .dn{display:flex;align-items:center;gap:4px;min-width:0}
+.ct-due{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 5px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-radius:4px;background:var(--surface);color:color-mix(in srgb,var(--c) 85%,var(--t1));font-size:10.5px;font-weight:700;line-height:14px;cursor:pointer}
+.ct-due.late{border-color:#DC2626;background:color-mix(in srgb,#DC2626 10%,var(--surface));color:#DC2626}
+.ct-due.up{opacity:.55}
 .ct-stat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
 .ct-stat div{display:grid;justify-items:center}
 .ct-stat b{font-size:18px}
@@ -494,7 +498,8 @@
         '칸 빈 곳 두 번 = 그날 콘텐츠 등록 창 · 여러 날을 끌어서 고르면 기간 등록 · 한 번 = 완료 표시',
         '막대를 끌어 다른 날짜에 놓으면 기간 그대로 옮겨지고, 누르면 수정·삭제',
         `채널: ${CH.map(([k]) => k).join(' · ')} — 위 채널 탭을 누르면 그 채널만`,
-        `진행 상태: ${CST.join(' → ')} (업로드 완료는 흐리게·취소선)`,
+        `진행 상태: ${CST.join(' → ')} (업로드 = ✓·흐리게)`,
+        '⚑ 데드라인: 작업 기간(시작~끝)과 따로 정하는 업로드 마감일 — 날짜 옆 ⚑ 표시, 지났는데 업로드 전이면 빨강',
       ]),
       sec('계약 (재계약) 달력', [
         '칩 앞 글자: D-n(재계약까지 남은 날) · 지남 · 홀딩 · 종료/환불(취소선)',
@@ -540,7 +545,7 @@
   // 마감 연장 → 마감일을 +14일로 옮김 (2026-11-24~, 예전엔 2차마감을 따로 만들었음). 리뷰노트가 참여자 전원에게 연장 연락을 보내므로,
   // 이미 글을 올린(해당 없는) 블로거에게 보낼 안내 문자를 바로 연다 (문자는 알리고 연동 후 발송)
   const CH = [['유튜브', '#E11D48'], ['인스타', '#C026D3'], ['숏폼·릴스', '#EA580C'], ['영상', '#2563EB'], ['블로그', '#16A34A'], ['기타', '#71717A']];
-  const CST = ['기획', '촬영', '편집', '업로드 완료', '보류'];
+  const CST = ['기획', '촬영', '편집', '업로드', '보류'];
   const EXTEND_DAYS = 14;
   async function extendClose(e) {
     const due = addDays(e.due, EXTEND_DAYS);
@@ -1004,7 +1009,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=49');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=4', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=5', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
