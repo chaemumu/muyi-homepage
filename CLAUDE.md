@@ -231,7 +231,7 @@ UX:
   재설정·초대 링크로 들어오면 localStorage `muyi-pw-pending`(사용자 id) → 새 비밀번호를 저장하기 전엔 앱에 못 들어감(새로고침·재방문 포함). 저장(updateUser) 후 바로 로그아웃(모든 기기) → 새 비밀번호로 직접 로그인 = Supabase 저장 확인. 설정 화면 [취소하고 로그인 화면으로] = 로그아웃
 - `contact`는 POST만 처리: GET(구글 AdsBot 크롤링 등)=405, 본문 없음/깨짐=400 → 장애 알림 안 보냄 (2026-11-19, 가짜 '문의 처리 서버 오류' 알림 원인)
 - AI 노출 모니터링(`assets/crm-ai.js`, 사이드바 관리 > AI 노출): Edge Function `ai-visibility`가 질문(`crm_settings 'ai_vis_questions'`)을 웹 검색 켠 ChatGPT·Gemini·Claude에 던져 '무이' 언급 여부·순위·인용 URL을 `ai_visibility`에 저장(RLS 읽기 `is_admin()`, 쓰기는 함수만). 모델·언급 정규식 `crm_settings 'ai_vis_config'`
-  pg_cron 매주 월 KST 07:30 openai · 07:40 gemini · 07:50 claude → 08:10 `{report:true}` 마스터에게 카카오워크 1:1. 인증 = 헤더 `x-ai-vis-key`(`ai_vis_secret` 'cron', 서비스 역할만 읽음) 또는 관리자 로그인([지금 실행]). Secret `OPENAI_API_KEY`·`GEMINI_API_KEY` 없으면 그 엔진은 건너뜀
+  pg_cron 매주 월 KST 07:30 openai · 07:40 gemini · 07:50 claude → 08:10 `{report:true}` 마스터에게 카카오워크 1:1. 인증 = 헤더 `x-ai-vis-key`(`ai_vis_secret` 'cron', 서비스 역할만 읽음) 또는 관리자 로그인([지금 실행]). Secret `OPENAI_API_KEY`·`GEMINI_API_KEY` 없으면 그 엔진은 건너뜀(2026-12-04~ v5: 오류 아님 = '키 미등록 · 꺼짐' 표시, 리포트에도 한 줄. 화면은 `{status:true}`로 키 등록 여부만 받음. Secret 등록하면 다음 실행부터 자동으로 켜짐. 소스 `supabase/functions/ai-visibility/`)
 - `naver-place`: 네이버 지도 URL → 업체명·주소·전화·업종 (관리자만, 저장 안 함)
 - 기타: `expo-gate`, `expo-copy`, `call-dispatch`(AI 1차 통화, 매분), `retell-webhook`, `capi-purchase`, `notify-assign`(담당 배정 1:1 알림), `daily-digest`(아침 요약 1:1), `meta-spend`
 - `push-crm`: 옛 CRM 연동, 410 비활성 — 대시보드에서 삭제 대상

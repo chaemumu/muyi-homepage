@@ -2,6 +2,7 @@
 // 데이터: ai_visibility (Edge Function `ai-visibility`가 매주 월 07:30~07:50 KST 저장, 08:10 카카오워크 요약)
 // 질문: crm_settings 'ai_vis_questions' [{g,q}] · 모델·언급 규칙: 'ai_vis_config'
 // 화면: window.CRM_AI.mount(container). admin.html의 sb·el·toast 사용
+// 키 없는 엔진(Secret OPENAI_API_KEY·GEMINI_API_KEY 미등록) = '키 미등록 · 꺼짐' 표시. 키 상태는 함수 {status:true}로 받음(실패하면 예전처럼 표시)
 (function () {
   const css = `
 .ai-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -34,6 +35,12 @@
   const ok = (rows) => rows.filter((r) => !r.error);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
   const wk = (d) => d.slice(5).replace('-', '/') + ' 주';
+  let keys = null; // {claude:true, openai:false, …} · 모르면 null
+  const off = (k) => !!keys && keys[k] === false;
+  const OFF = '키 미등록 · 꺼짐';
+  async function loadKeys() {
+    try { const { data, error } = await sb.functions.invoke('ai-visibility', { body: { status: true } }); keys = !error && data?.keys ? data.keys : null; } catch { keys = null; }
+  }
 
   function modal(title, kids, foot) {
     const L = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === L) L.remove(); } },
@@ -47,7 +54,7 @@
   function showAnswers(q, rows) {
     const kids = ENG.map(([k, n]) => {
       const r = rows.find((x) => x.engine === k);
-      if (!r) return el('div', {}, [el('b', { text: n }), el('div', { className: 'ai-n', text: '이번 주 실행 안 함' })]);
+      if (!r) return el('div', {}, [el('b', { text: n }), el('div', { className: 'ai-n', text: off(k) ? OFF : '이번 주 실행 안 함' })]);
       const tag = r.error ? el('span', { className: 'ai-e', text: ' · 실패' }) : el('span', { className: r.mentioned ? 'ai-y' : 'ai-n', text: r.mentioned ? ` · 무이 언급${r.rank ? ` (${r.rank}번째)` : ''}` : ' · 언급 없음' });
       return el('div', {}, [
         el('div', {}, [el('b', { text: n }), tag, el('span', { className: 'ai-n', text: r.model ? ` · ${r.model}` : '' })]),
@@ -77,7 +84,7 @@
   }
 
   function runNow(after) {
-    const sel = el('select', { className: 'fi' }, [['all', '전체 (키가 있는 엔진만)'], ...ENG].map(([v, t]) => el('option', { value: v, text: t })));
+    const sel = el('select', { className: 'fi' }, [['all', '전체 (키가 있는 엔진만)'], ...ENG].map(([v, t]) => el('option', { value: v, text: off(v) ? `${t} (${OFF})` : t, disabled: off(v) })));
     const go = el('button', { className: 'btn primary', text: '실행' });
     const L = modal('지금 실행', [
       el('div', { text: '이번 주 결과를 새로 만듭니다. 같은 주에 다시 실행하면 그 엔진의 이번 주 결과를 바꿔 넣습니다.' }),
@@ -88,6 +95,7 @@
       const { data, error } = await sb.functions.invoke('ai-visibility', { body: { engine: sel.value } });
       if (error) { let m = error.message; try { const j = await error.context?.json?.(); if (j?.error) m = j.error + (j.skipped?.length ? ` (키 없음: ${j.skipped.join(', ')})` : ''); } catch { /* 본문 없음 */ } toast('실행 실패: ' + m); go.disabled = false; go.textContent = '실행'; return; }
       L.remove();
+      if (!data?.started?.length) { toast(`키가 등록된 엔진이 없어 실행하지 않았습니다${data?.skipped?.length ? ` (${data.skipped.map((e) => engName[e]).join(', ')})` : ''}`); return; }
       toast(`실행 시작: ${(data.started || []).map((e) => engName[e]).join(', ')}${data.skipped?.length ? ` · 키 없어서 건너뜀: ${data.skipped.map((e) => engName[e]).join(', ')}` : ''}`);
       setTimeout(() => after?.(), 120000);
     };
@@ -96,7 +104,10 @@
   async function mount(box) {
     box.replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' }));
     const since = new Date(Date.now() - 70 * 864e5).toISOString().slice(0, 10);
-    const { data, error } = await sb.from('ai_visibility').select('run_week,engine,model,q_group,question,mentioned,rank,cited_urls,answer,error').gte('run_week', since).order('id');
+    const [{ data, error }] = await Promise.all([
+      sb.from('ai_visibility').select('run_week,engine,model,q_group,question,mentioned,rank,cited_urls,answer,error').gte('run_week', since).order('id'),
+      loadKeys(),
+    ]);
     if (error) { box.replaceChildren(el('div', { className: 'hint', text: '불러오지 못했습니다: ' + error.message })); return; }
     const rows = data || [];
     const weeks = [...new Set(rows.map((r) => r.run_week))].sort().reverse();
@@ -126,14 +137,14 @@
         return el('div', { className: 'card ai-tile' }, [
           el('div', { className: 'k', text: n }),
           el('div', { className: 'v', text: p === null ? '—' : `${a.filter((r) => r.mentioned).length}/${a.length}` }),
-          el('div', { className: 's', text: p === null ? (errs ? `실패 ${errs}건 · API 키·모델 확인` : '이번 주 실행 안 함') : `${p}% 언급${q === null ? '' : p === q ? ' · 지난주와 같음' : ` · 지난주 대비 ${p > q ? '+' : ''}${p - q}%p`}${errs ? ` · 실패 ${errs}` : ''}` }),
+          el('div', { className: 's', text: p === null ? (off(k) ? `${OFF} (키 등록하면 자동으로 켜짐)` : errs ? `실패 ${errs}건 · API 키·모델 확인` : '이번 주 실행 안 함') : `${p}% 언급${q === null ? '' : p === q ? ' · 지난주와 같음' : ` · 지난주 대비 ${p > q ? '+' : ''}${p - q}%p`}${errs ? ` · 실패 ${errs}` : ''}` }),
         ]);
       }));
       // 질문별 결과
       const qs = [...new Map(now.map((r) => [r.question, r.q_group])).entries()];
       const mark = (r) => !r ? el('span', { className: 'ai-n', text: '·' }) : r.error ? el('span', { className: 'ai-e', text: '실패' }) : r.mentioned ? el('span', { className: 'ai-y', text: r.rank ? `● ${r.rank}위` : '●' }) : el('span', { className: 'ai-n', text: '○' });
       const tbl = el('div', { className: 'card' }, el('div', { className: 'tbl-wrap' }, el('table', { className: 'tbl ai-tbl' }, [
-        el('thead', {}, el('tr', {}, ['그룹', '질문', ...ENG.map(([, n]) => n)].map((t) => el('th', { text: t })))),
+        el('thead', {}, el('tr', {}, ['그룹', '질문', ...ENG.map(([k, n]) => (off(k) ? `${n} (꺼짐)` : n))].map((t) => el('th', { text: t })))),
         el('tbody', {}, qs.map(([q, g]) => {
           const rs = now.filter((r) => r.question === q);
           return el('tr', { onclick: () => showAnswers(q, rs) }, [
