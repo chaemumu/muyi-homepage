@@ -39,6 +39,7 @@
   - [광고 리포트에 '클릭'만 있다면, 매출은 아무도 안 보고 있는 겁니다](https://www.muyi.co.kr/insights/b2b-marketing-funnel)
   - [네이버 플레이스 '상위노출 보장', 믿으면 안 되는 이유](https://www.muyi.co.kr/insights/naver-place-ranking)
   - [창업 전에 끝내야 할 상권 마케팅 체크리스트](https://www.muyi.co.kr/insights/pre-opening-marketing-checklist)
+  - [매장 숏폼, 조회수 10만이 방문 0명이 되는 이유](https://www.muyi.co.kr/insights/shortform-views-to-visits)
 
 ## 비용
 
