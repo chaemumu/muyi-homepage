@@ -12,6 +12,17 @@ const cur = [
 
 module.exports = [
   {
+    name: '덮어쓰기(replace): 새 명단에 없는 사람은 지움 · 있는 사람은 글 링크·확인 체크 유지 · 새 사람 추가',
+    run: async () => {
+      const m = mergeRoster(cur, [
+        { name: '이나', phone: '010-3333-4444', blog: 'https://blog.naver.com/bbb' },
+        { name: '정마', phone: '010-1212-3434', blog: 'https://blog.naver.com/eee' },
+      ], [], { replace: true });
+      assert.deepEqual(m.deletes.sort(), ['a', 'c', 'd']); assert.equal(m.kept, 0);
+      assert.equal(m.inserts.length, 1); assert.equal(m.updates.length, 0, '이나의 기존 글 링크 유지');
+    },
+  },
+  {
     name: '같은 사람 = 행 고침(삭제 없음) · 새 글 링크 덮어쓰기 · 완료 체크 유지',
     run: async () => {
       const m = mergeRoster(cur, [

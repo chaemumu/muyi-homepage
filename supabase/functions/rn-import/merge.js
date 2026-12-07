@@ -23,7 +23,7 @@
   const best = (r, list) => { let o = null, s = 0; list.forEach((x) => { const v = score(r, x); if (v > s) { s = v; o = x; } }); return o; };
   // cur = 이 회차의 지금 명단(DB 행, id 포함) · rows = 북마크 새 명단 · carry = 다른 회차에서 옮겨 오는 예전 명단(글 링크·취소만 가져옴)
   // → { updates: [{ id, patch }], inserts: [row], deletes: [id], kept: n, posts: n(새로 들어오거나 바뀐 글 링크), cancels: n(새 취소), changes: [문구] }
-  function mergeRoster(cur, rows, carry = []) {
+  function mergeRoster(cur, rows, carry = [], opt = {}) {
     const left = new Set(cur.map((o) => o.id)), out = { updates: [], inserts: [], deletes: [], kept: 0, posts: 0, cancels: 0, changes: [] };
     const label = (r) => r.nickname || r.name || r.phone || blogId(r.blog || r.blog_url) || '?';
     rows.forEach((r) => {
@@ -42,7 +42,8 @@
       if (Object.keys(patch).length) out.updates.push({ id: o.id, patch });
     });
     // 이번 명단에 없는 사람은 지우지 않음(2026-11-30~, 미작성 이력 보존 — 예전 텍스트 명단·리뷰노트 표 일부만 읽힌 경우도 안전)
-    cur.forEach((o) => { if (left.has(o.id)) out.kept++; });
+    // opt.replace(2026-12-07~, 북마크 덮어쓰기 = 무조건 갱신): 이번 명단에 없는 사람은 지움 · 있는 사람은 기존 글 링크·확인 체크 유지
+    cur.forEach((o) => { if (left.has(o.id)) { if (opt.replace) out.deletes.push(o.id); else out.kept++; } });
     return out;
   }
   // 새 명단 rows 중 roster(DB 행)에 이미 있는 사람 수 — 포스팅 링크를 긁으려고 북마크를 눌렀는데 그 명단이 이미 어느 회차에 있는지 찾는 데 씀 (2026-12-04~)
