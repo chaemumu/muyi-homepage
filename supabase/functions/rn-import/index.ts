@@ -27,6 +27,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
 // v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
 // v17(2026-12-01): 처음 저장 = 발표 오늘(리뷰노트 발표일 안 씀) · 같은 캠페인 다시 누르기는 발표일 안 바꿈(마감만)
+// v20(2026-12-07): v19 확인 생략 취소(항상 회차 확인) + 겹친 회차에 합칠 땐 겹치는 사람만(새 사람 안 쌓음)
 // v19(2026-12-04): 북마크를 다시 눌러도 확인 창 없이 바로 반영 — 이미 저장한 캠페인은 그 회차에 글 링크 갱신, 아직 저장 안 했어도 이미 있는 회차 명단과 절반 이상 겹치면 그 회차에 합침(처음 보는 명단만 회차 확인)
 // v18b(2026-12-04): 포스팅 긁기 중복 방지 — 아직 저장 안 한 캠페인이 이미 있는 회차 명단과 절반 이상 겹치면(리뷰노트 글 링크를 가져오려고 누른 경우) 확인 창 기본 회차 = 그 회차,
 //   그 회차로 저장하면 새 회차를 만들지 않고 그 명단에 합침(글 링크만 갱신, 달력·발표일 안 건드림). 전에는 '다음 회차'로 저장돼 전회차와 같은 명단이 새 회차로 또 생겼음 (마고플레인비스타 10회차·손큰대구막창 13회차)
@@ -250,7 +251,7 @@ Deno.serve(async (req) => {
       let { data: prev } = await sb.from("rounds").select("id,company_id,cycle_on,round_no,round_label,state,recruit_on").eq("rn_campaign_id", rid).maybeSingle();
       // v8: 이미 저장한 캠페인도 항상 회차를 다시 물어봄 (지금 저장된 회차를 기본값으로)
       const otherCo = !!prev && (!!cp.search || (!!cp.company_id && String(cp.company_id) !== prev.company_id)); // 업체 바꾸기 → 새로 찾기 (저장 때 예전 저장분에서 옮김)
-      if (prev && pv && !otherCo) { pv = false; if (prev.state === "추가") { extra = true; sup = /보충/.test(prev.round_label || ""); XN = sup ? "보충" : "추가"; } else wantNo = prev.round_no; } // v19: 저장된 캠페인 다시 누르면 같은 회차에 바로 갱신
+      // v20(2026-12-07): v19의 확인 생략 취소 — 저장된 캠페인·이미 있는 명단이어도 항상 회차를 확인 (광주상무점: 확인 없이 전 회차에 합쳐져 20명)
       let moveFrom: any = null;
       if (prev && pv) prev = null; // 업체 바꾸기 미리보기: 새 업체 기준으로 확인만
       if (prev) { // 저장: 고른 회차가 예전 저장분과 다르면 옮김(예전 행의 명단은 지우고 글 링크·취소는 새 명단으로 가져감)
@@ -300,7 +301,6 @@ Deno.serve(async (req) => {
           else { results.push({ ...out, status: "pick", msg: ranked.length ? "어느 업체인지 골라주세요" : "제목과 맞는 업체가 없습니다 (CRM 등록·모집일 확인)", candidates: (top.length ? top : ranked).slice(0, 6).map((x: any) => ({ id: x.c.id, name: x.c.name })) }); continue; }
         }
         if (!co) { results.push({ ...out, status: "pick", msg: "업체를 찾지 못했습니다", candidates: [] }); continue; }
-        if (pv && !extra) { const mt0 = await matchOf(co, rows); if (mt0) { wantNo = mt0.round_no; pv = false; } } // v19: 이미 그 명단이 있는 회차면 바로 그 회차에 합침
         if (pv) {
           // v11: 기본 회차 = 명단 있는 마지막 회차 + 1 과 모집 달력 최근 회차(완료·명단 있으면 +1) 중 큰 값 — 상한 없음
           const nx = await nextOf(co), cn = await calNext(co);
@@ -343,9 +343,12 @@ Deno.serve(async (req) => {
             if (Object.keys(up).length) await sb.from("rounds").update(up).eq("id", ov.id);
             let ap = "";
             if (D.dl && ov.cycle_on) { const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", co.id).eq("cycle_on", ov.cycle_on).eq("step", "마감").maybeSingle(); if (t?.due_on !== D.dl || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: ov.cycle_on, step: "마감", due_on: D.dl, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap = `마감 ${+D.dl.slice(5, 7)}/${+D.dl.slice(8)}`; } }
-            const ins = await putRoster(co.id, ov.id, rows, moveOld);
+            // v20: 겹치는 사람만 합침(글 링크·취소) — 겹치지 않는 새 사람은 이 회차에 쌓지 않음 (전 회차 명단에 새 명단이 더해져 인원이 불어나던 문제)
+            const trs = (await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", ov.id).limit(1000)).data || [];
+            const mine = rows.filter((r: any) => trs.some((o: any) => (globalThis as any).RN_MERGE.same(r, o)));
+            const ins = await putRoster(co.id, ov.id, mine, moveOld);
             if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
-            await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${ov.round_no}회차 기존 명단에 합침 (북마크 · 캠페인 ${rid} · 같은 명단 ${ov.n}명 일치 → 새 회차 안 만듦)` });
+            await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 중 ${mine.length}명 ${ov.round_no}회차 기존 명단에 합침 (북마크 · 캠페인 ${rid} · 같은 명단 ${ov.n}명 일치 → 새 회차 안 만듦)` });
             const mm = mergeMsg(ins.m);
             results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: "updated", company: co.name, round_no: ov.round_no, posts: ins.m?.posts || 0, applied: ap, msg: `${ov.round_no}회차 기존 명단에 합침 (새 회차 안 만듦)${mm ? " — " + mm : ""}`, link: ov.cycle_on ? linkOf(co.id, ov.cycle_on) : null });
             continue;

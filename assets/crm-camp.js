@@ -729,7 +729,14 @@ textarea.ca-g.sm{min-height:100px}
   // 텍스트 회차 저장(공통): rounds(모집일 없음, round_label·deadline, import_key txt:업체id:계약:회차) + roster. 이미 있는 회차(같은 import_key)는 건너뜀
   //  replace: true = 이 업체의 텍스트 회차(모집일 없음)를 모두 지우고 새로 넣음(덮어쓰기, 2026-11-25~ 발표 상세 [텍스트로 넣기])
   async function saveTxtRounds(co, rounds, { replace = false } = {}) {
-    if (replace) { const { error } = await sb.from('rounds').delete().eq('company_id', co.id).is('cycle_on', null).like('import_key', `txt:${co.id}:%`); if (error) throw new Error('기존 회차 지우기 실패: ' + error.message); }
+    if (replace) {
+      // 전체 재입력 = 리셋 (2026-12-07~): 텍스트 회차뿐 아니라 북마크로 저장한 회차·추가/보충 명단까지 이 업체 명단을 모두 비움 (회차 행·달력은 그대로)
+      const { data: all, error: e0 } = await sb.from('rounds').select('id,cycle_on,state,import_key').eq('company_id', co.id).limit(1000); if (e0) throw new Error('기존 회차 읽기 실패: ' + e0.message);
+      const drop = (all || []).filter((r) => r.state === '추가' || (!r.cycle_on && String(r.import_key || '').startsWith(`txt:${co.id}:`))).map((r) => r.id), keep = (all || []).filter((r) => !drop.includes(r.id)).map((r) => r.id);
+      for (let i = 0; i < drop.length; i += 100) { const { error } = await sb.from('rounds').delete().in('id', drop.slice(i, i + 100)); if (error) throw new Error('기존 회차 지우기 실패: ' + error.message); }
+      for (let i = 0; i < keep.length; i += 100) { const { error } = await sb.from('roster').delete().in('round_id', keep.slice(i, i + 100)); if (error) throw new Error('기존 명단 지우기 실패: ' + error.message); }
+      if (keep.length) await sb.from('rounds').update({ rn_campaign_id: null }).in('id', keep).not('rn_campaign_id', 'is', null);
+    }
     const { data: have } = replace ? { data: [] } : await sb.from('rounds').select('import_key').eq('company_id', co.id).like('import_key', `txt:${co.id}:%`);
     const had = new Set((have || []).map((r) => r.import_key)); let n = 0, m = 0, skip = 0;
     for (const r of rounds) {
@@ -771,7 +778,7 @@ textarea.ca-g.sm{min-height:100px}
     const save = async (b) => {
       if (!P0.rounds.length) { toast('넣을 회차가 없습니다'); return; }
       // 2026-12-04~: 전체 재입력 = 이 업체의 기존 텍스트 명단을 모두 지우고 붙여넣은 내용으로 교체 (이미 넣은 회차 건너뛰기 없음)
-      if (had.size && !confirm(`${co.name}의 기존 텍스트 명단 ${had.size}개 회차를 모두 지우고\n붙여넣은 ${P0.rounds.length}개 회차로 교체할까요?\n(리뷰노트 북마크로 저장한 회차는 그대로)`)) return;
+      if (had.size && !confirm(`${co.name}의 기존 텍스트 명단 ${had.size}개 회차를 모두 지우고\n붙여넣은 ${P0.rounds.length}개 회차로 교체할까요?\n(북마크로 저장한 회차·추가/보충 명단도 모두 비웁니다)`)) return;
       b.disabled = true;
       try { const { n, m } = await saveTxtRounds(co, P0.rounds, { replace: true }); toast(`${co.name} ${n}개 회차 · ${m}명 저장`); P.close(); rosterAll(co, { cycle }); }
       catch (e) { toast('저장 실패: ' + e.message); paint(); b.disabled = false; }
@@ -1211,8 +1218,8 @@ textarea.ca-g.sm{min-height:100px}
         if ((old || (mine && S.rows.length)) && !confirm(`전에 있던 명단을 지우고 이 텍스트로 덮어씁니다.\n· 예전 텍스트 회차 ${old}개 → 새 ${rest.length}개 회차${mine ? `\n· 이 회차(${mine.label}) 명단 ${S.rows.length}명 → ${mine.rows.length}명` : ''}\n계속할까요?`)) return;
         ok.disabled = true;
         try {
+          const { n, m, skip } = await saveTxtRounds(co, rest, { replace: true }); // 먼저 전체 리셋 → 그 뒤 이 회차 저장
           if (mine) { S.rows = toRows(mine); S.ownerEdited = false; await saveRoster(); }
-          const { n, m, skip } = await saveTxtRounds(co, rest, { replace: true });
           M.close(); paintRows(); paintSteps(); loadRL();
           toast(`${n}개 회차 · ${m}명 저장${mine ? ` · 이 회차 ${mine.rows.length}명` : ''}${skip ? ` · 이미 있던 ${skip}개 회차는 건너뜀` : ''}`);
         } catch (e) { toast('저장 실패: ' + e.message); ok.disabled = false; }
