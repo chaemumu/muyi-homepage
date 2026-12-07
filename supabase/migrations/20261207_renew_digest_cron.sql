@@ -1,0 +1,7 @@
+-- 재계약 임박 알림을 하루 3번으로 (평일 09:00 전체 요약은 그대로, 13:00·17:00 KST에 재계약 임박만)
+-- daily-digest 를 ?only=renew 로 호출. 기존 'daily-digest' 크론 호출 방식(URL·헤더)을 그대로 복사해서 쓸 것:
+--   select jobname, schedule, command from cron.job where jobname = 'daily-digest';
+-- 아래 <기존 command> 자리에 그 command 의 URL 끝에 ?only=renew 만 붙여 넣는다. (소유자가 SQL Editor에서 실행)
+--   13:00 KST = 04:00 UTC, 17:00 KST = 08:00 UTC
+-- select cron.schedule('daily-digest-renew-13', '0 4 * * 1-5', $$ <기존 command + ?only=renew> $$);
+-- select cron.schedule('daily-digest-renew-17', '0 8 * * 1-5', $$ <기존 command + ?only=renew> $$);

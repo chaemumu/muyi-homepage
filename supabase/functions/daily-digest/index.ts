@@ -18,7 +18,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const addDays = (s: string, n: number) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d + n)); return x.toISOString().slice(0, 10); };
 const addMonth = (m: string, n: number) => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  const onlyRenew = new URL(req.url).searchParams.get('only') === 'renew'; // 재계약 임박만 (13:00·17:00 재알림)
   const key = Deno.env.get('KAKAOWORK_BOT_KEY');
   if (!key) return new Response('not configured');
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -35,6 +36,11 @@ Deno.serve(async () => {
     sb.from('companies').select('id,name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,review_reason').eq('needs_review', true).eq('archived', false).limit(3000),
     sb.from('crm_settings').select('key,value').in('key', ['camp_offsets', 'camp_start']),
   ]);
+  // 재계약 연락 기록(renew_calls): 확정(60일 안) · 보류(다시 연락할 날 전)는 알림에서 뺌
+  const quiet = new Set<string>();
+  const { data: rcs } = await sb.from('renew_calls').select('company_id,result,next_on,created_at').gte('created_at', new Date(Date.now() - 60 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(2000);
+  const seenRc = new Set<string>();
+  for (const r of rcs || []) { if (seenRc.has(r.company_id)) continue; seenRc.add(r.company_id); if (r.result === '확정' || (r.result === '보류' && r.next_on && r.next_on > today)) quiet.add(r.company_id); }
   const cfg = Object.fromEntries((cfgRows || []).map((x: any) => [x.key, x.value]));
   const off: Record<string, number> = { 발표: 7, 마감: 21, '2차마감': 7, ...(cfg.camp_offsets || {}) };
   const gap = (off['마감'] || 0) - (off['발표'] || 0);
@@ -112,7 +118,7 @@ Deno.serve(async () => {
     const cp = camp.filter((e) => mine(e.co));
     const pd = pend.filter((e) => mine(e.co));
     const late = (rdLate || []).filter((r: any) => missing[r.id] && mine(co(r.company_id)));
-    const ren = (renew || []).filter(mine);
+    const ren = (renew || []).filter(mine).filter((c: any) => !quiet.has(c.id)); // 확정·보류 중인 곳은 뺌
     const ex = exec.filter((x) => mine(x.co));
     const st = stale.filter((x) => mine(x.co));
     const chk = openCts.filter((c: any) => mine(co(c.company_id)));
@@ -131,18 +137,19 @@ Deno.serve(async () => {
       rv.length && [`확인 필요 ${rv.length}곳 (상태·구분 정리 후 [확인 완료])`, ...rv.slice(0, 5).map((c: any) => `· ${c.name} — ${c.review_reason || '확인 필요'}`), ...(rv.length > 5 ? [`· 외 ${rv.length - 5}곳은 CRM 오늘 할 일에서`] : [])],
       chk.length && [`결제 체크리스트 미완료 ${chk.length}건`, ...chk.slice(0, 10).map((c: any) => `· ${co(c.company_id).name} — ${[!c.handover_at && '인수인계 확인 전', c.tax_invoice === '발행 필요' && '세금계산서 발행'].filter(Boolean).join(', ')}`)],
     ].filter(Boolean) as string[][];
-    if (!sections.length) { result.push(`${a.name}: 할 일 없음`); continue; }
-    const head = `[오늘 할 일] ${today.slice(5).replace('-', '/')} · ${a.name || ''}`;
-    const text = [head, ...sections.map((s) => s.join('\n')), ADMIN_URL + '#today'].join('\n\n');
+    if (onlyRenew) { const r0 = sections.filter((x) => x[0].startsWith('재계약 임박')); sections.length = 0; sections.push(...r0); }
+    if (!sections.length) { result.push(`${a.name}: ${onlyRenew ? '재계약 알림 없음' : '할 일 없음'}`); continue; }
+    const head = `[${onlyRenew ? '재계약 임박' : '오늘 할 일'}] ${today.slice(5).replace('-', '/')} · ${a.name || ''}`;
+    const text = [head, ...sections.map((s) => s.join('\n')), ADMIN_URL + (onlyRenew ? '#renew' : '#today')].join('\n\n');
 
     const u = await kw(`/users.find_by_email?email=${encodeURIComponent(a.email)}`);
     if (!u.success) { result.push(`${a.name}: 카카오워크 사용자 없음`); console.error('KW_FIND_USER_ERROR', a.email, JSON.stringify(u)); continue; }
     const conv = await kw('/conversations.open', { method: 'POST', body: JSON.stringify({ user_id: u.user.id }) });
     if (!conv.success) { result.push(`${a.name}: 방 열기 실패`); console.error('KW_OPEN_ERROR', JSON.stringify(conv)); continue; }
     const blocks = [
-      { type: 'header', text: '오늘 할 일', style: 'blue' },
+      { type: 'header', text: onlyRenew ? '재계약 임박' : '오늘 할 일', style: 'blue' },
       ...sections.map((s) => ({ type: 'text', text: `*${s[0]}*\n${s.slice(1).join('\n')}`, markdown: true })),
-      { type: 'button', text: 'CRM 열기', style: 'primary', action_type: 'open_system_browser', value: ADMIN_URL + '#today' },
+      { type: 'button', text: 'CRM 열기', style: 'primary', action_type: 'open_system_browser', value: ADMIN_URL + (onlyRenew ? '#renew' : '#today') },
     ];
     let sent = await kw('/messages.send', { method: 'POST', body: JSON.stringify({ conversation_id: conv.conversation.id, text, blocks }) });
     if (!sent.success) sent = await kw('/messages.send', { method: 'POST', body: JSON.stringify({ conversation_id: conv.conversation.id, text }) });
