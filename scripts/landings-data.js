@@ -210,6 +210,16 @@ const ARTICLES = [
     related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business#studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
+  {
+    slug: 'shortform-views-to-visits',
+    cat: '사장님 마케팅 첫 단추',
+    desc: '릴스·쇼츠 조회수는 높은데 손님이 그대로라면 영상을 본 사람이 가게까지 오는 길이 끊긴 겁니다. 방문이 끊기는 세 지점과 매장 숏폼 체크리스트, 조회수 대신 봐야 할 숫자.',
+    keywords: '매장 숏폼,숏폼 마케팅,릴스 마케팅,가게 홍보 영상,음식점 숏폼,숏폼 제작',
+    date: '2026-12-07', og: 'insight-shortform-views-to-visits',
+    cta: { h: '영상을 본 손님이 어디서 빠져나가는지부터 보세요', p: '같은 상권 경쟁 가게 3곳 비교 · 플레이스·숏폼 점검 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
+    related: [['/shortform-marketing', '숏폼 마케팅'], ['/shortform-marketing#cost', '숏폼 제작 비용'], ['/local-business#studio', '무이 스튜디오 영상 촬영'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
+    brunch: '',
+  },
 ];
 
 module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, ARTICLES };
