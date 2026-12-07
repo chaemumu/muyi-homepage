@@ -299,7 +299,6 @@
 .td-h h3{white-space:nowrap}
 .td-from{min-width:0;font-size:11.5px;font-weight:700;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .td-span{font-size:12px;font-weight:700;color:var(--t3)}
-.td-mine{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:10px;border-radius:10px;background:var(--accent-50);color:var(--accent);font-weight:700;font-size:13px}
 .od-list{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}
 .od-list button{height:26px;padding:0 10px;border:1px solid var(--line);border-radius:13px;background:var(--surface);font-size:12px;cursor:pointer}
 .od-list button:hover{border-color:var(--red);color:var(--red)}
@@ -312,7 +311,7 @@
     document.head.appendChild(st);
   }
 
-  const S = { box: null, tab: 'camp', month: null, sel: null, mine: false, cfg: null, drag: null };
+  const S = { box: null, tab: 'camp', month: null, sel: null, cfg: null, drag: null };
   // ── 휴무일: 주말 + 법정공휴일(대체공휴일 포함) + [⚙ 설정]의 특별 휴무(샌드위치 등) − 출근일(공휴일인데 일하는 날) ──
   //  [오늘 업무] = 오늘 + 다음 근무일 전까지 쉬는 날 (금요일 → 금·토·일). 공휴일 목록은 해마다 추가
   const KR_HOL = new Set(['2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-01', '2026-03-02', '2026-05-05', '2026-05-24', '2026-05-25', '2026-06-03', '2026-06-06', '2026-08-15', '2026-08-17', '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03', '2026-10-05', '2026-10-09', '2026-12-25',
@@ -339,7 +338,6 @@
   };
   const endDrag = (layer) => { layer?.classList.remove('dragging'); document.querySelectorAll('.cal-day.drop').forEach((c) => c.classList.remove('drop')); setTimeout(() => { S.drag = null; }, 50); };
   const flash = (dates) => setTimeout(() => dates.forEach((d) => S.box.querySelector(`.cal-day[data-d="${d}"]`)?.classList.add('flash')), 50);
-  const isMine = (c) => c.sales_owner === me || c.manager_owner === me || (admins[me] && (c.sales_owner_name === admins[me] || c.manager_owner_name === admins[me]));
 
   async function loadCfg() {
     if (S.cfg) return S.cfg;
@@ -575,7 +573,7 @@
   function mount(box) {
     S.box = box;
     if (!S.month) { S.month = monthOf(todayKst()); S.sel = todayKst(); }
-    try { const t = localStorage.getItem('crm-cal-tab'); if (['camp', 'contract', 'content'].includes(t)) S.tab = t; S.mine = localStorage.getItem('crm-cal-mine') === '1'; } catch {}
+    try { const t = localStorage.getItem('crm-cal-tab'); if (['camp', 'contract', 'content'].includes(t)) S.tab = t; } catch {}
     const link = window.__openCamp; delete window.__openCamp;
     if (link) { S.tab = 'camp'; S.month = monthOf(link.cycle); }
     draw().then(() => link && openCampLink(link.id, link.cycle));
@@ -600,10 +598,9 @@
   ].filter(Boolean));
   async function draw(opt = {}) {
     const seg = el('div', { className: 'cal-seg' }, [['camp', '체험단'], ['contract', '계약'], ['content', '무이 콘텐츠']].map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-cal-tab', k); } catch {} draw(); } })));
-    const mine = el('button', { className: 'chip' + (S.mine ? ' on' : ''), type: 'button', text: '내 담당만', onclick: () => { S.mine = !S.mine; try { localStorage.setItem('crm-cal-mine', S.mine ? '1' : '0'); } catch {} draw(); } });
     // 다시 그릴 때 화면을 비우지 않는다: 새 내용이 준비되면 한 번에 교체 (깜빡임·스크롤 튐 방지)
     const info = el('button', { className: 'icon-btn cal-info', type: 'button', text: 'i', title: '캘린더 사용법 · 기준', onclick: () => showInfo() });
-    const top = el('div', { className: 'cal-top' }, [seg, mine, info]); // 월 이동은 달력 바로 위(monthBar)
+    const top = el('div', { className: 'cal-top' }, [seg, info]); // 월 이동은 달력 바로 위(monthBar)
     const first = !S.box.querySelector('.cal-top');
     if (first) S.box.replaceChildren(top, el('div', { className: 'stack' }, el('div', { className: 'hint', text: '불러오는 중…' })));
     const tok = (S.drawTok = (S.drawTok || 0) + 1);
@@ -889,8 +886,8 @@
     const [{ ev: all, noDays, cfg, pending: pendAll }, marks] = await Promise.all([campEvents(from, to), loadMarks('camp', from, to)]);
     await fillRounds(all);
     const soon = await renewSoon(today); const board = recruitLib().then((m) => m.holdBoard(soon, cfg));
-    const ev = S.mine ? all.filter((e) => isMine(e.co)) : all;
-    const pending = S.mine ? pendAll.filter((e) => isMine(e.co)) : pendAll;
+    const ev = all;
+    const pending = pendAll;
     const who = (e) => e.co.manager_owner_name || e.co.sales_owner_name || '미배정';
     const sub = (e) => [e.step === '모집' ? (e.ann ? `발표 ${md(e.ann)}` : '발표일 미정') : e.step === '발표' ? (e.dl ? `마감 ${md(e.dl)}` : '') : (e.ann ? `발표 ${md(e.ann)}` : ''),
       (e.step === '마감' || e.step === '2차마감') && e.task?.target ? `${e.task.closed ?? 0}/${e.task.target}명` : '', who(e)].filter(Boolean).join(' · ');
@@ -950,9 +947,7 @@
         return card;
       };
       const tools = el('div', { className: 'cal-tools' }, [stepSeg, nav, el('span', { className: 'sp' }), setBtn, campBtn]);
-      const allN = all.filter(inDay).length, myN = ev.filter(inDay).length;
-      const mineNote = S.mine && allN > myN ? el('div', { className: 'td-mine' }, [`'내 담당만' 보는 중 — 이 기간 전체 ${allN}건 중 ${myN}건`, el('button', { className: 'btn sm', type: 'button', text: '전체 보기', onclick: () => { S.mine = false; try { localStorage.setItem('crm-cal-mine', '0'); } catch {} draw({ quiet: true }); } })]) : null;
-      return [tools, await board, mineNote, el('div', { className: 'hint', text: '업체명을 누르면 상세 · 다음 근무일 전까지 쉬는 날(주말·공휴일·설정한 휴무)도 같이 보임 · 마감·2차마감은 전날 달력 업체(월요일 = 금·토·일) · 칸 빈 곳 한 번 = 완료 표시 · 두 번 = 업체명을 적어 일정 추가 · 업체가 아닌 글자는 메모' }), el('div', { className: 'td-wrap' }, ['모집', '발표', '마감'].map(col))].filter(Boolean);
+      return [tools, await board, el('div', { className: 'hint', text: '업체명을 누르면 상세 · 다음 근무일 전까지 쉬는 날(주말·공휴일·설정한 휴무)도 같이 보임 · 마감·2차마감은 전날 달력 업체(월요일 = 금·토·일) · 칸 빈 곳 한 번 = 완료 표시 · 두 번 = 업체명을 적어 일정 추가 · 업체가 아닌 글자는 메모' }), el('div', { className: 'td-wrap' }, ['모집', '발표', '마감'].map(col))].filter(Boolean);
     }
 
     // ── 단계 달력: 그 단계 업체만 · 업체명 누르면 상세 · 끌어서 날짜 변경 ──
@@ -1004,8 +999,8 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=49');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=4', 'content');
-  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=5', 'content');
+  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=3', 'contract');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
@@ -1074,6 +1069,6 @@
   }
 
   // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
-  const CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, isMine, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewRed, saveDays, startDrag, suggestList, toggle };
+  const CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
