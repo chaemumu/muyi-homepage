@@ -1004,7 +1004,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=49');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=3', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=4', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=2', 'contract');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=2', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
