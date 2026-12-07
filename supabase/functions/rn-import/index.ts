@@ -27,6 +27,7 @@ const R = (globalThis as any).CRM_ROUNDS;
 // v14(2026-12-01): ⑤ 확인 체크(roster.checked) — 같은 회차 합치기에선 그대로, 다른 회차로 옮길 땐 예전 명단에서 가져감
 // v15(2026-12-01): 발표 달력에 수기로 먼저 넣은 같은 업체 발표(다른 회차·발표일 ±3일)는 북마크 발표로 덮어씀(수기 발표 skipped, 명단 없는 회차면 마감도) — 발표 칩 중복 방지
 // v17(2026-12-01): 처음 저장 = 발표 오늘(리뷰노트 발표일 안 씀) · 같은 캠페인 다시 누르기는 발표일 안 바꿈(마감만)
+// v21(2026-12-07): 북마크 저장 = 무조건 갱신(덮어쓰기: 새 명단에 없는 사람은 지움, 같은 사람의 글 링크·확인 체크는 유지) — 추가·보충 명단만 합침
 // v20(2026-12-07): v19 확인 생략 취소(항상 회차 확인) + 겹친 회차에 합칠 땐 겹치는 사람만(새 사람 안 쌓음)
 // v19(2026-12-04): 북마크를 다시 눌러도 확인 창 없이 바로 반영 — 이미 저장한 캠페인은 그 회차에 글 링크 갱신, 아직 저장 안 했어도 이미 있는 회차 명단과 절반 이상 겹치면 그 회차에 합침(처음 보는 명단만 회차 확인)
 // v18b(2026-12-04): 포스팅 긁기 중복 방지 — 아직 저장 안 한 캠페인이 이미 있는 회차 명단과 절반 이상 겹치면(리뷰노트 글 링크를 가져오려고 누른 경우) 확인 창 기본 회차 = 그 회차,
@@ -221,10 +222,10 @@ Deno.serve(async (req) => {
     };
     // 명단 저장 = 합치기 (2026-11-30~, merge.js): 같은 블로거 행은 고침(글 링크 덮어쓰기 · 취소 유지 · 완료 체크 유지), 새 사람은 추가, 빠진 사람은 기록 있으면 유지
     //   carry = 다른 회차에서 옮겨 오는 예전 명단(글 링크·취소만) · 바뀐 내용은 업체 기록(company_events)에 남김 = 덮어쓰기 전 값 백업
-    const putRoster = async (coId: string, roundId: string, rows: any[], carry: any[] = []) => {
+    const putRoster = async (coId: string, roundId: string, rows: any[], carry: any[] = [], replace = false) => {
       const { data: cur, error: e0 } = await sb.from("roster").select("id,nickname,name,phone,blog_url,post_url,note,grade,visits,cancelled,done").eq("round_id", roundId);
       if (e0) return { error: e0, m: null as any };
-      const m = (globalThis as any).RN_MERGE.mergeRoster(cur || [], rows, carry);
+      const m = (globalThis as any).RN_MERGE.mergeRoster(cur || [], rows, carry, { replace });
       for (const u of m.updates) { const r = await sb.from("roster").update(u.patch).eq("id", u.id); if (r.error) return { error: r.error, m }; }
       if (m.inserts.length) { const r = await sb.from("roster").insert(m.inserts.map((v: any) => ({ round_id: roundId, ...v }))); if (r.error) return { error: r.error, m }; }
       if (m.deletes.length) await sb.from("roster").delete().in("id", m.deletes);
@@ -235,7 +236,7 @@ Deno.serve(async (req) => {
           (before.length ? "\n[바뀌기 전] " + before.slice(0, 60).map((o: any) => `${o.nickname || o.name || o.phone}: ${o.post_url || "링크 없음"}${o.cancelled ? " · 취소" : ""}`).join(" | ") : "") });
       return { error: null, m };
     };
-    const mergeMsg = (m: any) => m ? [m.posts && `글 링크 ${m.posts}개`, m.cancels && `취소 ${m.cancels}명`, m.inserts.length && `새 인원 ${m.inserts.length}명`, m.kept && `명단에 없는 ${m.kept}명 기록 유지`].filter(Boolean).join(" · ") : "";
+    const mergeMsg = (m: any) => m ? [m.posts && `글 링크 ${m.posts}개`, m.cancels && `취소 ${m.cancels}명`, m.inserts.length && `새 인원 ${m.inserts.length}명`, m.kept && `명단에 없는 ${m.kept}명 기록 유지`, m.deletes.length && `명단에 없는 ${m.deletes.length}명 삭제`].filter(Boolean).join(" · ") : "";
     const results: any[] = [];
     for (const cp of camps) {
       const rid = String(cp.id || "").slice(0, 40), title = String(cp.title || "").slice(0, 200);
@@ -279,7 +280,7 @@ Deno.serve(async (req) => {
         if (count === rows.length && (cc || 0) === rows.filter((r: any) => r.cancelled).length) {
           const ap: string[] = []; for (const [st, due] of [["마감", D.dl]] as [string, string | null][]) { if (!due) continue; const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", prev.company_id).eq("cycle_on", cycle).eq("step", st).maybeSingle(); if (t?.due_on !== due || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: prev.company_id, cycle_on: cycle, step: st, due_on: due, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap.push(`${st} ${+due.slice(5, 7)}/${+due.slice(8)}`); } }
           // 2026-11-30~: 인원·취소 수가 같아도 글 링크·취소는 합침 (블로거가 글을 올린 뒤 다시 누르면 링크가 들어감)
-          const ins = await putRoster(prev.company_id, prev.id, rows);
+          const ins = await putRoster(prev.company_id, prev.id, rows, [], true);
           if (ins.error) { results.push({ ...out, status: "error", company: co?.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
           const mm = mergeMsg(ins.m);
           results.push({ ...out, applied: ap.join(" · "), posts: ins.m.posts, status: mm ? "updated" : "same", company: co?.name, round_no: prev.round_no, cycle, msg: mm ? `이미 저장된 명단에 반영 — ${mm}` : "이미 저장됨 (바뀐 것 없음)", link: linkOf(prev.company_id, prev.cycle_on) }); continue; }
@@ -343,10 +344,9 @@ Deno.serve(async (req) => {
             if (Object.keys(up).length) await sb.from("rounds").update(up).eq("id", ov.id);
             let ap = "";
             if (D.dl && ov.cycle_on) { const { data: t } = await sb.from("camp_tasks").select("due_on,skipped").eq("company_id", co.id).eq("cycle_on", ov.cycle_on).eq("step", "마감").maybeSingle(); if (t?.due_on !== D.dl || t?.skipped) { await sb.from("camp_tasks").upsert({ company_id: co.id, cycle_on: ov.cycle_on, step: "마감", due_on: D.dl, skipped: false }, { onConflict: "company_id,cycle_on,step" }); ap = `마감 ${+D.dl.slice(5, 7)}/${+D.dl.slice(8)}`; } }
-            // v20: 겹치는 사람만 합침(글 링크·취소) — 겹치지 않는 새 사람은 이 회차에 쌓지 않음 (전 회차 명단에 새 명단이 더해져 인원이 불어나던 문제)
-            const trs = (await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", ov.id).limit(1000)).data || [];
-            const mine = rows.filter((r: any) => trs.some((o: any) => (globalThis as any).RN_MERGE.same(r, o)));
-            const ins = await putRoster(co.id, ov.id, mine, moveOld);
+            // v21(2026-12-07): 이미 있는 회차에 저장 = 무조건 갱신 — 새 명단으로 덮어씀(없는 사람은 지움, 있는 사람은 글 링크·확인 체크 유지)
+            const mine = rows;
+            const ins = await putRoster(co.id, ov.id, rows, moveOld, true);
             if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
             await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 중 ${mine.length}명 ${ov.round_no}회차 기존 명단에 합침 (북마크 · 캠페인 ${rid} · 같은 명단 ${ov.n}명 일치 → 새 회차 안 만듦)` });
             const mm = mergeMsg(ins.m);
@@ -372,10 +372,7 @@ Deno.serve(async (req) => {
             if (!count) continue;
             // v16(2026-12-01): 같은 번호라고 아무 텍스트 회차나 붙이지 않음 — 이번 명단과 같은 블로거가 하나라도 있거나 마감일이 모집일 근처(±45일)인 회차만
             //  (두두푸드: 옛 계약 13회차 텍스트 명단 7명에 새 5명이 합쳐져 12명(취소 빼고 10팀)으로 보였음)
-            const { data: tr } = await sb.from("roster").select("nickname,name,phone,blog_url").eq("round_id", t.id).limit(1000);
-            const overlap = (tr || []).some((o: any) => rows.some((r: any) => (globalThis as any).RN_MERGE.same(r, o)));
-            const near = !!t.deadline && Math.abs(Date.parse(t.deadline) - Date.parse(cycle!)) <= 45 * 864e5;
-            if (!overlap && !near) continue;
+            // v21(2026-12-07): 같은 번호 텍스트 회차는 겹침·마감일 상관없이 그 회차로 보고 덮어씀 (옛 v16 겹침 조건 제거)
             const ad = await sb.from("rounds").update({ cycle_on: cycle, recruit_on: cycle }).eq("id", t.id).select("id,round_no,rn_campaign_id").single();
             if (!ad.error) { r0 = ad.data; takeover.push(`${wantNo}회차 기존 텍스트 명단(${count}명)에 합침`); }
             break;
@@ -426,7 +423,7 @@ Deno.serve(async (req) => {
       const saved = round ? (await sb.from("rounds").update(rowR).eq("id", round.id).select("id").single()) : (await sb.from("rounds").insert(rowR).select("id").single());
       if (saved.error) { results.push({ ...out, status: "error", company: co.name, msg: "회차 저장 실패: " + saved.error.message }); continue; }
       const roundId = saved.data.id;
-      const ins = await putRoster(co.id, roundId, rows, moveOld);
+      const ins = await putRoster(co.id, roundId, rows, moveOld, true); // v21: 회차 저장 = 덮어쓰기
       if (ins.error) { results.push({ ...out, status: "error", company: co.name, msg: "명단 저장 실패: " + ins.error.message }); continue; }
       await sb.from("company_events").insert({ company_id: co.id, actor: k.user_id, kind: "system", body: `리뷰노트 명단 ${rows.length}명 ${prev ? "갱신" : moveFrom ? "옮겨 저장" : "저장"} (북마크 · 캠페인 ${rid} · ${roundNo ? roundNo + "회차 · " : ""}발표 ${ann.slice(5)}${applied.length ? " · 달력 " + applied.join(", ") : ""}${takeover.length ? " · " + takeover.join(", ") : ""})` });
       results.push({ ...out, cancelled: rows.filter((r: any) => r.cancelled).length, status: prev || moveFrom ? "updated" : "saved", company: co.name + (roundNo ? "" : " · 회차 직접 입력"), round_no: roundNo, posts: ins.m?.posts || 0, ...((prev || takeover.length) && (mergeMsg(ins.m) || takeover.length) ? { msg: [...takeover, mergeMsg(ins.m)].filter(Boolean).join(" — ") } : {}), cycle, announce: ann, deadline, applied: applied.join(" · "), nick: rows.filter((r: any) => r.nickname).length, notes: rows.filter((r: any) => r.note).length, link: linkOf(co.id, cycle!) });
