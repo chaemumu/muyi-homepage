@@ -117,6 +117,18 @@
 .dr-ev{display:grid;gap:8px}
 .dr-ev .bubble{max-width:none}
 .dr-soon{font-size:12px;color:var(--t3)}
+.hist-chips{display:flex;gap:6px;flex-wrap:wrap}
+.hist-chip{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--t2);font-size:12px;font-weight:600;cursor:pointer}
+.hist-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hist-list{display:grid;gap:0;max-height:420px;overflow-y:auto}
+.hist-day{font-size:11px;font-weight:700;color:var(--t3);padding:10px 0 4px 18px}
+.hist-it{position:relative;margin-left:5px;padding:4px 0 10px 13px;border-left:2px solid var(--line)}
+.hist-it::before{content:'';position:absolute;left:-6px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--surface)}
+.hist-it.k-status::before{background:var(--amber)}.hist-it.k-pay::before{background:var(--green)}.hist-it.k-camp::before{background:#7C3AED}.hist-it.k-etc::before{background:var(--t4)}
+.hist-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--t1)}
+.hist-h small{font-size:11px;color:var(--t3)}
+.hist-d{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--t2);margin-top:3px;word-break:break-word}
+.hist-d .hl{color:var(--t3);min-width:68px}.hist-d s{color:var(--t3)}.hist-d b{color:var(--t1)}
 .bar{height:6px;background:var(--muted-2);border-radius:3px;overflow:hidden;min-width:60px}
 .bar i{display:block;height:100%;background:var(--green)}
 @media (max-width:720px){.dr-grid{grid-template-columns:1fr}}
@@ -537,11 +549,11 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       el('div', { className: 'dr-keys' }, [el('span', {}, [el('kbd', { text: 'J' }), ' ', el('kbd', { text: 'K' }), ' 다음·이전 업체']), el('span', {}, [el('kbd', { text: 'Ctrl S' }), ' 저장']), el('span', {}, [el('kbd', { text: 'Esc' }), ' 닫기']), el('span', {}, [el('kbd', { text: 'Ctrl K' }), ' 검색'])]),
     );
     const SECTIONS = client ? {
-      info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev)],
+      info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
       contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(D.wk), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: '서류 · 카드' }), el('div', { className: 'dr-empty', text: '사업자등록증·계약서 텍스트화, 카드 정보(대표만)는 다음 단계에서 추가됩니다.' })])],
-    } : { info: () => [infoForm(co), eventsView(co, D.ev)] };
+    } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
     show(tab);
   }
 
@@ -644,9 +656,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const { error } = await sb.from('companies').update(patch).eq('id', co.id);
       saveBtn.disabled = false;
       if (error) { toast('저장 실패: ' + error.message); return; }
-      const LBL = { run_status: '계약 상태', service_type: '구분', sales_owner: '영업 담당', manager_owner: '관리 담당', expo_event_id: '행사', founder_status: '창업 상태' };
-      const what = Object.keys(patch).map((k) => LBL[k]).filter(Boolean);
-      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: '정보 수정' + (what.length ? ': ' + [...new Set(what)].join(', ') : '') + (patch.service_type ? ` → ${patch.service_type}` : '') + (patch.run_status ? ` → ${patch.run_status}` : '') });
+      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: changeBody(co, patch) });
       state.dirty = false;
       toast('저장됨');
       reload();
@@ -684,9 +694,43 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       el('div', { className: 'actions' }, [co.map_url ? el('a', { className: 'btn', href: co.map_url, target: '_blank', rel: 'noopener', text: '지도 열기' }) : el('span'), saveBtn]),
     ]);
   }
+  // 변경 이력: 정보 수정 때 '칸: 이전 → 새 값'을 기록 (company_events.body 여러 줄) → 업체 상세 [변경 이력]에서 타임라인으로 봄
+  const CHG_LBL = { name: '업체명', brand: '브랜드', phone: '대표 연락처', store_phone: '매장 연락처', email: '이메일', address: '주소', map_url: '네이버 링크', rep_name: '대표자', rep_note: '대표 특징', category: '업종', notes: '특이사항', wish: '희망 업종·지역',
+    service_type: '구분', run_status: '계약 상태', expo_event_id: '행사', founder_status: '창업 상태', sales_owner: '영업 담당', manager_owner: '관리 담당' };
+  const chgVal = (k, v) => { if (v == null || v === '') return '(비어 있음)'; if (k === 'sales_owner' || k === 'manager_owner') return admins[v] || '(계정 없음)'; if (k === 'expo_event_id') return evLabel(evById(v)); const t = String(v).replace(/\s+/g, ' '); return t.length > 40 ? t.slice(0, 40) + '…' : t; };
+  function changeBody(co, patch) {
+    const lines = Object.keys(patch).filter((k) => CHG_LBL[k]).map((k) => `${CHG_LBL[k]}: ${chgVal(k, co[k])} → ${chgVal(k, patch[k])}`);
+    return '정보 수정' + (lines.length ? '\n' + lines.join('\n') : '');
+  }
+  const HIST_KIND = [['info', '정보', /^정보 수정|^영업 담당|^보관/], ['status', '상태·단계', /^(단계|계약 상태|확인 완료)/], ['pay', '결제·계약', /^(재계약|결제|세금계산서|계약|인수인계)/], ['camp', '체험단·가이드', /^(체험단|리뷰노트|가이드라인)/]];
+  const histKind = (b) => (HIST_KIND.find(([, , re]) => re.test(b)) || ['etc', '기타'])[0];
+  function historyView(evs) {
+    const sys = evs.filter((e) => e.kind === 'system').slice().reverse();
+    if (!sys.length) return null;
+    const wrap = el('div', { className: 'hist-list' });
+    let filter = 'all';
+    const chips = el('div', { className: 'hist-chips' });
+    const draw = () => {
+      [...chips.children].forEach((b) => b.classList.toggle('on', b.dataset.k === filter));
+      const rows = sys.filter((e) => filter === 'all' || histKind(e.body) === filter);
+      let lastDay = '';
+      wrap.replaceChildren(...(rows.length ? rows.flatMap((e) => {
+        const [head, ...detail] = String(e.body).split('\n'), day = kstDay(e.created_at), out = [];
+        if (day !== lastDay) { lastDay = day; out.push(el('div', { className: 'hist-day', text: day })); }
+        out.push(el('div', { className: 'hist-it k-' + histKind(e.body) }, [
+          el('div', { className: 'hist-h' }, [el('b', { text: head }), el('small', { text: `${admins[e.actor] || '시스템'} · ${new Date(e.created_at).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' })}` })]),
+          ...detail.map((l) => { const m = l.match(/^(.*?): (.*) → (.*)$/); return m ? el('div', { className: 'hist-d' }, [el('span', { className: 'hl', text: m[1] }), el('s', { text: m[2] }), el('span', { text: '→' }), el('b', { text: m[3] })]) : el('div', { className: 'hist-d', text: l }); }),
+        ]));
+        return out;
+      }) : [el('div', { className: 'dr-empty', text: '해당하는 이력이 없습니다.' })]));
+    };
+    [['all', `전체 ${sys.length}`], ...HIST_KIND.map(([k, l]) => [k, l])].forEach(([k, l]) => { const b = el('button', { type: 'button', className: 'hist-chip', text: l, onclick: () => { filter = k; draw(); } }); b.dataset.k = k; chips.append(b); });
+    draw();
+    return sec('변경 이력', [chips, wrap]);
+  }
   function eventsView(co, evs) {
     const list = el('div', { className: 'dr-ev' }, evs.length ? evs.map((e) => e.kind === 'system'
-      ? el('div', { className: 'sys', text: `${e.body} · ${admins[e.actor] || ''} ${kst(e.created_at)}` })
+      ? el('div', { className: 'sys', text: `${String(e.body).split('\n')[0]} · ${admins[e.actor] || ''} ${kst(e.created_at)}` })
       : el('div', { className: 'msg' + (e.actor === me ? ' mine' : '') }, [el('div', { className: 'msg-meta' }, [el('b', { text: admins[e.actor] || '관리자' }), kst(e.created_at)]), el('div', { className: 'bubble', text: e.body })]))
       : [el('div', { className: 'dr-empty', text: '아직 기록이 없습니다. 통화·미팅 내용을 남겨보세요.' })]);
     const input = el('textarea', { className: 'fi', rows: 2, placeholder: '상담 내용 남기기 (Enter 저장 · Shift+Enter 줄바꿈)' });
