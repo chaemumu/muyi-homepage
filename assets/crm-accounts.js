@@ -18,7 +18,13 @@
 .ac-tbl-wrap{overflow-x:auto}
 .ac-tbl tbody tr{cursor:default}
 .ac-tbl td:last-child{max-width:none;overflow:visible}
-@media (max-width:700px){.ac-tbl tr>:nth-child(2),.ac-tbl tr>:nth-child(4){display:none}.ac-acts{flex-direction:column;align-items:flex-end;padding:6px 0}.ac-tbl td{height:auto}}`;
+.ac-top{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.ac-top .hint{flex:1;min-width:220px}
+.ac-id{display:flex;align-items:center;gap:6px}.ac-id .fi{flex:1;min-width:0}.ac-id span{color:var(--t2);font-weight:700;white-space:nowrap}
+.ac-lbl{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--t2)}
+.ac-wait{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:#FEF3C7;color:#92400E;margin-left:6px}
+.ac-roles{display:flex;gap:8px}.ac-roles label{flex:1;display:flex;gap:6px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-weight:600;color:var(--t1);cursor:pointer}
+@media (max-width:700px){.ac-pm{width:100%}.ac-tbl tr>:nth-child(2),.ac-tbl tr>:nth-child(4){display:none}.ac-acts{flex-direction:column;align-items:flex-end;padding:6px 0}.ac-tbl td{height:auto}}`;
   if (!document.getElementById('ac-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'ac-css', textContent: css }));
 
   const call = async (body) => {
@@ -82,13 +88,42 @@
     setTimeout(() => input.select(), 0);
   }
 
+  function invite(reload) {
+    const local = el('input', { className: 'fi', placeholder: '아이디', autocomplete: 'off', spellcheck: false, inputMode: 'email', autocapitalize: 'none' });
+    const name = el('input', { className: 'fi', placeholder: '이름', autocomplete: 'off', maxLength: 30 });
+    const contact = el('input', { className: 'fi', type: 'email', placeholder: '선택 · 실제로 쓰는 메일 (예: gmail)', autocomplete: 'off' });
+    const radios = ['admin', 'master'].map((v) => el('input', { type: 'radio', name: 'ac-role', value: v, checked: v === 'admin' }));
+    const err = el('div', { className: 'ac-err' });
+    const send = el('button', { className: 'btn primary', text: '초대 메일 보내기' });
+    const L = modal('계정 생성 (초대)', [
+      el('label', { className: 'ac-lbl' }, ['아이디', el('div', { className: 'ac-id' }, [local, el('span', { text: '@muyi.co.kr' })])]),
+      el('label', { className: 'ac-lbl' }, ['이름', name]),
+      el('div', { className: 'ac-lbl' }, ['권한', el('div', { className: 'ac-roles' }, [
+        el('label', {}, [radios[0], '관리자']), el('label', {}, [radios[1], '마스터'])])]),
+      el('label', { className: 'ac-lbl' }, ['연락 메일 (선택)', contact]),
+      el('div', { className: 'ac-dim', text: '아이디는 @muyi.co.kr 로만 만들어집니다. 초대 메일(noreply@muyi.co.kr)의 링크에서 비밀번호를 두 번 입력하면 가입이 끝납니다. @muyi.co.kr 메일함이 없으면 연락 메일을 적으세요 — 두 곳 모두로 보냅니다. 마스터는 정산·계정 관리까지 쓸 수 있으니 꼭 필요한 사람에게만 주세요.' }), err,
+    ], [el('button', { className: 'btn', text: '취소', onclick: () => L.remove() }), send]);
+    send.onclick = async () => {
+      const id = local.value.trim().toLowerCase(), nm = name.value.trim();
+      if (!/^[a-z0-9][a-z0-9._-]{1,30}$/.test(id)) { err.textContent = '아이디는 영문 소문자·숫자·. _ - 만, 2자 이상'; return; }
+      if (!nm) { err.textContent = '이름을 입력하세요'; return; }
+      const role = radios.find((r) => r.checked).value;
+      send.disabled = true; send.textContent = '보내는 중…'; err.textContent = '';
+      try {
+        const r = await call({ action: 'invite', local: id, name: nm, role, contact_email: contact.value.trim() });
+        L.remove(); toast(`${nm}님 초대 메일 발송: ${(r.to || []).join(', ')}`); reload();
+      } catch (e) { err.textContent = e.message; send.disabled = false; send.textContent = '초대 메일 보내기'; }
+    };
+    setTimeout(() => local.focus(), 0);
+  }
+
   async function mount(box) {
     box.replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' }));
     let users;
     try { users = (await call({ action: 'list' })).users || []; }
     catch (e) { box.replaceChildren(el('div', { className: 'hint', text: '불러오지 못했습니다: ' + e.message })); return; }
     const rows = users.map((u) => el('tr', {}, [
-      el('td', { className: 'name' }, el('strong', { text: u.name || '-' })),
+      el('td', { className: 'name' }, [el('strong', { text: u.name || '-' }), u.confirmed ? null : el('span', { className: 'ac-wait', text: '가입 대기' })]),
       el('td', { text: u.email || '-' }),
       el('td', {}, el('span', { className: 'ac-role' + (u.role === 'master' ? ' master' : ''), text: u.role === 'master' ? '마스터' : '관리자' })),
       el('td', { className: 'ac-dim', text: fmt(u.last_sign_in_at) }),
@@ -98,7 +133,10 @@
       ])),
     ]));
     box.replaceChildren(
-      el('div', { className: 'hint', text: '비밀번호를 잊은 팀원: [재설정 메일]로 본인이 새로 정하게 하거나, 메일을 못 받는 경우 [임시 비밀번호]로 바로 바꿔 전달하세요.' }),
+      el('div', { className: 'ac-top' }, [
+        el('div', { className: 'hint', text: '새 팀원: [계정 생성]으로 초대 메일을 보내세요. 비밀번호를 잊은 팀원: [재설정 메일]로 본인이 새로 정하게 하거나, 메일을 못 받는 경우 [임시 비밀번호]로 바로 바꿔 전달하세요. [가입 대기]는 초대 링크를 아직 안 쓴 계정이며 [재설정 메일]로 다시 보낼 수 있습니다.' }),
+        el('button', { className: 'btn primary', text: '+ 계정 생성', onclick: () => invite(() => mount(box)) }),
+      ]),
       el('div', { className: 'card ac-card' }, el('div', { className: 'ac-tbl-wrap' }, el('table', { className: 'tbl ac-tbl' }, [
         el('thead', {}, el('tr', {}, ['이름', '이메일', '권한', '마지막 로그인', ''].map((t) => el('th', { text: t })))),
         el('tbody', {}, rows),

@@ -53,7 +53,7 @@
         auth: { getSession: async () => ({ data: { session } }), getUser: async () => ({ data: { user } }), onAuthStateChange() { return { data: { subscription: { unsubscribe() {} } } }; }, signOut: async () => ({}), signInWithPassword: async (a) => { (window.__signIn = window.__signIn || []).push(a); return a.password === (window.__SB_DATA || {}).__goodPw || !(window.__SB_DATA || {}).__goodPw ? {} : { error: { message: 'Invalid login credentials' } }; } },
         rpc: (n) => Promise.resolve({ data: (window.__SB_RPC || {})[n] ?? (/^is_/.test(n) ? true : []), error: null }), // is_admin · is_master = true (__SB_DATA.__rpc로 바꿀 수 있음)
         from: (t) => q(t),
-        functions: { invoke: async (n, o) => { (window.__fn = window.__fn || []).push({ n, body: o && o.body }); return { data: { nick: {}, notes: {}, posts: {} }, error: null }; } },
+        functions: { invoke: async (n, o) => { (window.__fn = window.__fn || []).push({ n, body: o && o.body }); const f = window.__fnData && window.__fnData[n]; if (f) return { data: typeof f === 'function' ? f(o && o.body) : f, error: null }; return { data: { nick: {}, notes: {}, posts: {} }, error: null }; } },
         storage: { from: () => q('__storage') },
         channel: () => { const c = { on: () => c, subscribe: () => c, unsubscribe() {} }; return c; },
         removeChannel() {},
