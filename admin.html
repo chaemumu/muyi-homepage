@@ -1368,7 +1368,6 @@ window.addEventListener('popstate', () => { if (me) routeFromHash(); });
 $('todayAdd').onclick = () => { showPage('inbox'); $('addForm').hidden = false; $('addForm').elements.name.focus(); };
 
 // ── 오늘 할 일: 방치된 신규 → 연락 밀린 문의 → 오늘 연락 예정. 누르면 문의함에서 그 건이 펼쳐진다 ──
-let todayMine = false;
 function openFromToday(id) {
   filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false }; $('q').value = '';
   view = 'table'; openId = id; showPage('inbox'); render();
@@ -1428,11 +1427,10 @@ function renderToday() {
   if (me && Date.now() - todayCoAt > 60000) loadTodayCompanies();
   const today = todayKst(), month = today.slice(0, 7);
   const all = groupRows().filter((r) => !isAd(r));
-  const mineOk = (r) => !todayMine || r.assignee === me;
   const active = (r) => !['계약', '종료'].includes(r.status);
-  const fresh = all.filter((r) => r.status === '신규' && firstResponse(r) == null && mineOk(r)).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  const fresh = all.filter((r) => r.status === '신규' && firstResponse(r) == null).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
   const freshIds = new Set(fresh.map((r) => r.id));
-  const due = all.filter((r) => mineOk(r) && active(r) && !freshIds.has(r.id) && r.next_contact_at);
+  const due = all.filter((r) => active(r) && !freshIds.has(r.id) && r.next_contact_at);
   const over = due.filter((r) => kstDay(r.next_contact_at) < today).sort((a, b) => new Date(a.next_contact_at) - new Date(b.next_contact_at));
   const todays = due.filter((r) => kstDay(r.next_contact_at) === today);
   const total = fresh.length + over.length + todays.length;
@@ -1458,11 +1456,10 @@ function renderToday() {
     el('div', { className: 'card todo-list' }, list.length ? list.map(mk) : [el('div', { className: 'todo-empty', text: '없습니다 👍' })]),
   ]);
   // 계약 업체 일정
-  const mineCo = (c) => !todayMine || c.sales_owner === me || c.manager_owner === me;
   const T = todayCo ? {
-    renew: todayCo.renew.filter((x) => mineCo(x.co)), recruit: todayCo.recruit.filter((x) => mineCo(x.co)),
-    posting: todayCo.posting.filter((x) => mineCo(x.co)), checklist: todayCo.checklist.filter((x) => mineCo(x.co)), review: todayCo.review,
-    exec: [...todayCo.exec.empty, ...todayCo.exec.low].filter((x) => mineCo(x.co)), stale: todayCo.exec.stale.filter((x) => mineCo(x.co)),
+    renew: todayCo.renew, recruit: todayCo.recruit,
+    posting: todayCo.posting, checklist: todayCo.checklist, review: todayCo.review,
+    exec: [...todayCo.exec.empty, ...todayCo.exec.low], stale: todayCo.exec.stale,
   } : null;
   const coTotal = T ? T.renew.length + T.recruit.length + T.posting.length + T.checklist.length + T.review.length + T.exec.length + T.stale.length : 0;
   const coItem = (c, memo, dueEl) => el('div', { className: 'todo-row', onclick: () => openCompanyFromToday(c.id) }, [
@@ -1480,7 +1477,7 @@ function renderToday() {
     el('div', { className: 'hello' }, [el('img', { className: 'hello-oct', src: grand ? '/assets/brand/muyi-char.webp' : '/assets/brand/muyi-char-idea.webp', alt: '', width: 74, height: 74 }),
       el('div', { className: 'hello-tx' }, [el('span', { className: 'hello-date', text: new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' }) }), el('h2', { text: `${name}님, 오늘 처리할 일 ${grand}건` }),
       el('span', { text: grand ? '위에서부터 차례로 처리하세요.' : '밀린 일이 없습니다. 오늘도 수고하셨어요!' })]),
-      el('button', { className: 'chip' + (todayMine ? ' on' : ''), type: 'button', text: '내 담당만', onclick: () => { todayMine = !todayMine; renderToday(); } })].filter(Boolean)),
+    ].filter(Boolean)),
     el('div', { className: 'kpi-row' }, [
       kpi('문의 처리', total, `신규 ${fresh.length} · 밀림 ${over.length} · 오늘 ${todays.length}`),
       kpi('계약 업체 일정', T ? coTotal : '…', T ? `체험단 ${T.recruit.length} · 재계약 ${T.renew.length} · 소진 ${T.exec.length} · 체크 ${T.checklist.length} · 확인 ${T.review.length}` : '불러오는 중'),
