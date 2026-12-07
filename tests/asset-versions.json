@@ -28,8 +28,8 @@
     "hash": "947b867d5658b8ba"
   },
   "assets/crm-companies.js": {
-    "v": 12,
-    "hash": "9195e4a892f6fe37"
+    "v": 13,
+    "hash": "c2ddada2fc4759cd"
   },
   "assets/crm-import.js": {
     "v": 3,
@@ -40,8 +40,8 @@
     "hash": "d8bf6a7ab6c6ae98"
   },
   "assets/crm-settle.js": {
-    "v": 8,
-    "hash": "2ee6c6668aa65610"
+    "v": 9,
+    "hash": "25a653e2f0d8e111"
   },
   "assets/crm-sms.js": {
     "v": 5,

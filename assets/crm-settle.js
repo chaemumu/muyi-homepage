@@ -20,6 +20,7 @@
   const KINDS = ['결제', '환불', '환수', '지급'];
   // 결제방식 4가지 · 세금계산서/입금확인은 완료 ↔ 미처리 두 상태
   const PAY_METHODS = ['개인 카드', '개인 현금', '법인 카드', '법인 현금'];
+  const isCard = (v) => /카드/.test(String(v ?? '')); // 결제방식이 카드(개인·법인)면 세금계산서는 자동 '완료'
   const normPay = (v) => { if (v == null || v === '') return null; const x = String(v), t = /카드/.test(x) ? '카드' : /현금|계좌|이체/.test(x) ? '현금' : null; return t ? `${/법인/.test(x) ? '법인' : '개인'} ${t}` : x; };
   const isDone = (v) => /완료|확인/.test(String(v || '')) && !/필요|미처리|미완료/.test(String(v || ''));
   const doneVal = (v) => (isDone(v) ? '완료' : '미처리');
@@ -174,7 +175,8 @@
     const cur = normPay(r.pay_method);
     const sel = el('select', { className: 'pm-sel' + (cur ? '' : ' empty'), title: '결제방식', onclick: (e) => e.stopPropagation() },
       [el('option', { value: '', text: '선택' }), ...PAY_METHODS.map((v) => el('option', { value: v, text: v, selected: v === cur })), cur && !PAY_METHODS.includes(cur) ? el('option', { value: cur, text: cur, selected: true }) : null].filter(Boolean));
-    sel.onchange = async () => { const v = sel.value || null; if (await patchRow(r, { pay_method: v })) { sel.classList.toggle('empty', !v); toast(`결제방식 → ${v || '없음'}`); } else sel.value = cur || ''; };
+    // 카드 = 세금계산서 자동 완료 (DB 트리거 ledger_card_tax와 같은 규칙)
+    sel.onchange = async () => { const v = sel.value || null; if (await patchRow(r, { pay_method: v, ...(isCard(v) ? { tax_invoice: '완료' } : {}) })) { sel.classList.toggle('empty', !v); toast(`결제방식 → ${v || '없음'}`); if (isCard(v)) draw(); } else sel.value = cur || ''; };
     return el('td', {}, sel);
   };
   const toggleCell = (r, k, label) => {
@@ -272,6 +274,7 @@
       tax_invoice: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.tax_invoice) }))),
       checked: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.checked) }))), memo: fi({ rows: 2, value: r.memo || '' }, 'textarea'),
     };
+    F.pay_method.addEventListener('change', () => { if (isCard(F.pay_method.value)) F.tax_invoice.value = '완료'; });
     const owners = el('datalist', { id: 'st-owners' }, [...new Set([...S.people.map((p) => p.name), ...Object.values(admins)])].map((n) => el('option', { value: n })));
     F.owner_name.addEventListener('change', () => { const p = S.people.find((x) => x.name === F.owner_name.value.trim()); if (p && !F.rate.value) F.rate.value = p.rate * 100; });
     let execItems = r.exec_items || null;
@@ -298,7 +301,7 @@
       const row = { paid_on: F.paid_on.value, settle_month: F.settle_month.value || F.paid_on.value.slice(0, 7), owner_name: F.owner_name.value.trim() || null, company_name: F.company_name.value.trim() || null,
         item: F.item.value.trim() || null, kind: F.kind.value, amount_won: num(F.amount_won.value), exec_won: num(F.exec_won.value), exec_items: execItems,
         incentive_rate: num(F.rate.value) != null ? num(F.rate.value) / 100 : null, incentive_fixed_won: num(F.fixed.value),
-        pay_method: F.pay_method.value || null, tax_invoice: F.tax_invoice.value, checked: F.checked.value, memo: F.memo.value.trim() || null };
+        pay_method: F.pay_method.value || null, tax_invoice: isCard(F.pay_method.value) ? '완료' : F.tax_invoice.value, checked: F.checked.value, memo: F.memo.value.trim() || null };
       const { error } = isNew ? await sb.from('ledger').insert({ ...row, created_by: me }) : await sb.from('ledger').update(row).eq('id', r.id);
       if (error) { err.textContent = '저장 실패: ' + error.message; return; }
       layer.remove(); toast('저장됨'); draw();

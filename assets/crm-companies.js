@@ -113,6 +113,11 @@
 .dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:top}
 .dr-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
 .dr-tbl tr:last-child td{border-bottom:0}
+.ct-meta{display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--t3)}
+.ct-meta small{font-size:11px}
+.ct-i{width:18px;height:18px;min-width:18px;border:1px solid var(--line);border-radius:50%;font:italic 600 11px/1 serif;padding:0}
+.ct-h{padding:8px 0;border-bottom:1px solid var(--line-2);font-size:13px;line-height:1.6}
+.ct-h b{display:block;color:var(--t1)}
 .dr-note{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--t1);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .dr-ev{display:grid;gap:8px}
 .dr-ev .bubble{max-width:none}
@@ -538,7 +543,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     );
     const SECTIONS = client ? {
       info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev)],
-      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(D.wk), holdsView(D.hd)],
+      contract: () => [contractsView(D.ct, co), deliverablesView(D.dl), worksView(D.wk), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: '서류 · 카드' }), el('div', { className: 'dr-empty', text: '사업자등록증·계약서 텍스트화, 카드 정보(대표만)는 다음 단계에서 추가됩니다.' })])],
     } : { info: () => [infoForm(co), eventsView(co, D.ev)] };
@@ -701,10 +706,69 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
     return sec('상담 기록', [list, input]);
   }
-  function contractsView(cts) {
-    return sec(`계약 이력 ${cts.length}건`, table(['구분', '결제일', '금액', '기간', '재계약 예정', '결제·세금계산서', '메모'],
+  // ── 계약 이력: 한 줄 = 계약 1건. [수정]은 그 줄만 UPDATE (새 계약·정산 원장 행을 만들지 않음). 수정 시각·수정자는 DB 트리거가 기록 ──
+  const stamp = (t) => { const d = new Date(t); return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const CT_LBL = { paid_at: '결제일', amount_won: '금액', period_months: '기간(개월)', period_text: '기간', renew_due: '재계약 예정', product: '상품', pay_method: '결제 방식', tax_invoice: '세금계산서', owner_name: '결제 담당', memo: '메모', kind: '구분' };
+  function contractsView(cts, co) {
+    const who = (id) => admins[id] || '';
+    const metaOf = (c) => c.updated_at ? el('div', { className: 'ct-meta' }, [
+      el('small', { text: `수정 ${stamp(c.updated_at)}${who(c.updated_by) ? ' · ' + who(c.updated_by) : ''}` }),
+      el('button', { className: 'icon-btn ct-i', type: 'button', title: '수정 이력 보기', 'aria-label': '수정 이력 보기', text: 'i', onclick: () => historyModal(c) })]) : null;
+    return sec(`계약 이력 ${cts.length}건`, table(['구분', '결제일', '금액', '기간', '재계약 예정', '결제·세금계산서', '메모', ''],
       cts.map((c) => [c.kind || '—', day(c.paid_at), won(c.amount_won), c.period_text || (c.period_months ? c.period_months + '개월' : '—'), day(c.renew_due),
-        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2]));
+        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', el('div', {}, [c.memo || c.owner_name || '—', metaOf(c)]),
+        el('button', { className: 'btn sm', type: 'button', text: '수정', onclick: () => editContract(co, c) })]), [2]));
+  }
+  async function historyModal(c) {
+    const body = el('div', { className: 'pm-b' }, el('div', { className: 'hint', text: '불러오는 중…' }));
+    const layer = layerOf('수정 이력', [body], [el('button', { className: 'btn lg', type: 'button', text: '닫기', onclick: () => layer.remove() })]);
+    const { data, error } = await sb.from('contract_history').select('*').eq('contract_id', c.id).order('created_at', { ascending: false }).limit(100);
+    const box = layer.querySelector('.pm-b');
+    if (error) { box.replaceChildren(el('div', { className: 'err', text: '이력을 불러오지 못했습니다: ' + error.message })); return; }
+    box.replaceChildren(...(data?.length ? data.map((h) => el('div', { className: 'ct-h' }, [
+      el('b', { text: `${stamp(h.created_at)} · ${who(h.actor) || '—'}` }),
+      ...Object.entries(h.changes || {}).map(([k, [a, b]]) => el('div', { text: `${CT_LBL[k] || k}: ${a ?? '—'} → ${b ?? '—'}` }))])) : [el('div', { className: 'hint', text: '수정 이력이 없습니다.' })]));
+    function who(id) { return admins[id] || ''; }
+  }
+  function editContract(co, c) {
+    const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
+    const opt = (list, cur) => [...new Set([...list, cur].filter(Boolean))].map((v) => el('option', { value: v, text: v, selected: v === cur }));
+    const F = {
+      paid_at: f('input', { type: 'date', value: day(c.paid_at) === '—' ? '' : day(c.paid_at) }),
+      amount_won: f('input', { inputMode: 'numeric', value: c.amount_won != null ? Number(c.amount_won).toLocaleString() : '' }),
+      period_months: f('input', { type: 'number', min: 1, value: c.period_months ?? '' }),
+      renew_due: f('input', { type: 'date', value: day(c.renew_due) === '—' ? '' : day(c.renew_due) }),
+      product: f('input', { value: c.product || '' }),
+      pay_method: f('select', {}, [el('option', { value: '', text: '—' }), ...opt(['개인 카드', '개인 현금', '법인 카드', '법인 현금'], c.pay_method)]),
+      tax_invoice: f('select', {}, [el('option', { value: '', text: '—' }), ...opt(['발행 필요', '발행 완료', '해당 없음'], c.tax_invoice)]),
+      owner_name: f('select', {}, [el('option', { value: '', text: '—' }), ...opt(Object.values(admins), c.owner_name)]),
+      memo: f('textarea', { rows: 2, value: c.memo || '' }),
+    };
+    F.amount_won.oninput = () => { const d = F.amount_won.value.replace(/\D/g, ''); F.amount_won.value = d ? Number(d).toLocaleString() : ''; };
+    const err = el('div', { className: 'err' });
+    const saveBtn = el('button', { className: 'btn primary lg', type: 'button', text: '수정 저장', onclick: save });
+    const layer = layerOf(`계약 정보 수정 · ${co.name}`, [
+      el('div', { className: 'dr-grid' }, [lab('결제일자', F.paid_at), lab('결제금액 (원)', F.amount_won), lab('기간 (개월)', F.period_months), lab('재계약 예정일', F.renew_due),
+        lab('상품', F.product), lab('결제 방식', F.pay_method), lab('세금계산서', F.tax_invoice), lab('결제 담당', F.owner_name)]),
+      lab('메모', F.memo),
+      el('div', { className: 'hint', text: '이 계약 한 건만 고칩니다. 새 계약·정산 행은 만들지 않고, 정산 원장에 이미 연결된 한 줄만 같이 반영됩니다.' }), err,
+    ], [el('button', { className: 'btn lg', type: 'button', text: '취소', onclick: () => layer.remove() }), saveBtn]);
+    async function save() {
+      err.textContent = '';
+      const next = { paid_at: F.paid_at.value || null, amount_won: Number(F.amount_won.value.replace(/\D/g, '')) || null, period_months: Number(F.period_months.value) || null,
+        renew_due: F.renew_due.value || null, product: F.product.value.trim() || null, pay_method: F.pay_method.value || null, tax_invoice: F.tax_invoice.value || null,
+        owner_name: F.owner_name.value || null, memo: F.memo.value.trim() || null };
+      const patch = {}; Object.entries(next).forEach(([k, v]) => { if ((c[k] ?? null) !== v && String(c[k] ?? '').slice(0, 10) !== String(v ?? '')) patch[k] = v; });
+      if (!Object.keys(patch).length) { err.textContent = '바뀐 내용이 없습니다'; return; }
+      if ('amount_won' in patch && !patch.amount_won) { err.textContent = '결제금액을 입력하세요'; return; }
+      if ('paid_at' in patch && !patch.paid_at) { err.textContent = '결제일자를 입력하세요'; return; }
+      if ('period_months' in patch) patch.period_text = patch.period_months ? patch.period_months + '개월' : null;
+      saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
+      const { error } = await sb.from('contracts').update(patch).eq('id', c.id);
+      if (error) { err.textContent = '저장 실패: ' + error.message; saveBtn.disabled = false; saveBtn.textContent = '수정 저장'; return; }
+      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: '계약 정보 수정: ' + Object.keys(patch).map((k) => CT_LBL[k]).filter(Boolean).join(', ') });
+      layer.remove(); toast('계약 정보 수정됨'); reload(); open(co.id, 'info');
+    }
   }
   function deliverablesView(dls) {
     return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '요청', '완료', '잔여', '진행'],
@@ -1033,6 +1097,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const amount = Number(F.amount.value.replace(/\D/g, '')) || null;
       if (!F.paid.value) { err.textContent = '결제일자를 입력하세요'; return; }
       if (!amount) { err.textContent = '결제금액을 입력하세요'; return; }
+      if ((D?.ct || []).some((x) => day(x.paid_at) === F.paid.value && Number(x.amount_won) === amount)) { err.textContent = '같은 날짜·금액의 결제가 이미 있습니다. 정보만 고치려면 계약 이력의 [수정]을 쓰세요 (새로 등록하면 정산 행이 또 생깁니다)'; return; }
       const cash = /현금/.test(F.method.value);
       const cardDigits = F.cardNo.value.replace(/\D/g, '');
       if (!cash && cardDigits && cardDigits.length < 15) { err.textContent = '카드번호 자리 수를 확인하세요'; return; }
