@@ -308,6 +308,39 @@ module.exports = [
     },
   },
   {
+    name: "콘텐츠 탭: ⚑ 데드라인(작업 기간과 따로) · 지나면 빨강 · '업로드 완료' = '업로드'(취소선 없음) · 데드라인 저장",
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-20T10:00:00+09:00', data: {
+        content_items: [
+          { id: 'k1', title: '브이로그', channel: '유튜브', status: '편집', starts_on: '2026-12-01', ends_on: '2026-12-05', due_on: '2026-12-18' }, // 지남 + 업로드 전 = 빨강
+          { id: 'k2', title: '릴스', channel: '숏폼·릴스', status: '업로드 완료', starts_on: '2026-12-02', ends_on: '2026-12-03', due_on: '2026-12-04' }, // 예전 값
+          { id: 'k3', title: '다음 달 기획', channel: '블로그', status: '기획', starts_on: '2027-01-20', ends_on: '2027-01-22', due_on: '2026-12-28' }, // 기간은 다음 달, 데드라인만 이번 달
+        ],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      const flags = await p.$$eval('.ct-day', (ds) => ds.filter((d) => d.querySelector('.ct-due')).map((d) => { const f = d.querySelector('.ct-due'); return d.dataset.d + ':' + f.innerText + (f.classList.contains('late') ? ':late' : '') + (f.classList.contains('up') ? ':up' : ''); }));
+      assert.deepEqual(flags, ['2026-12-04:⚑ 릴스:up', '2026-12-18:⚑ 브이로그:late', '2026-12-28:⚑ 다음 달 기획'], JSON.stringify(flags));
+      const up = await p.locator('.ct-grid .ct-bar', { hasText: '릴스' }).first().evaluate((b) => ({ done: b.classList.contains('done'), deco: getComputedStyle(b.querySelector('.tt')).textDecorationLine, st: b.querySelector('.st').innerText }));
+      assert.deepEqual(up, { done: true, deco: 'none', st: '✓' });
+      assert.equal(await p.locator('.ct-grid .ct-bar', { hasText: '다음 달 기획' }).count(), 0, '기간이 다음 달이면 막대는 없음');
+      // ⚑ 누르면 수정 창: 상태 '업로드' 선택돼 있음 · 데드라인 바꿔 저장
+      await p.locator('.ct-due', { hasText: '릴스' }).click(); await p.waitForSelector('.ct-pm');
+      assert.equal(await p.locator('.ct-pm .chip.on', { hasText: /^업로드$/ }).count(), 1);
+      await p.locator('.ct-pm input[type=date]').nth(2).fill('2026-12-06');
+      await p.locator('.ct-pm button', { hasText: /^저장$/ }).click(); await p.waitForTimeout(300);
+      const w = (await writes(p, 'content_items')).find((x) => x.op === 'update');
+      assert.ok(w && w.filt.id === 'k2' && w.payload.due_on === '2026-12-06' && w.payload.status === '업로드', JSON.stringify(w));
+      // 새 콘텐츠: 데드라인 안 넣으면 due_on 칸을 아예 안 보냄 (SQL 실행 전에도 등록 가능)
+      await p.locator('.cal-side .btn.primary', { hasText: '콘텐츠 추가' }).click(); await p.waitForSelector('.ct-pm');
+      await p.locator('.ct-pm input').first().fill('새 콘텐츠');
+      await p.locator('.ct-pm button', { hasText: /^등록$/ }).click(); await p.waitForTimeout(300);
+      const ins = (await writes(p, 'content_items')).find((x) => x.op === 'insert');
+      assert.ok(ins && ins.payload.title === '새 콘텐츠' && !('due_on' in ins.payload), JSON.stringify(ins));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 칩 끌기: 저장값 없는 다음 달 칩(지금 회차 표시)을 끌어도 회차·모|완 그대로 → 옮긴 뒤에도 모든 달 같은 표시',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {
