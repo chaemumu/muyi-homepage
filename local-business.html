@@ -527,7 +527,7 @@ a{color:inherit}
 #cred>*{position:relative;z-index:1}
 .cred-head{padding:0 var(--pad);text-align:center;margin-bottom:clamp(1.4rem,3vw,2rem);display:flex;flex-direction:column;align-items:center;gap:.2rem}
 /* 로고 벽 위 한 문장 — 숫자(사업장 수)는 바로 위 히어로에 이미 있어 반복 대신 '함께한다'는 사실 자체를 어필 포인트로 키움 */
-.cred-head .cred-n{font-family:'Plus Jakarta Sans','Noto Sans KR',sans-serif;font-size:clamp(1.15rem,2.8vw,1.6rem);font-weight:800;letter-spacing:-.02em;color:#0a0a1a;line-height:1.4;word-break:keep-all}
+.cred-head .cred-n{font-family:'Plus Jakarta Sans','Noto Sans KR',sans-serif;font-size:clamp(1.15rem,2.8vw,1.6rem);font-weight:800;letter-spacing:-.02em;color:#0a0a1a;line-height:1.4;word-break:keep-all;text-wrap:balance}
 .cred-head .cred-n em{color:var(--brand);font-style:normal}
 .mq{
   overflow:hidden;position:relative;
@@ -614,12 +614,13 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   font-size:clamp(1.55rem,4vw,2.9rem);font-weight:800;line-height:1.24;letter-spacing:-.035em;
   word-break:keep-all;text-wrap:balance;margin-bottom:.9rem;color:var(--text);
 }
-.sec-p{font-size:clamp(.9rem,1.8vw,1.04rem);color:var(--text-sub);line-height:1.8;word-break:keep-all}
+.sec-p{font-size:clamp(.9rem,1.8vw,1.04rem);color:var(--text-sub);line-height:1.8;word-break:keep-all;text-wrap:pretty}
+.nw{white-space:nowrap}
 
 /* ═══ S03. PAIN ═══ */
 #pain{background:var(--bg)}
 /* 공감을 먼저 잡아야 하는 줄이라 본문보다 크고 진하게 */
-.pain-lead{font-size:clamp(1.05rem,2.4vw,1.3rem);font-weight:700;color:var(--text)}
+.pain-lead{font-size:clamp(1.05rem,2.4vw,1.3rem);font-weight:700;color:var(--text);text-wrap:pretty}
 .pain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(.85rem,1.8vw,1.3rem)}
 .pain-c{
   position:relative;padding:clamp(1.5rem,2.8vw,2.1rem);
@@ -925,6 +926,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 .ft-in{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:1.6rem}
 .ft-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.2rem;padding-bottom:1.6rem;border-bottom:1px solid var(--line)}
 .ft-links{display:flex;flex-wrap:wrap;gap:.5rem 2rem}
+@media(min-width:900px){.ft-links{display:grid;grid-template-columns:repeat(3,auto);gap:.9rem 2.6rem}}
 .ft-card{display:flex;align-items:center;gap:.65rem;color:var(--text);text-decoration:none}
 .ft-card-ic{
   width:34px;height:34px;border-radius:9px;flex-shrink:0;

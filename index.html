@@ -419,6 +419,7 @@ body.scroll-mode #p-prob,body.scroll-mode #p-orbit,body.scroll-mode #p-svc,body.
 body.scroll-mode #nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent}
 body.scroll-mode #nav:not(.nav-dark) .logo-img{filter:url(#svg-blue)}
 body.scroll-mode #nav .nav-cta{background:var(--c-brand);color:#fff}
+body.scroll-mode #nav:not(.nav-dark){background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(10,10,26,.06)}
 body.scroll-mode .nav-dark #nav,body.scroll-mode #nav.nav-dark{background:transparent}
 /* prob 카드 — 화이트 배경 유지 */
 body.scroll-mode .prob-card{background:#f9f9fc;border-color:rgba(10,10,26,.07)}
@@ -932,6 +933,7 @@ button.cli-case{font-family:inherit;width:100%;cursor:pointer;color:inherit}
 .ct-footer-switch:hover svg{transform:translateX(2px)}
 .ct-footer-meta{font-size:.72rem;color:rgba(10,10,26,.32);letter-spacing:.02em;line-height:1.6}
 .ct-footer-meta i{font-style:normal;margin:0 .25rem}
+.ct-footer-meta span{white-space:nowrap}
 .ct-footer-meta{margin:0}
 .ct-footer-meta+.ct-footer-meta{margin-top:.15rem}
 .ct-ft-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
@@ -956,6 +958,7 @@ button.cli-case{font-family:inherit;width:100%;cursor:pointer;color:inherit}
 .ct-ft-card:hover small,.ct-ft-card:focus-visible small{opacity:1;transform:none}
 /* 호버가 없는 터치 기기는 항상 노출 */
 @media(hover:none){.ct-ft-tx small{opacity:1;transform:none}}
+@media(hover:hover) and (min-width:768px){.ct-ft-tx small{position:absolute;top:100%;left:0}}
 .ct-ft-copy{font-size:.72rem;color:rgba(10,10,26,.32)}
 .ct-ft-lnk{font-size:.78rem;letter-spacing:.04em;color:rgba(10,10,26,.45);text-decoration:none;transition:color .3s}
 .ct-ft-lnk:hover{color:var(--c-brand)}
@@ -1096,7 +1099,7 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
 .ct-chip-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
 .ct-chip-row{display:flex;flex-wrap:wrap;gap:.55rem}
 .ct-chip-b{font-family:inherit;text-align:left;padding:.72rem .95rem;border-radius:var(--radius-sm);border:1px solid var(--c-border);background:#fff;color:#0a0a1a;cursor:pointer;transition:all var(--dur-mid) var(--ease-out);font-size:.86rem;font-weight:600;line-height:1.3}
-#ctTypeGrid .ct-chip-b{min-height:46px;display:flex;flex-direction:column;justify-content:center}
+#ctTypeGrid .ct-chip-b{min-height:46px;display:flex;flex-direction:column;justify-content:center;word-break:keep-all}
 .ct-chip-b span{display:block;font-size:.68rem;font-weight:500;color:var(--c-subtle);margin-top:.15rem}
 .ct-chip-b:hover{border-color:rgba(30,16,199,.35);transform:translateY(-1px)}
 .ct-chip-b.sel{background:var(--c-brand);border-color:var(--c-brand);color:#fff}
@@ -1278,7 +1281,7 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
   #p-svc::before{content:'SERVICES · 서비스';display:block;font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--c-brand);font-weight:800;margin:0 var(--edge-pad) .5rem;order:-2}
   #p-svc::after{content:'흐름 기반으로 설계된 7개 서비스';display:block;font-size:clamp(1.25rem,5vw,1.6rem);font-weight:800;color:#0a0a1a;line-height:1.3;margin:0 var(--edge-pad) 1.4rem;letter-spacing:-.02em;word-break:keep-all;font-family:'Noto Sans KR',sans-serif;order:-1}
   /* 모바일: hover가 없으므로 케이스를 가로 스와이프 카드로 노출 */
-  .svc-preview{display:flex;position:static;width:100%;min-height:0;height:auto;align-self:auto;overflow-x:auto;overflow-y:hidden;gap:.7rem;padding:.2rem var(--edge-pad) 1.2rem;margin-top:1.2rem;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .svc-preview{display:flex;position:relative;z-index:2;scroll-padding-inline:var(--edge-pad);width:100%;min-height:0;height:auto;align-self:auto;overflow-x:auto;overflow-y:hidden;gap:.7rem;padding:.2rem var(--edge-pad) 1.2rem;margin-top:1.2rem;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .svc-preview::-webkit-scrollbar{display:none}
   .svc-prev-img{position:relative;inset:auto;flex:0 0 80%;aspect-ratio:16/10;clip-path:none!important;border-radius:14px;overflow:hidden;scroll-snap-align:start}
   .svc-prev-img img{position:absolute;inset:0}
@@ -1703,6 +1706,7 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
       </div>
       <div class="svc-item-right">
         <span class="svc-kpi-tag">한가온 한방병원</span>
+        <span class="svc-arrow">→</span>
       </div>
     </div>
     <div class="svc-item" data-i="4">
