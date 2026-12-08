@@ -14,3 +14,4 @@ docs
 weekly
 # Claude Code 설정·스킬(impeccable 등) — 사이트 비공개
 .claude
+skills-lock.json
