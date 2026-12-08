@@ -30,6 +30,7 @@
 6. OG 이미지: `npm pack @fontsource/noto-sans-kr@5.1.1` → 압축 풀기 → `FONT_DIR=<package 폴더> node scripts/og-images.js` (임시 폴더는 저장소 밖에)
 7. 주소 연결: `vercel.json` redirects(`/insights/<slug>.html` → `/insights/<slug>`)·rewrites(반대), `sitemap.xml`(기존 insights 항목 형식, lastmod=날짜), `llms.txt` 칼럼 목록에 한 줄
 8. `weekly/<날짜>/` 파일 작성 (`naver-blog.md`·`report.md`, brunch.md는 중단 중)
+   - **AI 말투 다듬기**(2026-12-08~): `naver-blog.md`를 다 쓴 뒤 `.claude/skills/humanizer-ko/SKILL.md`(Humanizer KO, 파일 모드)를 읽고 그 규칙대로 제자리에서 다듬는다. 단, 이 형식은 유지: `[문오·문아 상담소]` 제목, `**문아**:`/`**문오**:` 대사 표기, 질문형 소제목·첫 문장 핵심 답, `한눈에 정리`·FAQ, `[사진: …]` 자리, 해시태그, 숫자·가격(공개 값 그대로). 새 사실·숫자 추가 금지. 다듬은 뒤 분량(1,500~2,500자) 다시 확인, report.md에 '말투 다듬기 완료 + 주요 수정 3줄 이내' 기록
 9. `node tests/run.js landings` → 통과 확인 (실패 시 고쳐서 다시. 3번 넘게 실패하면 머지하지 말고 PR 초안으로 남기고 report.md에 이유)
 10. 커밋·푸시 → PR 생성(초안 아님, 본문에 주제·주소·테스트 결과) → GitHub Actions `CRM tests` 통과 확인 → `gh api -X PUT repos/chaemumu/muyi-homepage/pulls/<n>/merge -f merge_method=squash`
 11. 머지 후 배포되면 `https://www.muyi.co.kr/insights/<slug>` 200 확인 → report.md에 기록(머지 후 커밋이 필요하면 report는 project-files 쪽만 갱신)
