@@ -2338,9 +2338,10 @@ function setupMarquee(){
   mqReady=true;
   /* 가로로 긴 텍스트형 로고와 달리 심볼형은 같은 높이에서 작아 보인다.
      비율로 갈라 클래스를 붙인다. 복제보다 먼저 해야 사본에도 반영된다. */
+  /* 비율은 width/height 속성으로 판단 — 이미지 로드(lazy)와 무관하게 바로 계산된다 */
   document.querySelectorAll('#credRows .cred-i img').forEach(function(img){
-    if(!img.naturalHeight)return;
-    if(img.naturalWidth/img.naturalHeight<2.2)img.parentElement.classList.add('is-mark');
+    var w=+img.getAttribute('width'),h=+img.getAttribute('height');
+    if(w&&h&&w/h<2.2)img.parentElement.classList.add('is-mark');
   });
   document.querySelectorAll('[data-mq-set]').forEach(function(set){
     var items=Array.prototype.slice.call(set.children);
@@ -2358,20 +2359,11 @@ function setupMarquee(){
     track.style.setProperty('animation-duration',Math.round(travel/speed)+'s','important');
   });
 }
-/* 로고 폭이 파일마다 달라, 이미지가 로드되기 전에 재면 폭이 0으로 잡혀
-   세트가 수십 배로 과다 복제된다. 로드를 기다렸다가 세팅한다. */
-(function(){
-  var imgs=[].slice.call(document.querySelectorAll('#credRows img'));
-  var left=imgs.filter(function(i){return !i.complete;}).length;
-  if(!left){setupMarquee();return;}
-  imgs.forEach(function(i){
-    if(i.complete)return;
-    var done=function(){if(--left<=0)setupMarquee();};
-    i.addEventListener('load',done,{once:true});
-    i.addEventListener('error',done,{once:true});
-  });
-  setTimeout(setupMarquee,4000); /* 일부 이미지가 끝내 안 오면 그냥 진행 */
-})();
+/* 로고 <img>에 width/height 속성이 있어 로드 전에도 폭이 정확하므로 바로 세팅한다.
+   예전엔 이미지 로드(최대 4초)를 기다렸는데, 그 사이 CSS 기본 duration으로 돌다가
+   duration이 바뀌는 순간 진행률이 다시 계산돼 로고가 수천 px 순간이동했다(=엄청 빠르게 지나감).
+   reduced-motion 환경에선 그 4초 동안 .01ms 무한 반복으로 깜빡이기도 했다. */
+setupMarquee();
 
 /* ══════════ 5. FAQ 아코디언 (한 번에 하나) ══════════ */
 var faqItems=Array.prototype.slice.call(document.querySelectorAll('.faq-i'));
