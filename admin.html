@@ -350,6 +350,20 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .skel{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--muted) 0%,var(--muted-2) 50%,var(--muted) 100%);background-size:200% 100%;animation:skel 1.2s ease-in-out infinite}
 @keyframes skel{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}.drawer{animation:none}}
+/* 마이크로 인터랙션: 눌림·버튼 로딩·토스트 아이콘·스켈레톤 목록·방치 펄스 (모션 줄이기 설정이면 꺼짐) */
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.loading{pointer-events:none;opacity:.85}
+.btn.loading::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.toast::before{content:"✓";flex-shrink:0;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--green);color:#fff}
+.toast.err::before{content:"!";background:var(--red)}
+.skel-list{display:grid;gap:10px;padding:4px 0}
+.skel-list .skel{height:14px;animation-delay:calc(var(--i)*80ms)}
+.skel-list .skel:nth-child(3n+1){width:92%}.skel-list .skel:nth-child(3n+2){width:78%}.skel-list .skel:nth-child(3n){width:64%}
+#lateAlert svg,#lateAlert .dot{animation:late-pulse 2s ease-in-out infinite}
+@keyframes late-pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.btn.loading::before,#lateAlert svg,#lateAlert .dot{animation:none}.btn:active{transform:none}}
 /* ⌘K 빠른 검색 */
 .cmdk-layer{position:fixed;inset:0;background:rgba(10,10,20,.32);backdrop-filter:blur(2px);z-index:2500;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
 .cmdk{width:min(620px,100%);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 64px rgba(10,10,30,.28);overflow:hidden;animation:rise .14s ease-out}
@@ -630,7 +644,8 @@ function el(tag, props = {}, kids = []) {
   for (const c of [].concat(kids)) if (c) n.append(c);
   return n;
 }
-function toast(t) { const x = $('toast'); x.textContent = t; x.classList.add('show'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('show'), 1600); }
+function toast(t) { const x = $('toast'), bad = /실패|못했|못합니다|없습니다|필수|만 올릴|수 없/.test(t); x.textContent = t; x.classList.toggle('err', bad); x.classList.add('show'); clearTimeout(x._t); x._t = setTimeout(() => x.classList.remove('show'), bad ? 3200 : 1600); }
+const skelList = (n = 6) => el('div', { className: 'skel-list', 'aria-label': '불러오는 중' }, Array.from({ length: n }, (_, i) => el('span', { className: 'skel', style: `--i:${i}` })));
 const kst = (iso) => new Date(iso).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' });
 const kstDay = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const todayKst = () => kstDay(new Date());
@@ -1080,7 +1095,7 @@ function bizSection(r) {
       BIZ_FIELDS.forEach(([k]) => { row[k] = inputs[k].value.trim() || null; });
       if (!row.brn) { toast('사업자등록번호는 필수입니다'); return; }
       row.brn_checksum_ok = bizBrnOk(row.brn);
-      saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
+      saveBtn.disabled = true; saveBtn.classList.add('loading'); saveBtn.textContent = '저장 중…';
       try {
         const path = `${r.id}/${crypto.randomUUID()}.${p.blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
         const up = await sb.storage.from('biz-docs').upload(path, p.blob, { contentType: p.blob.type });
@@ -1091,7 +1106,7 @@ function bizSection(r) {
         await sb.from('contact_events').insert({ contact_id: r.id, actor: me, kind: 'note', body: `${BIZ_NOTE} ${row.company_name || ''} ${row.brn}` });
         URL.revokeObjectURL(p.url); delete bizPending[r.id]; bizCache[r.id] = data;
         await reloadEvents(r.id); toast('사업자등록증 저장됨'); render();
-      } catch (e) { toast('저장하지 못했습니다: ' + e.message); saveBtn.disabled = false; saveBtn.textContent = '확인하고 저장'; }
+      } catch (e) { toast('저장하지 못했습니다: ' + e.message); saveBtn.disabled = false; saveBtn.classList.remove('loading'); saveBtn.textContent = '확인하고 저장'; }
     }
     const cancel = el('button', { className: 'btn', type: 'button', text: '취소', onclick: () => { URL.revokeObjectURL(p.url); delete bizPending[r.id]; draw(); } });
     box.replaceChildren(el('div', { className: 'biz-edit' }, [el('img', { src: p.url, alt: '사업자등록증 압축본' }),
@@ -1137,9 +1152,9 @@ $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault(); $('loginMsg').textContent = '';
   if (pwMode === 'set') {
     if ($('password').value !== $('password2').value) { $('loginMsg').textContent = '두 비밀번호가 다릅니다. [보기]를 눌러 확인하세요.'; $('password2').focus(); return; }
-    const btn = $('loginBtn'); btn.disabled = true; btn.textContent = '저장 중…';
+    const btn = $('loginBtn'); btn.disabled = true; btn.classList.add('loading'); btn.textContent = '저장 중…';
     const { data: up, error } = await sb.auth.updateUser({ password: $('password').value });
-    btn.disabled = false;
+    btn.disabled = false; btn.classList.remove('loading');
     if (error) { btn.textContent = '비밀번호 저장'; $('loginMsg').textContent = '저장 실패: ' + (/different from the old/i.test(error.message) ? '예전과 다른 비밀번호를 입력하세요.' : error.message); return; }
     // 저장 완료 → 링크로 받은 임시 로그인은 끝내고(모든 기기 로그아웃), 새 비밀번호로 직접 로그인해 저장을 확인한다
     const email = up?.user?.email || $('email').value;
@@ -1321,11 +1336,11 @@ function askMasterPw() {
     $('mpwCancel').onclick = () => done(false);
     $('mpwForm').onsubmit = async (e) => {
       e.preventDefault();
-      okBtn.disabled = true; err.textContent = '';
+      okBtn.disabled = true; okBtn.classList.add('loading'); err.textContent = '';
       const email = $('meEmail').textContent;
       const probe = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       const { error } = await probe.auth.signInWithPassword({ email, password: inp.value });
-      okBtn.disabled = false;
+      okBtn.disabled = false; okBtn.classList.remove('loading');
       if (error) { err.textContent = '비밀번호가 맞지 않습니다.'; inp.select(); return; }
       try { sessionStorage.setItem(MPW_KEY, me + ':' + Date.now()); } catch {}
       done(true);
@@ -1351,10 +1366,10 @@ function showPage(p, { push = true } = {}) {
   if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=79').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
-    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' })); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
+    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'import' && !$('importBody').childElementCount) {
-    $('importBody').replaceChildren(el('div', { className: 'hint', text: '불러오는 중…' }));
+    $('importBody').replaceChildren(skelList());
     const go = () => window.CRM_IMPORT.mount($('importBody'));
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
