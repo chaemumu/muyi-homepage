@@ -5,10 +5,18 @@
 ## 결과물
 1. 홈페이지 칼럼 1편: `/insights/<slug>` (PR → 테스트 통과 시 squash 머지 → Vercel 자동 배포)
 2. `weekly/<YYYY-MM-DD>/` (월요일 날짜, KST) — 같은 PR에 커밋. `weekly/`는 `.vercelignore`로 사이트 비공개
-   - `brunch.md` — 브런치용 원고 (홈페이지 글을 브런치 톤으로 다듬은 것, 끝에 홈페이지 글 링크)
-   - `naver-blog.md` — 네이버 블로그용 원고. **같은 주제로 새로 쓴다(복붙·문단 재배열 금지)** — 다른 도입 사례, 다른 소제목, 더 구어체, 짧은 문단, 이미지 자리 `[사진: …]` 표시, 끝에 해시태그 10개 내외
-   - `report.md` — 주제 선정 이유, 홈페이지 주소, PR 링크, 테스트 결과, 머지 여부, 브런치·블로그 게시 방법(아래 '사람이 할 일')
-3. `/mnt/project-files/weekly/<YYYY-MM-DD>/`가 있으면 같은 세 파일을 거기에도 복사
+   - ~~`brunch.md`~~ — **당분간 만들지 않음**(2026-12-08, 블로그 집중. 브런치 작가 신청 반려). 재개 시: 홈페이지 글을 브런치 톤으로 다듬고 끝에 홈페이지 글 링크
+   - `naver-blog.md` — 법인 네이버 블로그(https://blog.naver.com/muyicorp) 연재 **[문오·문아 상담소]** 원고 (2026-12-08~). **같은 주제로 새로 쓴다(홈페이지 칼럼 복붙·문단 재배열 금지)**. 목표는 '사장님이 이해하기 쉽게'
+     - 캐릭터: 무이 문어 두 마리. **문아**(여) = 사장님 입장에서 궁금한 걸 묻는 쪽, **문오**(남) = 실무와 데이터로 쉽게 답하는 쪽. 대사는 `**문아**: …` / `**문오**: …` 형식
+     - 제목: `[문오·문아 상담소] ` + 검색 키워드가 들어간 제목 (예: `[문오·문아 상담소] 네이버 플레이스 리뷰, 사장님이 먼저 답글 달아야 하는 이유`)
+     - 구성: ① 도입 대화 2~3줄(문아의 고민·질문) → ② 본문(소제목 3~4개, 짧은 문단, 쉬운 말, 정보 위주, 체크리스트) — 중간에 짧은 대화 1번(2~3줄, 헷갈리는 부분 되묻기) → ③ 마무리 대화(핵심 한 줄 정리 + 무이 무료 진단 안내 자연스럽게) → 해시태그 10개 내외
+     - **GEO·SEO 기준**: 제목·첫 문단에 핵심 키워드, 소제목은 사장님이 검색할 질문형(`## 리뷰 답글, 꼭 달아야 하나요?`), 소제목 바로 아래 첫 문장에 핵심 답(AI 검색이 그대로 인용할 수 있게), 끝에 `한눈에 정리`(3~5줄) + 짧은 FAQ 2~3개
+     - **분량**: 1,500~2,500자. 주제와 직접 관련된 내용만 — 곁가지·일반론·회사 자랑 넣지 않기, 알차게
+     - 대화는 양념이다: 정보는 본문이 전달하고, 대화가 글의 절반을 넘지 않게. 전문 용어는 처음 나올 때 한 줄로 풀어 쓰기
+     - 이미지 자리 `[사진: …]` 표시 (캐릭터 컷은 `[사진: 문오·문아 캐릭터 — 상황 설명]`)
+     - 숫자 규칙은 아래 '금지'와 같음(캐릭터 대사도 공개된 값만)
+   - `report.md` — 주제 선정 이유, 홈페이지 주소, PR 링크, 테스트 결과, 머지 여부, 블로그 게시 방법(아래 '사람이 할 일')
+3. `/mnt/project-files/weekly/<YYYY-MM-DD>/`가 있으면 같은 파일을 거기에도 복사
 
 ## 순서
 1. `main` 최신으로 `claude/weekly-column-<YYYYMMDD>` 브랜치 생성
@@ -21,7 +29,7 @@
 5. `node scripts/build-landings.js` → `insights/<slug>.html`·`insights/index.html` 생성
 6. OG 이미지: `npm pack @fontsource/noto-sans-kr@5.1.1` → 압축 풀기 → `FONT_DIR=<package 폴더> node scripts/og-images.js` (임시 폴더는 저장소 밖에)
 7. 주소 연결: `vercel.json` redirects(`/insights/<slug>.html` → `/insights/<slug>`)·rewrites(반대), `sitemap.xml`(기존 insights 항목 형식, lastmod=날짜), `llms.txt` 칼럼 목록에 한 줄
-8. `weekly/<날짜>/` 세 파일 작성
+8. `weekly/<날짜>/` 파일 작성 (`naver-blog.md`·`report.md`, brunch.md는 중단 중)
 9. `node tests/run.js landings` → 통과 확인 (실패 시 고쳐서 다시. 3번 넘게 실패하면 머지하지 말고 PR 초안으로 남기고 report.md에 이유)
 10. 커밋·푸시 → PR 생성(초안 아님, 본문에 주제·주소·테스트 결과) → GitHub Actions `CRM tests` 통과 확인 → `gh api -X PUT repos/chaemumu/muyi-homepage/pulls/<n>/merge -f merge_method=squash`
 11. 머지 후 배포되면 `https://www.muyi.co.kr/insights/<slug>` 200 확인 → report.md에 기록(머지 후 커밋이 필요하면 report는 project-files 쪽만 갱신)
@@ -33,5 +41,5 @@
 - 칼럼 외 파일(index.html, 폼, 추적 코드, CRM) 수정 금지. 생성 파일(`insights/*.html`)은 직접 고치지 말고 build로만
 
 ## 사람이 할 일 (report.md에 적어 줄 것)
-- 브런치: `brunch.md` 붙여 넣어 발행 → 브런치 주소를 `landings-data.js` 해당 글 `brunch`에 넣으면 홈페이지 글 끝에 링크가 붙음(다음 주 자동 실행 때 같이 반영 가능 — report에 주소를 알려 주면 됨)
-- 네이버 블로그: `naver-blog.md` 붙여 넣고 `[사진: …]` 자리에 사진 넣어 발행
+- (중단 중) 브런치: `brunch.md` 붙여 넣어 발행 → 브런치 주소를 `landings-data.js` 해당 글 `brunch`에 넣으면 홈페이지 글 끝에 링크가 붙음(다음 주 자동 실행 때 같이 반영 가능 — report에 주소를 알려 주면 됨)
+- 네이버 블로그: `naver-blog.md`를 법인 블로그 https://blog.naver.com/muyicorp 에 붙여 넣고 `[사진: …]` 자리에 사진(캐릭터 컷 포함) 넣어 발행
