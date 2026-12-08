@@ -11,3 +11,6 @@ backup
 docs
 # 주간 칼럼 원고(브런치·네이버 블로그·리포트) — 사이트 비공개
 weekly
+# AI 스킬 파일 — 사이트 비공개
+.claude
+skills-lock.json
