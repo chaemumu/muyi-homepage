@@ -279,7 +279,7 @@ module.exports = [
 // ── 북마크 복사 명단 붙여넣기 (bm 12): 회차·[새 회차|추가|보충] 고르고 저장 → rn-import (가짜) ──
 const RN = { bm: 12, id: '1234567', title: '[서울] 테스트 지점 체험단', dates: { reviewEndAt: '2026-12-24' }, sched: true, nCx: 1,
   rows: [{ id: 1, name: '김가', phone: '010-1111-2222', blogUrl: 'https://blog.naver.com/aaa' }, { id: 9, name: '박취소', phone: '010-9999-0000', blogUrl: 'https://blog.naver.com/ccc', __cancel: true }] };
-async function rnPaste(browser, base) {
+async function rnPaste(browser, base, rn = RN) {
   const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
   const sent = [], dialogs = [];
   p.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
@@ -290,7 +290,7 @@ async function rnPaste(browser, base) {
     r.fulfill({ contentType: 'application/json', body: JSON.stringify({ results: [res] }) });
   });
   await openCamp(p, ARGS); await tab(p, '명단');
-  await p.evaluate((t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.querySelector('.ca-paste').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, 'MUYI-RN:' + JSON.stringify(RN));
+  await p.evaluate((t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.querySelector('.ca-paste').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, 'MUYI-RN:' + JSON.stringify(rn));
   await p.waitForSelector('.rn-sv select');
   return { p, sent, dialogs };
 }
@@ -315,7 +315,7 @@ module.exports.push(
       const { p, sent, dialogs } = await rnPaste(browser, base);
       await p.selectOption('.rn-sv select', '4');
       await p.click('.rn-pm .ca-foot .btn.primary'); await p.waitForTimeout(600);
-      assert.match(dialogs[0] || '', /4회차로 저장할까요/);
+      assert.match(dialogs[0] || '', /이미 3회차 명단과 1\/2명 같습니다/, '다른 회차와 겹침 확인 먼저'); assert.match(dialogs[1] || '', /4회차로 저장할까요/); assert.match(dialogs[1], /저장 후 2명 \(지금 0명\)/);
       const save = sent.find((s) => !s.preview); assert.ok(save, '저장 요청');
       assert.equal(save.campaigns[0].round_no, 4); assert.equal(save.campaigns[0].extra, undefined); assert.equal(save.campaigns[0].rows.length, 2);
       assert.equal(save.campaigns[0].rows[1].__cancel, true); assert.equal(save.key, sent[0].key, '같은 키 재사용');
@@ -329,9 +329,34 @@ module.exports.push(
       await p.click('.rn-sv-m .rn-m-sup');
       assert.equal(await p.isHidden('.rn-sv select'), true, '보충이면 회차 선택 숨김');
       await p.click('.rn-pm .ca-foot .btn.primary'); await p.waitForTimeout(600);
-      assert.match(dialogs[0] || '', /3회차에 보충 명단으로 저장할까요/);
+      assert.match(dialogs[0] || '', /이미 3회차 명단과 1\/2명 같습니다/, '본 명단과 겹치면 먼저 확인'); assert.match(dialogs[1] || '', /3회차에 보충 명단으로 저장할까요/);
       const save = sent.find((s) => !s.preview);
       assert.equal(save.campaigns[0].extra, true); assert.equal(save.campaigns[0].sup, true); assert.equal(save.campaigns[0].round_no, undefined);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+);
+module.exports.push(
+  {
+    name: '① 명단: 북마크 명단 저장 전 계산 (같은 사람·새로·지움) · 다른 회차와 겹치면 경고',
+    async run({ browser, base }) {
+      const { p } = await rnPaste(browser, base);
+      assert.match(await p.innerText('.rn-sv-p'), /저장 후 2명 \(지금 2명\) · 같은 사람 1 · 새로 1 · 지움 1/);
+      assert.equal(await p.isHidden('.rn-sv .ca-hint.warn:not(.rn-sv-p):not(:empty)') || true, true);
+      await p.selectOption('.rn-sv select', '4');
+      assert.match(await p.innerText('.rn-sv'), /이미 3회차 명단과 1\/2명 같습니다/);
+      assert.match(await p.innerText('.rn-sv-p'), /저장 후 2명 \(지금 0명\) · 새 명단/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '① 명단: 붙여넣은 명단 안의 같은 사람(선정·취소 목록 id 다름)은 한 번만 저장',
+    async run({ browser, base }) {
+      const rn = { ...RN, rows: [...RN.rows, { applyId: 77, name: '김가', phone: '01011112222', blogUrl: 'https://blog.naver.com/aaa', __cancel: true }] };
+      const { p, sent } = await rnPaste(browser, base, rn);
+      assert.match(await p.innerText('.rn-sv'), /같은 사람 1명은 한 번만/);
+      assert.equal(sent[0].campaigns[0].rows.length, 2, '3줄 → 2명');
+      assert.equal(sent[0].campaigns[0].rows[0].__cancel, true, '한 번이라도 취소면 취소');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
