@@ -24,13 +24,13 @@
   const brandOf = (co) => (co.brand || String(co.name || '').split(/\s+/)[0] || '').trim();
   const loadLib = (src) => new Promise((ok, ng) => { if (window.XLSX) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ng(new Error('엑셀 라이브러리를 불러오지 못했습니다')); document.head.appendChild(s); });
   const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} 복사됨`); } catch { toast('복사 실패 — 직접 선택해서 복사하세요'); } };
-  // ── 리뷰노트 북마크 (1개로 전부): 리뷰노트에 로그인된 브라우저에서 누르면 선정 명단을 CRM에 바로 저장 ──
+  // ── 리뷰노트 북마크 (1개로 전부): 리뷰노트에 로그인된 브라우저에서 누르면 선정 명단(취소 포함)·마감일을 읽어 복사 ──
   //  · 체험단 진행(캠페인) 화면(주소에 캠페인 번호)에서만 동작 → 그 캠페인 명단만. 다른 화면이면 안내만 (2026-11-20~)
-  //  · 리뷰노트 계정은 저장하지 않음 (그 브라우저 로그인으로 리뷰노트 자체 API 호출). CRM에는 개인 키로 Edge Function rn-import에 보냄
-  //  · 이 함수는 리뷰노트 페이지 안에서 실행되므로 바깥 변수를 쓰지 않는다 (KEY·FN은 북마크를 만들 때 문자열로 바꿔 넣음)
+  //  · 리뷰노트 계정은 저장하지 않음 (그 브라우저 로그인으로 리뷰노트 자체 API 호출)
+  //  · bm 12(2026-12-09~): 리뷰노트가 CSP로 외부 저장 요청을 막아 북마크는 복사만 함 → CRM 발표 상세 ① 명단에 붙여넣으면 CRM이 rn-import로 저장(rnSave)
+  //  · 이 함수는 리뷰노트 페이지 안에서 실행되므로 바깥 변수를 쓰지 않는다
   function rnGrab() {
     (async () => {
-      const KEY = '__RN_KEY__', FN = '__RN_FN__';
       const box = (() => { let b = document.getElementById('muyi-rn'); if (!b) { b = document.createElement('div'); b.id = 'muyi-rn'; b.style.cssText = 'position:fixed;z-index:2147483647;right:16px;top:16px;width:380px;max-height:80vh;overflow:auto;padding:16px;border-radius:12px;background:#1E10C7;color:#fff;font:13px/1.55 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.3)'; document.body.appendChild(b); } return b; })();
       const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const say = (h) => { box.innerHTML = '<div style="display:flex;justify-content:space-between;gap:8px"><b>MUYI · 리뷰노트 명단</b><button data-x style="border:0;background:none;color:#fff;cursor:pointer;font-size:16px">✕</button></div>' + h; box.querySelector('[data-x]').onclick = () => box.remove(); };
@@ -161,54 +161,27 @@
           } catch (e) { if (/로그인/.test(e.message)) throw e; errs.push('명단 ' + e.message); }
         }
         if (!camps.length) { say('이 캠페인에 선정된 블로거가 없습니다.' + (errs.length ? `<br><small style="opacity:.7">${esc(errs.slice(0, 3).join(' · '))}</small>` : '')); return; }
-        const send = async (cs, preview) => { const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: KEY, bm: 11, campaigns: cs, preview: !!preview }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'CRM 응답 ' + r.status); return j.results || []; };
-        // 2026-11-25~: 먼저 업체와 '명단 없는 다음 회차'만 확인(preview) → 회차를 입력·확인해야 저장 (잘못 누름 방지)
-        say(`CRM에서 업체·회차 확인 중… (${camps.length}개 캠페인)`);
-        let res = await send(camps, true);
-        const LBL = { saved: ['저장', '#7CF2B0'], updated: ['갱신', '#7CF2B0'], same: ['이미 저장', '#cfd2ff'], pick: ['업체 선택', '#FFD27A'], confirm: ['회차 확인', '#FFD27A'], no_cycle: ['모집일 없음', '#FFB4B4'], conflict: ['확인 필요', '#FFB4B4'], empty: ['명단 없음', '#cfd2ff'], error: ['실패', '#FFB4B4'] };
-        // 회차 드롭다운 (2026-11-26~): 1 ~ 최대 회차 + 맨 아래 '추가 명단 생성'(새 회차 없이 명단 있는 마지막 회차에 붙임 · 마감일 = 이 일정)
-        // 2026-11-27~ '＋ 보충 명단' = 추가 명단과 같이 회차는 안 늘리고 마지막 회차에 명단만 붙임(이름 'N회차 보충', 마감일 없으면 그 회차 마감)
-        // 2026-12-01~: [새 회차] [추가 명단] [보충 명단] 버튼 3개(회차 드롭다운은 새 회차일 때만) — 기본 = 새 회차(저장돼 있던 추가·보충이면 그대로)
-        const mode = {}, sel = {};
-        const modeOf = (r, i) => mode[i] || (r.saved_extra ? (r.saved_sup ? 'sup' : 'extra') : 'new');
-        const rOpts = (r, i) => { const def = sel[i] !== undefined ? sel[i] : String(r.saved_extra ? (r.next || '') : (r.next || '')), max = Math.max(20, (r.next || 0) + 5, r.saved_no || 0, ...(r.have || []));
-          return `<option value="" ${def ? '' : 'selected'}>회차 선택</option>` + Array.from({ length: max }, (_, k) => k + 1).map((n) => `<option value="${n}" ${String(n) === def ? 'selected' : ''}>${n}회차${(r.have || []).includes(n) ? ' · 명단 있음' : ''}${n === r.saved_no && !r.saved_extra ? ' · 지금 저장' : ''}</option>`).join(''); };
-        const modeBtns = (r, i) => { const m = modeOf(r, i); return `<div style="display:flex;gap:4px;margin-bottom:6px">` + [['new', '새 회차', true], ['extra', r.last ? `추가 명단 (${r.last}회차)` : '추가 명단', !!r.last], ['sup', r.last ? `보충 명단 (${r.last}회차)` : '보충 명단', !!r.last]].map(([k, t, on]) => `<button data-m="${i}:${k}" ${on ? '' : 'disabled'} style="flex:1;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:6px 8px;font:inherit;font-weight:700;cursor:${on ? 'pointer' : 'not-allowed'};opacity:${on ? 1 : .4};background:${m === k ? '#fff' : 'none'};color:${m === k ? '#1E10C7' : '#fff'}">${t}</button>`).join('') + '</div>'; };
-        const paint = () => {
-          const ok = res.filter((r) => r.status === 'saved' || r.status === 'updated').length, wait = res.filter((r) => r.status === 'confirm').length;
-          say(`<div style="margin:6px 0 10px">${wait ? `회차를 확인하고 [저장]을 눌러주세요 · ` : ''}${ok}개 저장 · 전체 ${res.length}개</div>` + res.map((r, i) => { const [t, c] = LBL[r.status] || [r.status, '#fff'];
-            return `<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.18)"><div><b style="color:${c}">${t}</b> ${esc(r.company || r.title)} <small style="opacity:.7">${r.count}명${r.cancelled ? ' · 취소 ' + r.cancelled : ''}${r.round_no ? ' · ' + r.round_no + '회차' + (r.extra ? (r.sup ? ' 보충 명단' : ' 추가 명단') : '') : ''}</small></div>` + (r.applied ? `<div style="font-size:12px;opacity:.9">달력 반영: ${esc(r.applied)}</div>` : '') + (r.status === 'confirm' ? `<div style="font-size:12px;opacity:.9">취소 ${(camps.find((c) => c.id === r.id) || camps[0])?.nCx ? (camps.find((c) => c.id === r.id) || camps[0]).nCx + '명 같이 저장(명단에 취소로 표시)' : '인원을 리뷰노트에서 못 찾음 — 리뷰노트 취소자 목록을 한 번 연 뒤 다시 누르면 같이 가져옵니다'}</div>` : '') + (r.status === 'confirm' && camps[0]?.dates?.reviewEndAt ? `<div style="font-size:12px;opacity:.9">마감일 ${esc(camps[0].dates.reviewEndAt)}${camps[0].sched ? ' (일정 확인 창)' : ' (캠페인 정보)'}</div>` : '')
-              + (r.status === 'confirm' ? `<div style="font-size:12px;opacity:.9;margin:2px 0 6px">${esc(r.msg || '')}${r.have && r.have.length ? `<br>명단 있는 회차: ${esc(r.have.join(', '))}` : ''}</div>${modeBtns(r, i)}<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select data-n="${i}" style="height:30px;border:0;border-radius:6px;padding:0 6px;font:inherit;color:#111;max-width:200px;display:${modeOf(r, i) === 'new' ? 'inline-block' : 'none'}">${rOpts(r, i)}</select> <span>${modeOf(r, i) === 'new' ? '(으)로' : '으로'}</span> <button data-s="${i}" style="border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer;background:#fff;color:#1E10C7">저장</button> <button data-c="${i}" style="border:1px solid rgba(255,255,255,.6);background:none;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer">업체 바꾸기</button></div>`
-                : r.link ? `<a href="${esc(r.link)}" target="_blank" style="color:#fff;font-weight:700">CRM에서 점주 안내 열기 ›</a>` : `<small style="opacity:.8">${esc(r.msg || '')}</small>`)
-              + (r.status === 'pick' && r.candidates && r.candidates.length ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">' + r.candidates.map((cd) => `<button data-i="${i}" data-co="${esc(cd.id)}" style="border:0;border-radius:6px;padding:3px 8px;cursor:pointer">${esc(cd.name)}</button>`).join('') + '</div>' : '') + '</div>'; }).join(''));
-          box.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const [i, k] = b.dataset.m.split(':'); mode[i] = k; paint(); });
-          box.querySelectorAll('[data-n]').forEach((el2) => el2.onchange = () => { sel[el2.dataset.n] = el2.value; });
-          box.querySelectorAll('[data-co]').forEach((b) => b.onclick = async () => { const i = +b.dataset.i, cp = camps.find((c) => c.id === res[i].id); b.textContent = '확인 중…'; try { const [r] = await send([{ ...cp, company_id: b.dataset.co }], true); res[i] = r; } catch (e) { res[i] = { ...res[i], status: 'error', msg: e.message }; } paint(); });
-          // 업체가 틀렸을 때: 업체명을 입력 → 그 이름으로 다시 찾기(하나면 회차 확인, 여러 개면 고르기)
-          box.querySelectorAll('[data-c]').forEach((b) => b.onclick = async () => {
-            const i = +b.dataset.c, r0 = res[i], nm = (prompt('CRM 업체명 (일부만 입력해도 됨)', r0.company || '') || '').trim(); if (!nm) return;
-            const cp = camps.find((c) => c.id === r0.id); b.textContent = '찾는 중…';
-            try { const [r] = await send([{ ...cp, search: nm, company_id: undefined }], true); res[i] = r; } catch (e) { res[i] = { ...r0, status: 'error', msg: e.message }; } paint();
-          });
-          // 회차 확인 → 입력한 회차로 저장 (명단이 이미 있는 회차면 한 번 더 물어봄)
-          box.querySelectorAll('[data-s]').forEach((b) => b.onclick = async () => {
-            const i = +b.dataset.s, r0 = res[i], md = modeOf(r0, i), v = md === 'new' ? box.querySelector(`[data-n="${i}"]`).value : md, sup = v === 'sup', x = v === 'extra' || sup, n = x ? 0 : Math.floor(Number(v)), XN = sup ? '보충 명단' : '추가 명단';
-            if (!x && !(n > 0)) { alert('저장할 회차를 골라주세요'); return; }
-            const dl = camps[0]?.dates?.reviewEndAt;
-            if (x && !sup && !dl) { alert('이 캠페인 일정에서 마감일을 찾지 못해 추가 명단을 만들 수 없습니다.\n리뷰노트 [일정 확인]에 마감일이 있는지 확인해주세요.'); return; }
-            const moveNote = r0.saved_no != null || r0.saved_extra ? ((x ? r0.saved_extra : !r0.saved_extra && n === r0.saved_no) ? '\n(지금 저장된 명단을 갱신합니다)' : `\n※ 지금 저장된 명단은 ${x ? XN : '이 회차'}으로 옮겨집니다`) : '';
-            if (!confirm(x ? `${r0.company} ${r0.last}회차에 ${XN}으로 저장할까요?\n· 새 회차는 만들지 않습니다\n· 마감일 ${dl || `없음 (${r0.last}회차 마감일 사용)`}${dl ? ' (이 일정 기준)' : ''}${moveNote}` : `${r0.company} ${n}회차로 저장할까요?${(r0.have || []).includes(n) && n !== r0.saved_no ? `\n※ ${n}회차에는 이미 명단이 있습니다` : ''}${moveNote}`)) return;
-            const cp = camps.find((c) => c.id === r0.id); b.textContent = '저장 중…'; b.disabled = true;
-            try { const [r] = await send([{ ...cp, company_id: r0.company_id, ...(x ? { extra: true, ...(sup ? { sup: true } : {}) } : { round_no: n }) }]); res[i] = r; } catch (e) { res[i] = { ...r0, status: 'error', msg: e.message }; } paint();
-          });
-        };
-        paint();
+        // bm 12 (2026-12-09~): 리뷰노트가 외부 주소로 보내는 걸 막음(CSP connect-src) → 북마크는 읽어서 복사만.
+        //  CRM 발표 상세 ① 명단에서 회차·[새 회차|추가 명단|보충 명단]을 고르고 붙여넣으면 CRM이 저장(마감일이 다르면 마감 칩도 고침)
+        const c = camps[0], dl = c.dates && c.dates.reviewEndAt;
+        const text = 'MUYI-RN:' + JSON.stringify({ bm: 12, id: c.id, title: c.title, dates: c.dates, sched: c.sched, nCx: c.nCx, rows: c.rows });
+        const cp = async () => { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok; } };
+        say(`<div style="margin:6px 0 10px"><b>${esc(c.title)}</b><div>선정 ${c.rows.length - c.nCx}명${c.nCx ? ` · 취소 ${c.nCx}명 같이 복사` : ''}</div>`
+          + (c.nCx ? '' : '<div style="font-size:12px;opacity:.9">취소 인원을 리뷰노트에서 못 찾음 — 리뷰노트 취소자 목록을 한 번 연 뒤 다시 누르면 같이 가져옵니다</div>')
+          + `<div>리뷰노트 마감일 <b data-dl>${dl ? esc(dl) : '못 찾음'}</b>${dl ? `<small style="opacity:.7"> (${c.sched ? '일정 확인 창' : '캠페인 정보'})</small>` : ''}</div></div>`
+          + '<button data-cp style="width:100%;border:0;border-radius:8px;padding:10px;font:inherit;font-weight:800;cursor:pointer;background:#fff;color:#1E10C7">명단 복사</button>'
+          + '<div style="font-size:12px;opacity:.9;margin-top:8px">CRM 발표 상세 ① 명단에서 회차와 [새 회차·추가 명단·보충 명단]을 고르고 붙여넣기(Ctrl+V) 하세요. 마감일이 CRM과 다르면 저장할 때 마감 칩을 고칩니다.</div>'
+          + (errs.length ? `<small style="display:block;opacity:.6;margin-top:6px">${esc(errs.slice(0, 3).join(' · '))}</small>` : ''));
+        const b = box.querySelector('[data-cp]'), done = (ok) => { b.textContent = ok ? '복사됨 ✓ — CRM에 붙여넣으세요' : '명단 복사 (한 번 더 눌러주세요)'; };
+        b.onclick = async () => done(await cp());
+        cp().then((ok) => { if (ok) done(true); });
       } catch (e) { say('<div style="margin-top:6px">' + esc(e.message) + '</div><small style="opacity:.8">리뷰노트에 로그인된 상태인지 확인해주세요.</small>'); }
     })();
   }
   const RN_FN = 'https://pacyhanuwuizcxwoggen.supabase.co/functions/v1/rn-import';
-  const rnBookmark = (key) => 'javascript:' + encodeURIComponent('(' + rnGrab.toString().replace('__RN_KEY__', key).replace('__RN_FN__', RN_FN) + ')()');
-  // 개인 키: 북마크 안에만 있고 DB에는 sha256만 (rn_keys). 다시 만들면 예전 북마크는 멈춤
+  const RN_BM = 12; // 북마크 버전 (rn-import는 bm<11이면 '다시 설치' 안내)
+  const rnBookmark = () => 'javascript:' + encodeURIComponent('(' + rnGrab.toString() + ')()');
+  // 개인 키: DB에는 sha256만 (rn_keys). bm 12부터는 북마크가 아니라 CRM이 rn-import를 부를 때 씀 — 이 탭에서 한 번 만들어 재사용(rnKey)
   async function rnNewKey() {
     const key = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -216,6 +189,18 @@
     const { error } = await sb.from('rn_keys').upsert({ user_id: user.id, key_hash: hash, created_at: new Date().toISOString(), last_used_at: null });
     if (error) throw error;
     return key;
+  }
+  let rnKeyP = null;
+  const rnKey = () => (rnKeyP = rnKeyP || rnNewKey().catch((e) => { rnKeyP = null; throw e; }));
+  // CRM → rn-import (북마크가 보내던 요청 그대로, 브라우저 주소만 CRM). 키가 바뀌었으면(다른 탭에서 새로 만듦) 한 번 새로 만들어 다시
+  async function rnSend(campaigns, preview) {
+    for (let t = 0; t < 2; t++) {
+      const r = await fetch(RN_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: await rnKey(), bm: RN_BM, campaigns, preview: !!preview }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 && !t) { rnKeyP = null; continue; }
+      if (!r.ok) throw new Error(j.error || 'CRM 응답 ' + r.status);
+      return j.results || [];
+    }
   }
   // 리뷰노트 응답 → 명단 행. 칸 이름이 바뀌어도 값 모양으로 찾는다 (이름·연락처·블로그·신청메시지·등급·방문수)
   function rnRows(rows) {
@@ -374,6 +359,8 @@ textarea.ca-g.sm{min-height:100px}
 .fx-man{min-height:110px!important}
 .rt-pm{width:min(1100px,100%)!important}
 .rt-pm2{width:min(640px,100%)!important}
+.rn-sv{display:grid;gap:10px;align-content:start}.rn-sv-t{display:flex;flex-direction:column;gap:2px}.rn-sv-t span{font-size:12.5px;color:var(--t2)}
+.rn-sv-m{display:flex;gap:6px;flex-wrap:wrap}.rn-sv-m .btn{flex:1;min-width:120px}.rn-sv .ca-hint.warn{color:#DC2626;font-weight:700}
 .gv-pm{width:min(1000px,100%)!important}
 .rt-in{min-height:420px!important;font:12px/1.5 ui-monospace,monospace}
 .rt-pv{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto}
@@ -439,33 +426,26 @@ textarea.ca-g.sm{min-height:100px}
     return { L, close };
   }
 
-  // 리뷰노트 북마크 설치 안내 (개인 키가 든 북마크를 만들어 줌)
-  async function rnInstall() {
-    const holder = el('div', { className: 'rn-drag' }, el('span', { text: '북마크 만드는 중…' }));
-    const { data: cur } = await sb.from('rn_keys').select('created_at,last_used_at').maybeSingle();
-    const make = async () => {
-      try { const key = await rnNewKey(); const href = rnBookmark(key);
-        const a = el('a', { className: 'rn-bm', href, text: '📋 리뷰노트 → MUYI', title: '이 버튼을 북마크바로 끌어다 놓으세요', onclick: (e) => { e.preventDefault(); toast('여기서 누르는 게 아니라, 북마크바로 끌어다 놓으세요'); } });
-        holder.replaceChildren(a, el('span', { text: '← 이 버튼을 마우스로 잡아 북마크바에 놓으세요 (북마크는 이것 하나면 됩니다)' }), el('button', { className: 'btn sm', type: 'button', text: '주소 복사', onclick: () => copy(href, '북마크 주소') }));
-      } catch (e) { holder.replaceChildren(el('span', { text: '북마크를 만들지 못했습니다: ' + e.message })); }
-    };
+  // 리뷰노트 북마크 설치 안내 (bm 12~: 키 없음 — 북마크는 복사만, 저장은 CRM이 함)
+  function rnInstall() {
+    const href = rnBookmark();
+    const a = el('a', { className: 'rn-bm', href, text: '📋 리뷰노트 → MUYI', title: '이 버튼을 북마크바로 끌어다 놓으세요', onclick: (e) => { e.preventDefault(); toast('여기서 누르는 게 아니라, 북마크바로 끌어다 놓으세요'); } });
+    const holder = el('div', { className: 'rn-drag' }, [a, el('span', { text: '← 이 버튼을 마우스로 잡아 북마크바에 놓으세요 (북마크는 이것 하나면 됩니다)' }), el('button', { className: 'btn sm', type: 'button', text: '주소 복사', onclick: () => copy(href, '북마크 주소') })]);
     const step = (t, sub) => el('li', {}, [el('b', { text: t }), sub ? el('small', { text: sub }) : null].filter(Boolean));
-    const P = layer([el('div', { className: 'pm-h' }, [el('h3', { text: '리뷰노트 명단 → CRM 자동 저장 · 북마크 설치' }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => P.close() })]),
+    const P = layer([el('div', { className: 'pm-h' }, [el('h3', { text: '리뷰노트 명단 복사 → CRM 붙여넣기 · 북마크 설치' }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => P.close() })]),
       el('div', { className: 'ca-body rn-how' }, [
         holder,
-        cur ? el('div', { className: 'ca-hint', text: `이미 만든 북마크가 있습니다 (${String(cur.created_at).slice(0, 10)} 생성${cur.last_used_at ? ' · 마지막 사용 ' + String(cur.last_used_at).slice(0, 10) : ''}). 새로 만들면 예전 북마크는 더 이상 작동하지 않습니다.` }) : null,
+        el('div', { className: 'ca-hint', text: '⚠ 2026-12-09 이전에 만든 북마크는 리뷰노트가 막아 저장이 안 됩니다. 북마크바의 예전 "리뷰노트 → MUYI"를 지우고 위 버튼으로 다시 설치하세요.' }),
         el('ol', {}, [
           step('북마크바 켜기', '크롬: Ctrl + Shift + B (맥 ⌘ + Shift + B)'),
           step('위 파란 버튼을 북마크바로 끌어다 놓기 (딱 1개)', '끌기가 안 되면 [주소 복사] → 북마크바 우클릭 → 페이지 추가 → 이름 "리뷰노트 → MUYI", URL에 붙여넣기'),
-          step('리뷰노트에 로그인한 상태에서, 체험단 진행(캠페인) 화면을 열고 북마크 누르기', '그 캠페인의 선정 명단만 가져옵니다 (다른 화면에서 누르면 안내만 뜸)'),
-          step('오른쪽 위에 캠페인별 결과가 뜹니다', '저장 → [CRM에서 점주 안내 열기] · 업체를 못 찾으면 버튼으로 골라 저장 · 이미 저장한 캠페인은 다시 눌러도 겹치지 않음(인원이 바뀌면 갱신)'),
-          step('CRM에서는 명단·닉네임·특이사항이 이미 들어가 있음', '점주 안내 멘트·일정표·캘린더 링크만 복사해서 보내면 끝. 발표일이 비어 있던 회차는 저장한 날이 발표일이 됩니다'),
+          step('리뷰노트에 로그인한 상태에서, 체험단 진행(캠페인) 화면을 열고 북마크 누르기', '그 캠페인의 선정 명단(취소한 사람 포함)과 리뷰노트 마감일을 읽어 [명단 복사] 합니다'),
+          step('CRM 발표 상세 ① 명단에서 붙여넣기 (Ctrl+V)', '회차와 [새 회차·추가 명단·보충 명단]을 고르고 [저장] — 마감일이 CRM과 다르면 마감 칩을 리뷰노트 날짜로 고칩니다'),
+          step('같은 회차에 다시 붙여넣으면 새 명단으로 갱신', '빠진 사람은 지우고, 있던 사람의 확인 체크·글 링크는 그대로 둡니다 (같은 사람이 두 번 들어가지 않음)'),
         ]),
-        el('div', { className: 'ca-hint', text: '리뷰노트 아이디·비밀번호는 저장하지 않습니다. 북마크에는 본인 전용 키가 들어 있어 명단 저장만 할 수 있고, 저장 기록은 본인 이름으로 남습니다. 북마크를 다른 사람에게 주지 마세요.' }),
-      ].filter(Boolean))]);
+        el('div', { className: 'ca-hint', text: '리뷰노트 아이디·비밀번호는 저장하지 않습니다. 저장 기록은 본인 이름으로 남습니다.' }),
+      ])]);
     P.L.firstChild.classList.add('rn-pm');
-    if (cur) holder.replaceChildren(el('button', { className: 'btn primary', type: 'button', text: '내 북마크 새로 만들기', onclick: make }), el('span', { text: '북마크바에 이미 있으면 그대로 쓰면 됩니다' }));
-    else make();
   }
   // 업체 고르기 (달력 우상단 [명단 변환])
   // 캠페인 제목 ↔ 업체 맞추기: 공백·기호 빼고 업체명이 제목에 들어 있으면 강하게, 지점명만 맞으면 약하게
@@ -1173,7 +1153,61 @@ textarea.ca-g.sm{min-height:100px}
     const txtRow = el('div', { className: 'ca-txtrow' }, [xBtn, txtWrap]);
     loadExtras();
     // 리뷰노트 북마크로 복사한 명단 붙여넣기 (이 창이 열려 있으면 어디서든 Ctrl+V)
-    const takePaste = (txt) => { if (!/^MUYI-RN:/.test(txt || '')) return false; try { const rn = JSON.parse(txt.slice(8)); ingest({ rn }); return true; } catch { toast('붙여넣은 내용을 읽지 못했습니다 — 북마크를 다시 눌러 복사해주세요'); return true; } };
+    const takePaste = (txt) => { if (!/^MUYI-RN:/.test(txt || '')) return false; try { const rn = JSON.parse(txt.slice(8)); rnSave(rn); return true; } catch { toast('붙여넣은 내용을 읽지 못했습니다 — 북마크를 다시 눌러 복사해주세요'); return true; } };
+    // 북마크로 복사한 명단 저장 (bm 12, 2026-12-09~): 회차와 [새 회차|추가 명단|보충 명단]을 고르고 [저장] → rn-import(북마크와 같은 서버 규칙)
+    //  · 같은 회차에 다시 저장 = 새 명단으로 갱신(없는 사람은 지움, 있는 사람의 확인 체크·글 링크 유지 — rn-import v21)
+    //  · 리뷰노트 마감일이 CRM과 다르면 저장 때 마감 칩을 리뷰노트 날짜로(rn-import) · 취소한 사람은 '취소'로 저장
+    async function rnSave(rn) {
+      const rows = rn.rows || [], nCx = rnRows(rows).filter((r) => r.off).length, dl = rn.dates?.reviewEndAt || null;
+      if (!rows.length) { toast('붙여넣은 명단이 비어 있습니다 — 북마크를 다시 눌러 복사해주세요'); return; }
+      const camp = { id: rn.id, title: rn.title, dates: rn.dates || {}, sched: rn.sched, rows };
+      const body = el('div', { className: 'ca-body rn-sv' }, el('div', { className: 'ca-hint', text: '이 업체의 회차 확인 중…' }));
+      const ok = el('button', { className: 'btn primary', type: 'button', text: '저장', disabled: true });
+      const only = el('button', { className: 'btn ghost', type: 'button', text: '이 화면에만 불러오기', title: '저장하지 않고 ① 명단 표에만 넣기 (예전 방식 — [저장]은 이 회차로)', onclick: () => { M.close(); ingest({ rn: camp }); } });
+      const M = layer([el('div', { className: 'pm-h' }, [el('h3', { text: `${co.name} · 리뷰노트 명단 저장` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => M.close() })]),
+        body, el('div', { className: 'ca-foot' }, [only, el('span', { className: 'sp' }), ok])]);
+      M.L.firstChild.classList.add('rn-pm');
+      let r0;
+      try { [r0] = await rnSend([{ ...camp, company_id: co.id }], true); } catch (e) { r0 = { status: 'error', msg: e.message }; }
+      if (!r0 || r0.status !== 'confirm') { body.replaceChildren(el('div', { className: 'ca-hint', text: `회차 확인 실패: ${r0?.msg || '응답 없음'} — [이 화면에만 불러오기]로 넣을 수 있습니다` })); return; }
+      let mode = r0.saved_extra ? (r0.saved_sup ? 'sup' : 'extra') : 'new';
+      const def = S.roundNo || r0.match?.no || r0.saved_no || r0.next || '';
+      const max = Math.max(20, (r0.next || 0) + 5, S.roundNo || 0, ...(r0.have || []));
+      const sel = el('select', { className: 'fi' }, [el('option', { value: '', text: '회차 선택' }), ...Array.from({ length: max }, (_, k) => k + 1).map((n) => el('option', { value: n, selected: n === +def, text: `${n}회차${(r0.have || []).includes(n) ? ' · 명단 있음' : ''}${n === S.roundNo ? ' · 이 화면' : ''}` }))]);
+      const modes = el('div', { className: 'rn-sv-m' });
+      const dlInfo = el('div', { className: 'ca-hint' });
+      const paint = () => {
+        modes.replaceChildren(...[['new', '새 회차', true], ['extra', r0.last ? `추가 명단 (${r0.last}회차)` : '추가 명단', !!r0.last], ['sup', r0.last ? `보충 명단 (${r0.last}회차)` : '보충 명단', !!r0.last]].map(([k, t, on]) =>
+          el('button', { className: `btn rn-m-${k}` + (mode === k ? ' primary' : ''), type: 'button', text: t, disabled: !on, onclick: () => { mode = k; paint(); } })));
+        sel.hidden = mode !== 'new';
+        const cur = mode === 'new' && +sel.value === S.roundNo && !xr ? p.deadline : null;
+        dlInfo.textContent = !dl ? (mode === 'extra' ? '⚠ 리뷰노트 마감일을 못 찾아 추가 명단을 만들 수 없습니다 (리뷰노트 [일정 확인] 확인)' : '리뷰노트 마감일을 못 찾음 — CRM 마감일 그대로')
+          : mode !== 'new' ? `마감 ${mdw(dl)} (리뷰노트) — ${mode === 'sup' ? '보충' : '추가'} 명단 마감 칩으로 따로 생깁니다`
+          : cur && cur !== dl ? `⚑ 마감일 다름: CRM ${mdw(cur)} → 리뷰노트 ${mdw(dl)} — 저장하면 마감 칩을 리뷰노트 날짜로 옮깁니다` : `마감 ${mdw(dl)} (리뷰노트${cur ? ' · CRM과 같음' : ''})`;
+        dlInfo.classList.toggle('warn', !!(cur && dl && cur !== dl));
+      };
+      sel.onchange = paint; paint();
+      body.replaceChildren(...[
+        el('div', { className: 'rn-sv-t' }, [el('b', { text: rn.title || '캠페인 ' + rn.id }), el('span', { text: `선정 ${rows.length - nCx}명${nCx ? ` · 취소 ${nCx}명(명단에 취소로 표시)` : ' · 취소 인원 없음'}` })]),
+        modes, el('label', { className: 'ca-xf' }, [el('span', { className: 'lbl', text: '회차' }), sel]), dlInfo,
+        r0.msg ? el('div', { className: 'ca-hint', text: r0.msg }) : null,
+        el('div', { className: 'ca-hint', text: '이미 명단이 있는 회차에 저장하면 새 명단으로 갱신합니다 — 빠진 사람은 지우고, 있던 사람의 확인 체크·글 링크는 그대로 둡니다.' }),
+      ].filter(Boolean));
+      ok.disabled = false;
+      ok.onclick = async () => {
+        const sup = mode === 'sup', x = mode !== 'new', n = x ? 0 : Math.floor(Number(sel.value)), XN = sup ? '보충 명단' : '추가 명단';
+        if (!x && !(n > 0)) { toast('저장할 회차를 골라주세요'); sel.focus(); return; }
+        if (mode === 'extra' && !dl) { toast('리뷰노트 마감일이 없어 추가 명단을 만들 수 없습니다'); return; }
+        if (!confirm(x ? `${co.name} ${r0.last}회차에 ${XN}으로 저장할까요?\n· 새 회차는 만들지 않습니다` : `${co.name} ${n}회차로 저장할까요?${(r0.have || []).includes(n) ? `\n※ ${n}회차 명단을 이 명단으로 갱신합니다 (빠진 사람은 지움)` : ''}`)) return;
+        ok.disabled = true; ok.textContent = '저장 중…';
+        let r;
+        try { [r] = await rnSend([{ ...camp, company_id: co.id, ...(x ? { extra: true, ...(sup ? { sup: true } : {}) } : { round_no: n }) }]); } catch (e) { r = { status: 'error', msg: e.message }; }
+        if (!r || (r.status !== 'saved' && r.status !== 'updated' && r.status !== 'same')) { ok.disabled = false; ok.textContent = '저장'; toast('저장 실패: ' + (r?.msg || '응답 없음')); return; }
+        toast(`${co.name} ${r.round_no ? r.round_no + '회차' : ''}${r.extra ? (r.sup ? ' 보충' : ' 추가') + ' 명단' : ''} ${r.count}명 저장${r.applied ? ' · ' + r.applied : ''}`);
+        M.close(); window.CRM_CALENDAR?.refresh?.();
+        openCycle(cycle, x ? S.roundNo : n);
+      };
+    }
     const pasteIn = el('input', { className: 'fi ca-paste', placeholder: '리뷰노트 북마크 명단 붙여넣기 (Ctrl+V)' });
     pasteIn.addEventListener('paste', (e) => { if (takePaste(e.clipboardData.getData('text'))) { e.preventDefault(); pasteIn.value = ''; } });
     const onDocPaste = (e) => { if (!P.L.isConnected) { document.removeEventListener('paste', onDocPaste); return; } if (S.tab !== 'list' || e.target === pasteIn) return; if (takePaste(e.clipboardData?.getData('text'))) e.preventDefault(); };
@@ -1471,7 +1505,7 @@ textarea.ca-g.sm{min-height:100px}
     memoSide(P.L, co);
     brandDups(co, round?.id).then((m) => { S.dup = m; if (!P.L.isConnected || !m.size) return; paintRows(); try { paintCheck(); } catch {} }).catch(() => {});
     if (!S.saved) rnNear();
-    if (rn) ingest({ rn });
+    if (rn) rnSave(rn);
 
     function draw(cv) {
       const x = cv.getContext('2d'), W = cv.width, H = cv.height;
