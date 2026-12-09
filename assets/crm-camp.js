@@ -202,6 +202,25 @@
       return j.results || [];
     }
   }
+  // 같은 사람 판단 (rn-import merge.js score와 같은 규칙: 3 전화 · 2 블로그 아이디 · 1 이름/닉네임 · 0 다름) — 저장 전 미리 계산·중복 제거용 (2026-12-09~)
+  const rnReal = (v) => { const t = String(v ?? '').trim(); return t && !/^[\s.\-_~·ㅡ—–]+$/.test(t) ? t : null; };
+  function rnScore(a, b) {
+    const d = (p) => String(p || '').replace(/\D/g, ''), pa = d(a.phone), pb = d(b.phone);
+    if (pa.length >= 9 && pb.length >= 9) return pa === pb ? 3 : 0;
+    const ba = (blogId(a.blog) || '').toLowerCase(), bb = (blogId(b.blog) || '').toLowerCase();
+    if (ba && bb) return ba === bb ? 2 : 0;
+    const an = [rnReal(a.nickname), rnReal(a.name)].filter(Boolean), bn = [rnReal(b.nickname), rnReal(b.name)].filter(Boolean);
+    return an.some((x) => bn.includes(x)) ? 1 : 0;
+  }
+  const rnBest = (r, list) => { let o = null, s = 0; list.forEach((x) => { const v = rnScore(r, x); if (v > s) { s = v; o = x; } }); return o; };
+  // 붙여넣은 명단 안의 같은 사람(선정 목록·취소 목록에 id가 달라 두 번 들어온 경우 등)을 한 줄로 — 한 번이라도 취소면 취소
+  function rnDedupe(raw) {
+    const out = [], norm = [];
+    raw.forEach((r) => { const n = rnRows([r])[0]; if (!n) return; const i = norm.findIndex((x) => rnScore(n, x) > 0);
+      if (i < 0) { out.push(r); norm.push(n); return; }
+      if (n.off && !norm[i].off) { out[i] = { ...out[i], __cancel: true }; norm[i].off = true; } });
+    return { rows: out, norm, dup: raw.length - out.length };
+  }
   // 리뷰노트 응답 → 명단 행. 칸 이름이 바뀌어도 값 모양으로 찾는다 (이름·연락처·블로그·신청메시지·등급·방문수)
   function rnRows(rows) {
     const flat = (o, pre = '', out = {}, d = 0) => { if (o && typeof o === 'object' && d < 4) for (const [k, v] of Object.entries(o)) { if (v && typeof v === 'object' && !Array.isArray(v)) flat(v, pre + k + '.', out, d + 1); else out[pre + k] = v; } return out; };
@@ -360,7 +379,7 @@ textarea.ca-g.sm{min-height:100px}
 .rt-pm{width:min(1100px,100%)!important}
 .rt-pm2{width:min(640px,100%)!important}
 .rn-sv{display:grid;gap:10px;align-content:start}.rn-sv-t{display:flex;flex-direction:column;gap:2px}.rn-sv-t span{font-size:12.5px;color:var(--t2)}
-.rn-sv-m{display:flex;gap:6px;flex-wrap:wrap}.rn-sv-m .btn{flex:1;min-width:120px}.rn-sv .ca-hint.warn{color:#DC2626;font-weight:700}
+.rn-sv-m{display:flex;gap:6px;flex-wrap:wrap}.rn-sv-m .btn{flex:1;min-width:120px}.rn-sv .ca-hint.warn{color:#DC2626;font-weight:700}.rn-sv-p{color:var(--t2)!important;font-weight:600}
 .gv-pm{width:min(1000px,100%)!important}
 .rt-in{min-height:420px!important;font:12px/1.5 ui-monospace,monospace}
 .rt-pv{display:flex;flex-direction:column;gap:6px;max-height:460px;overflow:auto}
@@ -1158,7 +1177,7 @@ textarea.ca-g.sm{min-height:100px}
     //  · 같은 회차에 다시 저장 = 새 명단으로 갱신(없는 사람은 지움, 있는 사람의 확인 체크·글 링크 유지 — rn-import v21)
     //  · 리뷰노트 마감일이 CRM과 다르면 저장 때 마감 칩을 리뷰노트 날짜로(rn-import) · 취소한 사람은 '취소'로 저장
     async function rnSave(rn) {
-      const rows = rn.rows || [], nCx = rnRows(rows).filter((r) => r.off).length, dl = rn.dates?.reviewEndAt || null;
+      const DD = rnDedupe(rn.rows || []), rows = DD.rows, nCx = DD.norm.filter((r) => r.off).length, dl = rn.dates?.reviewEndAt || null;
       if (!rows.length) { toast('붙여넣은 명단이 비어 있습니다 — 북마크를 다시 눌러 복사해주세요'); return; }
       const camp = { id: rn.id, title: rn.title, dates: rn.dates || {}, sched: rn.sched, rows };
       const body = el('div', { className: 'ca-body rn-sv' }, el('div', { className: 'ca-hint', text: '이 업체의 회차 확인 중…' }));
@@ -1170,6 +1189,22 @@ textarea.ca-g.sm{min-height:100px}
       let r0;
       try { [r0] = await rnSend([{ ...camp, company_id: co.id }], true); } catch (e) { r0 = { status: 'error', msg: e.message }; }
       if (!r0 || r0.status !== 'confirm') { body.replaceChildren(el('div', { className: 'ca-hint', text: `회차 확인 실패: ${r0?.msg || '응답 없음'} — [이 화면에만 불러오기]로 넣을 수 있습니다` })); return; }
+      // 이 업체의 회차·명단 (저장 전 계산·다른 회차 겹침 확인용, 읽기만)
+      const RS = await fetchAll(() => sb.from('rounds').select('id,round_no,round_label,state,rn_campaign_id,cycle_on').eq('company_id', co.id).order('id'));
+      const RO = RS.length ? await fetchIn(RS.map((x) => x.id), (ids) => sb.from('roster').select('id,round_id,nickname,name,phone,blog_url,checked,cancelled').in('round_id', ids).order('id')) : [];
+      const roOf = (id) => RO.filter((x) => x.round_id === id).map((x) => ({ ...x, blog: x.blog_url }));
+      const rName = (x) => x.state === '추가' ? (x.round_label || `${x.round_no}회차 추가`) : `${x.round_no}회차`;
+      const target = (m, n) => m === 'new' ? RS.filter((x) => x.state !== '추가' && x.round_no === n).sort((a, b) => roOf(b.id).length - roOf(a.id).length)[0] || null
+        : RS.find((x) => x.state === '추가' && String(x.rn_campaign_id || '') === String(rn.id)) || null;
+      const plan = (m, n) => {
+        const t = target(m, n), cur = t ? roOf(t.id) : [], left = new Set(cur.map((x) => x.id)); let same = 0, keep = 0;
+        DD.norm.forEach((r) => { const o2 = rnBest(r, cur.filter((x) => left.has(x.id))); if (o2) { left.delete(o2.id); same++; if (o2.checked) keep++; } });
+        const gone = m === 'new' ? cur.filter((x) => left.has(x.id)) : [];
+        const after = m === 'new' ? DD.norm.length : cur.length + DD.norm.length - same;
+        const over = RS.filter((x) => x.id !== t?.id).map((x) => ({ x, k: roOf(x.id).filter((o3) => DD.norm.some((r) => rnScore(r, o3) > 0)).length })).filter((v) => v.k >= Math.max(1, Math.ceil(DD.norm.length / 2))).sort((a, b) => b.k - a.k)[0];
+        return { t, now: cur.length, after, same, add: DD.norm.length - same, gone: gone.length, lost: gone.filter((x) => x.checked).length, keep, over };
+      };
+      const planEl = el('div', { className: 'ca-hint rn-sv-p' }), overEl = el('div', { className: 'ca-hint warn' });
       let mode = r0.saved_extra ? (r0.saved_sup ? 'sup' : 'extra') : 'new';
       const def = S.roundNo || r0.match?.no || r0.saved_no || r0.next || '';
       const max = Math.max(20, (r0.next || 0) + 5, S.roundNo || 0, ...(r0.have || []));
@@ -1185,11 +1220,17 @@ textarea.ca-g.sm{min-height:100px}
           : mode !== 'new' ? `마감 ${mdw(dl)} (리뷰노트) — ${mode === 'sup' ? '보충' : '추가'} 명단 마감 칩으로 따로 생깁니다`
           : cur && cur !== dl ? `⚑ 마감일 다름: CRM ${mdw(cur)} → 리뷰노트 ${mdw(dl)} — 저장하면 마감 칩을 리뷰노트 날짜로 옮깁니다` : `마감 ${mdw(dl)} (리뷰노트${cur ? ' · CRM과 같음' : ''})`;
         dlInfo.classList.toggle('warn', !!(cur && dl && cur !== dl));
+        const n = Math.floor(Number(sel.value)), pl = mode === 'new' && !(n > 0) ? null : plan(mode, n);
+        planEl.textContent = !pl ? '' : `저장 후 ${pl.after}명 (지금 ${pl.now}명)` + (pl.now ? ` · 같은 사람 ${pl.same} · 새로 ${pl.add}${pl.gone ? ` · 지움 ${pl.gone}` : ''}${pl.keep ? ` · 확인 체크 유지 ${pl.keep}` : ''}${pl.lost ? ` · ⚠ 확인 체크 사라짐 ${pl.lost}` : ''}` : ' · 새 명단');
+        planEl.classList.toggle('warn', !!pl && (pl.lost > 0 || (pl.now > 0 && pl.add > pl.same)));
+        overEl.textContent = pl?.over ? `⚠ 이 명단은 이미 ${rName(pl.over.x)} 명단과 ${pl.over.k}/${DD.norm.length}명 같습니다 — 회차가 맞는지 확인하세요 (그대로 저장하면 같은 사람이 두 회차에 생김)` : '';
+        overEl.hidden = !pl?.over;
       };
       sel.onchange = paint; paint();
       body.replaceChildren(...[
         el('div', { className: 'rn-sv-t' }, [el('b', { text: rn.title || '캠페인 ' + rn.id }), el('span', { text: `선정 ${rows.length - nCx}명${nCx ? ` · 취소 ${nCx}명(명단에 취소로 표시)` : ' · 취소 인원 없음'}` })]),
-        modes, el('label', { className: 'ca-xf' }, [el('span', { className: 'lbl', text: '회차' }), sel]), dlInfo,
+        modes, el('label', { className: 'ca-xf' }, [el('span', { className: 'lbl', text: '회차' }), sel]), dlInfo, planEl, overEl,
+        DD.dup ? el('div', { className: 'ca-hint', text: `붙여넣은 명단 안의 같은 사람 ${DD.dup}명은 한 번만 저장합니다` }) : null,
         r0.msg ? el('div', { className: 'ca-hint', text: r0.msg }) : null,
         el('div', { className: 'ca-hint', text: '이미 명단이 있는 회차에 저장하면 새 명단으로 갱신합니다 — 빠진 사람은 지우고, 있던 사람의 확인 체크·글 링크는 그대로 둡니다.' }),
       ].filter(Boolean));
@@ -1198,7 +1239,10 @@ textarea.ca-g.sm{min-height:100px}
         const sup = mode === 'sup', x = mode !== 'new', n = x ? 0 : Math.floor(Number(sel.value)), XN = sup ? '보충 명단' : '추가 명단';
         if (!x && !(n > 0)) { toast('저장할 회차를 골라주세요'); sel.focus(); return; }
         if (mode === 'extra' && !dl) { toast('리뷰노트 마감일이 없어 추가 명단을 만들 수 없습니다'); return; }
-        if (!confirm(x ? `${co.name} ${r0.last}회차에 ${XN}으로 저장할까요?\n· 새 회차는 만들지 않습니다` : `${co.name} ${n}회차로 저장할까요?${(r0.have || []).includes(n) ? `\n※ ${n}회차 명단을 이 명단으로 갱신합니다 (빠진 사람은 지움)` : ''}`)) return;
+        const pl = plan(mode, n);
+        if (pl.over && !confirm(`⚠ 이 명단은 이미 ${rName(pl.over.x)} 명단과 ${pl.over.k}/${DD.norm.length}명 같습니다.\n그래도 ${x ? `${r0.last}회차 ${XN}` : n + '회차'}에 저장할까요? (같은 사람이 두 회차에 생깁니다)`)) return;
+        if (pl.lost && !confirm(`⚠ 확인 체크한 ${pl.lost}명이 새 명단에 없어 지워집니다. 계속할까요?`)) return;
+        if (!confirm(x ? `${co.name} ${r0.last}회차에 ${XN}으로 저장할까요?\n· 새 회차는 만들지 않습니다\n· 저장 후 ${pl.after}명 (지금 ${pl.now}명)` : `${co.name} ${n}회차로 저장할까요?${(r0.have || []).includes(n) ? `\n※ ${n}회차 명단을 이 명단으로 갱신합니다 (빠진 사람은 지움)` : ''}\n· 저장 후 ${pl.after}명 (지금 ${pl.now}명)`)) return;
         ok.disabled = true; ok.textContent = '저장 중…';
         let r;
         try { [r] = await rnSend([{ ...camp, company_id: co.id, ...(x ? { extra: true, ...(sup ? { sup: true } : {}) } : { round_no: n }) }]); } catch (e) { r = { status: 'error', msg: e.message }; }
