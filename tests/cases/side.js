@@ -63,3 +63,36 @@ module.exports = [
     },
   },
 ];
+module.exports.push({
+  name: '재계약 등록: 예전 계약에 남은 사이드 수량은 새 줄에 더해 한 줄로 · 예전 줄은 한 만큼으로 닫음 · 체험단은 이월 안 함',
+  async run({ browser, base }) {
+    const d = {
+      companies: [{ id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지' }],
+      contracts: [{ id: 'k1', company_id: 'c1', kind: '신규계약', paid_at: '2026-06-01', amount_won: 1000000 }],
+      deliverables: [
+        { id: 'd1', company_id: 'c1', contract_id: 'k1', item: '영수증 리뷰', planned: 30, done: 20 },
+        { id: 'd2', company_id: 'c1', contract_id: 'k1', item: 'SEO', planned: 5, done: 5 },
+        { id: 'd3', company_id: 'c1', contract_id: 'k1', item: '체험단', planned: 6, done: 2 },
+        { id: 'd4', company_id: 'c1', contract_id: 'k1', item: '블로그 상위노출', planned: 4, done: 1 },
+      ],
+    };
+    const p = await adminPage(browser, base, { data: d, hash: '#calendar' });
+    await p.evaluate(() => openCompanyPanel('c1'));
+    await p.locator('.drawer button', { hasText: '재계약 등록' }).first().click();
+    const box = p.locator('.pm', { hasText: '재계약 등록 · 가나다식당' });
+    await box.locator('label', { hasText: '결제금액' }).locator('input').fill('1584000');
+    await box.locator('.pi', { hasText: '영수증 리뷰' }).locator('input').fill('30');
+    await box.locator('button', { hasText: /^재계약 등록$/ }).click(); await p.waitForTimeout(800);
+    const w = await p.evaluate(() => window.__writes.filter((x) => x.table === 'deliverables'));
+    const ins = w.find((x) => x.op === 'insert').payload, by = Object.fromEntries(ins.map((r) => [r.item, r.planned]));
+    assert.equal(by['영수증 리뷰'], 40, '새 30 + 남은 10');
+    assert.equal(by['SEO'], null, '남은 것 없음 → 그대로(빈칸)');
+    assert.equal(by['블로그 상위노출'], 3, '새 계약에 없는 항목도 남은 3 이월');
+    assert.equal(by['체험단'], 12, '체험단 = 이번 계약 회차(12개월)만, 이월 안 함');
+    const up = w.filter((x) => x.op === 'update').map((x) => [x.filt.id, x.payload.planned]).sort();
+    assert.deepEqual(up, [['d1', 20], ['d4', 1]], '예전 줄은 한 만큼으로 닫음');
+    const ev = await p.evaluate(() => window.__writes.find((x) => x.table === 'company_events')?.payload.body);
+    assert.match(ev, /이월 영수증 리뷰 10, 블로그 상위노출 3/);
+    assert.deepEqual(p.errors, []); await p.context().close();
+  },
+});
