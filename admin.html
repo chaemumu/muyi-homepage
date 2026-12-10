@@ -1367,7 +1367,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'leads' || p === 'clients') {
     loadScript('/assets/crm-companies.js?v=15').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=82').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
+  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=83').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }

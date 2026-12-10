@@ -96,3 +96,37 @@ module.exports.push({
     assert.deepEqual(p.errors, []); await p.context().close();
   },
 });
+module.exports.push({
+  name: '사이드 수량: 한/계약 수량 표시(최근 계약 줄) · 더블클릭으로 고치면 실행 항목 저장 + 작업 기록 · 없던 항목은 새 줄',
+  async run({ browser, base }) {
+    const d = {
+      companies: [{ id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중' }],
+      contracts: [{ id: 'k0', company_id: 'c1', paid_at: '2025-06-01' }, { id: 'k1', company_id: 'c1', paid_at: '2026-06-01' }],
+      deliverables: [
+        { id: 'd0', company_id: 'c1', contract_id: 'k0', item: '영수증 리뷰', planned: 10, done: 10 },
+        { id: 'd1', company_id: 'c1', contract_id: 'k1', item: '영수증 리뷰', planned: 40, done: 12 },
+        { id: 'd2', company_id: 'c1', contract_id: 'k1', item: '플레이스 SA', planned: 3, done: 3 },
+      ],
+    };
+    const p = await adminPage(browser, base, { data: d, hash: '#calendar' });
+    await openSide(p);
+    const row = p.locator('.sd-row:not(.sd-head)').first();
+    assert.deepEqual(await row.locator('.sd-q').allTextContents(), ['12/40', '0/0', '0/0', '3/3', '0/0']);
+    await row.locator('.sd-q').first().dblclick();
+    const ed = row.locator('.sd-qe').first();
+    await ed.locator('input').first().fill('15'); await ed.locator('input').first().press('Enter'); await p.waitForTimeout(400);
+    let w = await p.evaluate(() => window.__writes.filter((x) => x.table === 'deliverables' || x.table === 'work_logs'));
+    assert.deepEqual(w[0], { table: 'deliverables', op: 'update', payload: { done: 15, planned: 40 }, filt: { id: 'd1' } });
+    assert.equal(w[1].table, 'work_logs'); assert.equal(w[1].payload.company_id, 'c1'); assert.equal(w[1].payload.item, '영수증 리뷰');
+    assert.match(w[1].payload.title, /영수증 수량 수정 12\/40 → 15\/40/); assert.ok(w[1].payload.done_on);
+    assert.equal(await row.locator('.sd-q').first().textContent(), '15/40');
+    // 없던 항목(기자단) → 최근 계약에 새 줄
+    await row.locator('.sd-q').nth(1).dblclick();
+    const e2 = row.locator('.sd-qe').first();
+    await e2.locator('input').nth(1).fill('8'); await e2.locator('input').nth(1).press('Enter'); await p.waitForTimeout(400);
+    w = await p.evaluate(() => window.__writes.filter((x) => x.table === 'deliverables' && x.op === 'insert'));
+    assert.deepEqual(w[0].payload, { company_id: 'c1', contract_id: 'k1', item: '기자단', planned: 8, done: 0 });
+    assert.equal(await row.locator('.sd-q').nth(1).textContent(), '0/8');
+    assert.deepEqual(p.errors, []); await p.context().close();
+  },
+});

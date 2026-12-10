@@ -1005,7 +1005,7 @@
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=5', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=4', 'contract');
-  const sideLib = () => calLib('/assets/crm-cal-side.js?v=1', 'side');
+  const sideLib = () => calLib('/assets/crm-cal-side.js?v=2', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=3', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
