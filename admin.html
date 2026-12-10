@@ -528,9 +528,8 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
           <input class="fi" name="message" placeholder="문의 내용 (전화·카톡 등으로 받은 내용)">
           <button class="btn primary" type="submit">등록</button>
         </form>
-        <div class="tabs" id="pipeline"></div>
         <div class="filters">
-          <select class="fi" id="scope" aria-label="보기"><option value="">보기 · 전체</option><option value="mine">내 담당</option><option value="today">오늘 연락할 문의</option><option value="unassigned">미배정</option></select>
+          <select class="fi" id="scope" aria-label="보기"></select>
           <span class="alert" id="lateAlert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></span>
         </div>
         <div class="board" id="board" hidden></div>
@@ -807,20 +806,18 @@ function render() {
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   groups.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
   const total = groups.length - counts['광고'];
-  const tab = (label, key, n, extra = '') => {
-    const b = el('button', { className: 'tab' + (filter.status === key ? ' on' : '') + extra, onclick: () => { filter.status = key; render(); } },
-      [key && el('span', { className: 'dot' }), label, el('span', { className: 'n', text: n })]);
-    if (key) b.style.setProperty('--c', STATUS_COLOR[key]);
-    return b;
-  };
-  $('pipeline').replaceChildren(tab('전체', '', total), ...STATUSES.map((s) => tab(s, s, counts[s])));
+  // 보기 선택 하나로 상태(전체·신규·…)와 내 담당·오늘 연락·미배정을 모두 고른다
+  const opt = (value, label) => el('option', { value, text: label });
+  const cur = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : filter.status ? 'st:' + filter.status : '';
+  $('scope').replaceChildren(opt('', `전체 ${total}건`), ...STATUSES.map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
+    opt('mine', '내 담당'), opt('today', '오늘 연락할 문의'), opt('unassigned', '미배정'));
+  $('scope').value = cur;
   $('newBadge').hidden = !counts['신규']; $('newBadge').textContent = counts['신규'];
   document.title = (counts['신규'] ? `(${counts['신규']}) ` : '') + '문의함 — MUYI CRM';
-  $('scope').value = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : '';
 
   const q = filter.q.trim().toLowerCase();
   const board = view === 'board'; // 보드는 상태별 열로 보여주니 상태 탭 필터는 쓰지 않는다
-  $('pipeline').hidden = board; $('tableCard').hidden = board; $('board').hidden = !board;
+  $('tableCard').hidden = board; $('board').hidden = !board;
   const shown = groups.filter((r) =>
     (board || (filter.status ? r.status === filter.status : !isAd(r))) &&
     (!filter.source || r.source === filter.source) &&
@@ -1053,7 +1050,7 @@ $('forgot').onclick = async () => {
 };
 $('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; $('list').replaceChildren(); start(); };
 $('q').oninput = (e) => { filter.q = e.target.value; render(); };
-$('scope').onchange = (e) => { filter.mine = filter.today = filter.unassigned = false; if (e.target.value) filter[e.target.value] = true; render(); };
+$('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
 const CMDK_PAGES = [['today', '오늘 할 일'], ['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];

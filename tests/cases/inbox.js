@@ -40,6 +40,22 @@ module.exports = [
     },
   },
   {
+    name: '문의함: 보기 선택 하나로 상태·내 담당 필터 (상태 탭 줄 없음)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data, hash: '#inbox' });
+      await p.waitForSelector('#list tr');
+      assert.equal(await p.locator('#pipeline').count(), 0);
+      assert.equal(await p.locator('#list tr').count(), 2);
+      await p.selectOption('#scope', 'st:상담중');
+      assert.equal(await p.locator('#list tr').count(), 2); // k1,k2 모두 상담중
+      await p.selectOption('#scope', 'unassigned');
+      assert.ok((await p.locator('#list tr').count()) >= 1);
+      await p.selectOption('#scope', 'st:종료');
+      assert.match(await p.innerText('#list'), /조건에 맞는 문의가 없습니다/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '문의함: 컨택 3회 전 종료 막힘 · 거절은 예외',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
