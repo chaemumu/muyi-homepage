@@ -454,14 +454,23 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   function close() {
     if (!guard()) return;
     drawer?.remove(); drawer = null; state.openId = null; state.dirty = false; drawRows();
+    if (state.overlay) { const cb = state.overlay.onClose; state.overlay.onClose = null; cb?.(); return; } // 오늘 할 일 위에 연 패널: 주소는 그대로
     if (location.hash.startsWith('#co-')) history.replaceState(null, '', '#' + state.mode);
   }
+  // 오늘 할 일 등 다른 화면 위에 업체 상세 패널만 띄움 (화면 이동·스크롤 초기화 없음). 목록은 숨긴 채 같은 패널 코드를 씀
+  function openOverlay(id, onClose) {
+    if (state?.overlay && drawer) { state.overlay.onClose = onClose; return open(id); }
+    mount(el('div', { hidden: true }), 'clients');
+    state.overlay = { onClose };
+    return open(id);
+  }
+  function closeOverlay() { if (state?.overlay && drawer) { state.overlay.onClose = null; close(); } }
   const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   document.addEventListener('keydown', (e) => {
     if (!drawer || document.querySelector('.pm-layer, .cmdk-layer')) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); state.saveInfo?.(); return; }
-    if (typing() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (typing() || e.metaKey || e.ctrlKey || e.altKey || state.overlay) return;
     if (e.key === 'j' || e.key === 'k' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const i = state.rows.findIndex((r) => r.id === state.openId), n = (e.key === 'j' || e.key === 'ArrowDown') ? i + 1 : i - 1;
       if (state.rows[n]) { e.preventDefault(); open(state.rows[n].id, state.tabNow || 'info'); document.querySelector('.co-tbl tr.sel')?.scrollIntoView({ block: 'nearest' }); }
@@ -495,7 +504,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   async function open(id, tab = 'info') {
     if (drawer && state.openId !== id && !guard()) return;
     state.openId = id; state.dirty = false; state.saveInfo = null; state.tabNow = null; drawRows();
-    if (location.hash !== '#co-' + id) history.replaceState(null, '', '#co-' + id);
+    if (!state.overlay && location.hash !== '#co-' + id) history.replaceState(null, '', '#co-' + id);
     drawer?.remove(); state.dirty = false;
     drawer = el('aside', { className: 'drawer' }, el('div', { className: 'dr-b' }, [60, 90, 40, 75, 55, 85].map((w) => el('span', { className: 'skel', style: `width:${w}%;height:14px` }))));
     document.body.append(drawer);
@@ -1249,5 +1258,5 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const masterTag = () => el('span', { className: 'm-tag', text: IS_MASTER ? '👑 마스터 전용' : '🔒 마스터만 변경', title: '영업 담당은 마스터만 지정·변경할 수 있습니다. 다른 사람이 등록하면 등록한 사람으로 고정됩니다.' });
   function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 
-  window.CRM_COMPANIES = { mount, guard };
+  window.CRM_COMPANIES = { mount, guard, openOverlay, closeOverlay };
 })();
