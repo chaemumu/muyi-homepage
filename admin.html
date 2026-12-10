@@ -105,6 +105,9 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .search .fi{padding-left:32px;padding-right:34px;background:var(--surface)}
 .search kbd{position:absolute;right:8px;top:9px}
 .pg{padding:20px 24px 40px;max-width:1440px;width:100%}
+#calBody>.stack{min-width:0}
+#calBody{grid-template-columns:minmax(0,1fr)}
+#calBody>.stack{grid-template-columns:minmax(0,1fr)}
 
 /* 상태 탭 */
 .tabs{display:flex;gap:2px;box-shadow:inset 0 -1px 0 var(--line);margin-bottom:12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -475,13 +478,12 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 
 <div id="app" hidden>
   <aside class="sidebar">
-    <a class="sb-logo" href="#today" id="homeLink" title="홈 (오늘 할 일)"><img class="logo-l" src="/assets/logo/muyi-mark.svg" alt="MUYI"><img class="logo-d" src="/assets/logo/muyi-mark-white.svg" alt="MUYI"><span>CRM</span></a>
+    <a class="sb-logo" href="#calendar" id="homeLink" title="홈 (캘린더)"><img class="logo-l" src="/assets/logo/muyi-mark.svg" alt="MUYI"><img class="logo-d" src="/assets/logo/muyi-mark-white.svg" alt="MUYI"><span>CRM</span></a>
     <button class="sb-search" id="cmdkBtn" type="button"><svg class="i"><use href="#i-search"/></svg>검색 · 이동<kbd>Ctrl K</kbd></button>
     <nav class="sb-nav">
       <div class="nav-sec">업무</div>
-      <button class="mi active" data-page="today"><svg class="i"><use href="#i-sun"/></svg>오늘 할 일<span class="mi-badge" id="todoBadge" hidden></span></button>
+      <button class="mi active" data-page="calendar" title="체험단 · 계약 · 사이드 · 무이 콘텐츠"><svg class="i"><use href="#i-cal"/></svg>캘린더</button>
       <button class="mi" data-page="inbox"><svg class="i"><use href="#i-inbox"/></svg>문의함<span class="mi-badge" id="newBadge" hidden></span></button>
-      <button class="mi" data-page="calendar"><svg class="i"><use href="#i-cal"/></svg>캘린더</button>
       <button class="mi" data-page="renew"><svg class="i"><use href="#i-refresh"/></svg>재계약</button>
       <div class="nav-sec">업체</div>
       <button class="mi" data-page="leads"><svg class="i"><use href="#i-store"/></svg>가망 업체</button>
@@ -505,12 +507,6 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
   </aside>
 
   <main class="main">
-    <div id="pg-today">
-      <header class="topbar"><h1>오늘 할 일</h1><span class="count" id="todayDesc"></span>
-        <button class="btn primary ml-auto" id="todayAdd"><svg class="i"><use href="#i-plus"/></svg>문의 등록</button></header>
-      <div class="pg" id="todayBody"></div>
-    </div>
-
     <div id="pg-inbox" hidden>
       <header class="topbar">
         <h1>문의함</h1><span class="count" id="desc"></span>
@@ -778,7 +774,6 @@ async function load() {
   if (deepLead) { deepLead = null; history.replaceState(null, '', location.pathname); }
   render();
   renderPerf();
-  renderToday();
   if (target) { showPage('inbox'); document.querySelector('tr.open')?.scrollIntoView({ block: 'center' }); }
 }
 
@@ -1053,7 +1048,7 @@ $('q').oninput = (e) => { filter.q = e.target.value; render(); };
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['today', '오늘 할 일'], ['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];
+const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1173,9 +1168,10 @@ window.refreshSettleBadge = refreshSettleBadge;
 setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState === 'visible') refreshSettleBadge(); }, 300000);
 
 // ── 메뉴 ──
-// ── 화면 이동 = 주소(#today · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
-const PAGES = ['today', 'inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'check', 'ai', 'settle', 'import', 'accounts'];
-let page = 'today';
+// ── 화면 이동 = 주소(#calendar · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
+// 오늘 할 일 화면은 2026-12-10 없앰 → 예전 주소 #today = 캘린더 > 사이드 탭 · 기본 화면 = 캘린더(마지막에 보던 탭)
+const PAGES = ['inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'check', 'ai', 'settle', 'import', 'accounts'];
+let page = 'calendar';
 // 마스터 전용 화면(정산·가져오기·계정 관리): 메뉴만 숨기면 주소(#settle 등)로 열 수 있었음 → 마스터 확인 전엔 오늘 할 일로 (확인되면 그 화면으로 다시 이동)
 const MASTER_PAGES = ['settle', 'import', 'accounts'];
 let isMaster = false;
@@ -1214,21 +1210,21 @@ function askMasterPw() {
   return mpwAsk;
 }
 function showPage(p, { push = true } = {}) {
-  if (!PAGES.includes(p)) p = 'today';
-  if (MASTER_PAGES.includes(p) && !isMaster) { p = 'today'; push = false; }
+  if (p === 'today') { window.__calTab = 'side'; p = 'calendar'; }
+  if (!PAGES.includes(p)) p = 'calendar';
+  if (MASTER_PAGES.includes(p) && !isMaster) { p = 'calendar'; push = false; }
   if (MASTER_PAGES.includes(p) && !masterOk()) { askMasterPw().then((ok) => { if (ok) showPage(p, { push }); else if (location.hash === '#' + p) history.replaceState(null, '', '#' + page); }); return; }
   if (MASTER_PAGES.includes(p)) masterOk(true);
   if (window.CRM_COMPANIES?.guard && !window.CRM_COMPANIES.guard()) return;
-  if (p !== 'today') window.CRM_COMPANIES?.closeOverlay?.(); // 오늘 할 일 위에 연 업체 패널은 다른 화면으로 가면 닫음
+  if (p !== 'calendar') window.CRM_COMPANIES?.closeOverlay?.(); // 캘린더 위에 연 업체 패널은 다른 화면으로 가면 닫음
   page = p;
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === p));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
-    loadScript('/assets/crm-companies.js?v=14').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
+    loadScript('/assets/crm-companies.js?v=15').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'today') renderToday();
-  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=81').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
+  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=83').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
@@ -1244,7 +1240,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=4').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
-$('homeLink').onclick = (e) => { e.preventDefault(); showPage('today'); };
+$('homeLink').onclick = (e) => { e.preventDefault(); showPage('calendar'); };
 async function routeFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('camp-')) { // 리뷰노트 북마크 결과 → 그 업체·회차 명단 변환
@@ -1253,156 +1249,25 @@ async function routeFromHash() {
   }
   if (h.startsWith('co-')) {
     const { data } = await sb.from('companies').select('stage').eq('id', h.slice(3)).maybeSingle();
-    if (!data) { toast('업체를 찾을 수 없습니다'); showPage('today', { push: false }); return; }
+    if (!data) { toast('업체를 찾을 수 없습니다'); showPage('calendar', { push: false }); return; }
     window.__openCompany = h.slice(3); showPage(data.stage === '결제' ? 'clients' : 'leads', { push: false }); return;
   }
-  showPage(PAGES.includes(h) ? h : 'today', { push: false });
+  showPage(PAGES.includes(h) || h === 'today' ? h : 'calendar', { push: false });
 }
 window.addEventListener('popstate', () => { if (me) routeFromHash(); });
-$('todayAdd').onclick = () => { showPage('inbox'); $('addForm').hidden = false; $('addForm').elements.name.focus(); };
 
-// ── 오늘 할 일: 방치된 신규 → 연락 밀린 문의 → 오늘 연락 예정. 누르면 문의함에서 그 건이 펼쳐진다 ──
+// 문의 하나를 문의함에서 펼쳐 열기 (Ctrl K 검색 등)
 function openFromToday(id) {
   filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false }; $('q').value = '';
   view = 'table'; openId = id; showPage('inbox'); render();
   document.querySelector('tr.open')?.scrollIntoView({ block: 'center' });
 }
-// 오늘 할 일 — 계약 업체 일정 (재계약 임박 · 오늘 모집 · 포스팅 마감 지남 · 체크리스트 미완료). 1분 캐시
-let todayCo = null, todayCoAt = 0, todayCoLoading = false;
-async function loadTodayCompanies() {
-  if (todayCoLoading) return; todayCoLoading = true;
-  try {
-    const today = todayKst(), dom = +today.slice(8), addD = (n) => kstDay(Date.now() + n * 864e5);
-    const COLS = 'id,name,brand,phone,store_phone,sales_owner,manager_owner,sales_owner_name,manager_owner_name,next_renew_due,recruit_days,run_status';
-    const myName = String(admins[me] || '').replace(/"/g, '');
-    const [renew, recruitCo, rdToday, rdLate, cts, rev] = await Promise.all([
-      sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').gte('next_renew_due', addD(-30)).lte('next_renew_due', addD(30)).order('next_renew_due').limit(200),
-      sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').contains('recruit_days', [dom]).limit(200),
-      sb.from('rounds').select('id,company_id,round_label,round_no,recruit_on,state').eq('recruit_on', today).limit(200),
-      sb.from('rounds').select('id,company_id,round_label,round_no,deadline,state').lt('deadline', today).neq('state', '완료').limit(300),
-      sb.from('contracts').select('id,company_id,kind,paid_at,handover_at,tax_invoice').gte('paid_at', addD(-90)).limit(300),
-      sb.from('companies').select(COLS + ',stage,review_reason').eq('needs_review', true).eq('archived', false)
-        .or(`sales_owner.eq.${me},manager_owner.eq.${me}` + (myName ? `,sales_owner_name.eq."${myName}",manager_owner_name.eq."${myName}"` : '')).order('name').limit(300),
-    ]);
-    const lateIds = (rdLate.data || []).map((r) => r.id);
-    const ros = lateIds.length ? await sb.from('roster').select('round_id,post_url').in('round_id', lateIds) : { data: [] };
-    const missing = {}; (ros.data || []).forEach((p) => { if (!p.post_url) missing[p.round_id] = (missing[p.round_id] || 0) + 1; });
-    const late = (rdLate.data || []).filter((r) => missing[r.id]).map((r) => ({ ...r, missing: missing[r.id] }));
-    const openCts = (cts.data || []).filter((c) => !c.handover_at || c.tax_invoice === '발행 필요');
-    const need = new Set([...(rdToday.data || []), ...late, ...openCts].map((x) => x.company_id));
-    const known = new Map([...(renew.data || []), ...(recruitCo.data || [])].map((c) => [c.id, c]));
-    const ask = [...need].filter((id) => !known.has(id));
-    if (ask.length) { const r = await sb.from('companies').select(COLS).in('id', ask); (r.data || []).forEach((c) => known.set(c.id, c)); }
-    const co = (id) => known.get(id);
-    const recruitMap = new Map((recruitCo.data || []).map((c) => [c.id, { co: c, label: '매월 ' + dom + '일 모집' }]));
-    (rdToday.data || []).forEach((r) => co(r.company_id) && recruitMap.set(r.company_id, { co: co(r.company_id), label: `${r.round_label || r.round_no}회차 모집` }));
-    todayCo = {
-      renew: (renew.data || []).map((c) => ({ co: c, d: Math.round((new Date(c.next_renew_due) - new Date(today)) / 864e5) })),
-      recruit: [...recruitMap.values()],
-      posting: late.filter((r) => co(r.company_id)).map((r) => ({ co: co(r.company_id), r })),
-      checklist: openCts.filter((c) => co(c.company_id)).map((c) => ({ co: co(c.company_id), c })),
-      review: (rev.data || []).map((c) => ({ co: c })),
-      exec: { low: [], empty: [], stale: [] },
-    };
-    // 실행 소진·수량 입력 알림은 캘린더 모듈이 계산 (체험단 일정은 2026-12-10~ 오늘 할 일에서 뺌 — 캘린더에서만 봄)
-    try {
-      await loadScript('/assets/crm-calendar.js?v=81');
-      todayCo.exec = await window.CRM_CALENDAR.execAlerts();
-    } catch (e) { console.error('TODAY_CAMP', e); }
-    todayCoAt = Date.now();
-  } catch (e) { console.error('TODAY_CO', e); }
-  todayCoLoading = false;
-  if (page === 'today') renderToday();
-}
-// 오늘 할 일: 업체를 누르면 이 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤·섹션 위치 유지). 닫으면 목록 새로고침
-function openCompanyPanel(id) {
-  loadScript('/assets/crm-companies.js?v=14').then(() => window.CRM_COMPANIES.openOverlay(id, () => { if (page === 'today') { todayCoAt = 0; loadTodayCompanies(); } }))
+// 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose
+function openCompanyPanel(id, onClose) {
+  loadScript('/assets/crm-companies.js?v=15').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
     .catch(() => toast('업체 화면을 불러오지 못했습니다'));
 }
 function openCompanyFromToday(id) { history.pushState(null, '', '#co-' + id); routeFromHash(); }
-function renderToday() {
-  if (me && Date.now() - todayCoAt > 60000) loadTodayCompanies();
-  const today = todayKst(), month = today.slice(0, 7);
-  const all = groupRows().filter((r) => !isAd(r));
-  const active = (r) => !['계약', '종료'].includes(r.status);
-  const fresh = all.filter((r) => r.status === '신규' && firstResponse(r) == null).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  const freshIds = new Set(fresh.map((r) => r.id));
-  const due = all.filter((r) => active(r) && !freshIds.has(r.id) && r.next_contact_at);
-  const over = due.filter((r) => kstDay(r.next_contact_at) < today).sort((a, b) => new Date(a.next_contact_at) - new Date(b.next_contact_at));
-  const todays = due.filter((r) => kstDay(r.next_contact_at) === today);
-  const total = fresh.length + over.length + todays.length;
-  $('todoBadge').hidden = !total; $('todoBadge').textContent = total;
-  $('todayDesc').textContent = new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short' });
-
-  const thisMonth = all.filter((r) => kstDay(r.created_at).slice(0, 7) === month);
-  const won = all.filter((r) => r.status === '계약' && (events[r.id] || []).some((e) => e.body.includes('계약') && kstDay(e.created_at).slice(0, 7) === month));
-  const kpi = (l, v, sub) => el('div', { className: 'kpi' }, [el('div', { className: 'kpi-lbl', text: l }), el('div', { className: 'kpi-val', text: v }), el('div', { className: 'kpi-sub', text: sub })]);
-  const dayDiff = (iso) => Math.round((new Date(today) - new Date(kstDay(iso))) / 864e5);
-  const item = (r, dueEl) => {
-    const last = lastEvent(r.id), who = admins[r.assignee];
-    return el('div', { className: 'todo-row', onclick: () => openFromToday(r.id) }, [
-      el('div', {}, [el('strong', { text: r.name || '(이름 없음)' }), el('div', { className: 'sub', text: [r.phone, r.type, who || '미배정'].filter(Boolean).join(' · ') })]),
-      el('div', {}, pill(r.status)),
-      el('div', { className: 'memo', text: last ? last.body.replace(/\s+/g, ' ') : (r.message || '기록 없음').replace(/\s+/g, ' ') }),
-      dueEl,
-      el('button', { className: 'btn', type: 'button', text: '열기' }),
-    ]);
-  };
-  const jumps = []; // 상단 바로가기 칩: [id, 이름, 건수, 강조]
-  const jumpId = (title, n, hot) => { const id = 'tj-' + jumps.length; jumps.push([id, title, n, hot]); return id; };
-  const section = (title, hint, list, mk, hot) => el('div', { id: jumpId(title, list.length, hot), className: 'todo-sec' }, [
-    el('div', { className: 'todo-h' }, [el('b', { text: title }), el('span', { className: 'n' + (hot && list.length ? ' hot' : ''), text: list.length }), el('small', { text: hint })]),
-    el('div', { className: 'card todo-list' }, list.length ? list.map(mk) : [el('div', { className: 'todo-empty', text: '없습니다 👍' })]),
-  ]);
-  // 계약 업체 일정
-  const T = todayCo ? {
-    renew: todayCo.renew,
-    posting: todayCo.posting, checklist: todayCo.checklist, review: todayCo.review,
-    exec: [...todayCo.exec.empty, ...todayCo.exec.low], stale: todayCo.exec.stale,
-  } : null;
-  const coTotal = T ? T.renew.length + T.posting.length + T.checklist.length + T.review.length + T.exec.length + T.stale.length : 0;
-  const coItem = (c, memo, dueEl) => el('div', { className: 'todo-row', onclick: () => openCompanyPanel(c.id) }, [
-    el('div', {}, [el('strong', { text: c.name }), el('div', { className: 'sub', text: [c.phone || c.store_phone, c.manager_owner_name ? '관리 ' + c.manager_owner_name : c.sales_owner_name ? '영업 ' + c.sales_owner_name : '미배정'].filter(Boolean).join(' · ') })]),
-    el('div', {}, (() => { const v = c.stage && c.stage !== '결제' ? '가망' : c.run_status || '진행 중', x = el('span', { className: 'pill', text: v }); x.style.setProperty('--c', { '진행 중': '#16A34A', 홀딩: '#D97706', 계약종료: '#A1A1AA', 환불: '#DC2626', 양도: '#71717A' }[v] || '#71717A'); return x; })()),
-    el('div', { className: 'memo', text: memo }), dueEl,
-    el('button', { className: 'btn', type: 'button', text: '열기' }),
-  ]);
-  const loadingList = el('div', { className: 'card todo-list' }, [0, 1].map(() => el('div', { className: 'todo-row' }, [el('span', { className: 'skel', style: 'width:60%' }), el('span', { className: 'skel', style: 'width:50%' }), el('span', { className: 'skel', style: 'width:80%' }), el('span'), el('span')])));
-  const coSection = (title, hint, list, mk, hot) => T ? section(title, hint, list, mk, hot) : el('div', { id: jumpId(title, null, hot), className: 'todo-sec' }, [el('div', { className: 'todo-h' }, [el('b', { text: title }), el('small', { text: hint })]), loadingList.cloneNode(true)]);
-  const grand = total + coTotal;
-  $('todoBadge').hidden = !grand; $('todoBadge').textContent = grand;
-  const name = admins[me] || '관리자';
-  const jumpNav = el('nav', { className: 'todo-jump', ariaLabel: '섹션 바로가기' });
-  $('todayBody').replaceChildren(
-    el('div', { className: 'hello' }, [el('img', { className: 'hello-oct', src: grand ? '/assets/brand/muyi-char.webp' : '/assets/brand/muyi-char-idea.webp', alt: '', width: 74, height: 74 }),
-      el('div', { className: 'hello-tx' }, [el('span', { className: 'hello-date', text: new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' }) }), el('h2', { text: `${name}님, 오늘 처리할 일 ${grand}건` }),
-      el('span', { text: grand ? '위에서부터 차례로 처리하세요.' : '밀린 일이 없습니다. 오늘도 수고하셨어요!' })]),
-    ].filter(Boolean)),
-    el('div', { className: 'kpi-row' }, [
-      kpi('문의 처리', total, `신규 ${fresh.length} · 밀림 ${over.length} · 오늘 ${todays.length}`),
-      kpi('계약 업체 일정', T ? coTotal : '…', T ? `재계약 ${T.renew.length} · 소진 ${T.exec.length} · 체크 ${T.checklist.length} · 확인 ${T.review.length}` : '불러오는 중'),
-      kpi('미배정 문의', all.filter((r) => !r.assignee && active(r)).length, '담당자를 정해야 알림이 갑니다'),
-      kpi('이번 달 문의', thisMonth.length, month.replace('-', '년 ') + '월'),
-    ]),
-    jumpNav,
-    section('새 문의 · 아직 연락 전', '들어온 지 오래된 순', fresh, (r) => {
-      const h = Math.floor((Date.now() - new Date(r.created_at)) / 3600e3);
-      return item(r, el('div', { className: 'due' + (h >= 2 ? ' over' : ''), text: h < 1 ? '방금' : h < 24 ? `${h}시간 전` : `${Math.floor(h / 24)}일 전` }));
-    }, true),
-    section('연락 밀린 문의', '다음 연락일이 지났습니다', over, (r) => item(r, el('div', { className: 'due over', text: `${dayDiff(r.next_contact_at)}일 지남` })), true),
-    section('오늘 연락 예정', '오늘로 잡아둔 연락', todays, (r) => item(r, el('div', { className: 'due', text: '오늘' }))),
-    el('div', { className: 'todo-group', text: '계약 업체' }),
-    coSection('실행 소진', '남은 수량 20% 이하 · 0 = 소진 완료 → 재계약 제안', T?.exec || [], (x) => coItem(x.co, `${x.d.item} 남은 ${Math.max(0, x.left).toLocaleString()} / ${Number(x.d.planned).toLocaleString()}`, el('div', { className: 'due' + (x.left <= 0 ? ' over' : ''), text: x.left <= 0 ? '소진' : '임박' }))),
-    coSection('실행 수량 입력 필요', '14일 넘게 실행 수량을 안 고친 진행 중 업체', T?.stale || [], (x) => coItem(x.co, `마지막 수정 ${kstDay(x.t)}`, el('div', { className: 'due', text: `${Math.round((Date.now() - new Date(x.t)) / 864e5)}일` }))),
-    coSection('포스팅 마감 지남', '리뷰 마감일이 지났는데 포스팅 링크가 없는 블로거', T?.posting || [], (x) => coItem(x.co, `${x.r.round_label || x.r.round_no}회차 · 포스팅 없는 블로거 ${x.r.missing}명`, el('div', { className: 'due over', text: `${Math.round((new Date(todayKst()) - new Date(x.r.deadline)) / 864e5)}일 지남` })), true),
-    coSection('재계약 임박', '재계약 예정일 30일 전부터', T?.renew || [], (x) => coItem(x.co, `재계약 예정 ${x.co.next_renew_due}`, el('div', { className: 'due' + (x.d <= 7 ? ' over' : ''), text: x.d < 0 ? `${-x.d}일 지남` : x.d === 0 ? '오늘' : `D-${x.d}` }))),
-    coSection('결제 체크리스트 미완료', '최근 90일 결제 · 인수인계 확인 또는 세금계산서 발행 전', T?.checklist || [], (x) => coItem(x.co, [`${x.c.kind || '결제'} ${x.c.paid_at || ''}`, !x.c.handover_at && '인수인계 확인 전', x.c.tax_invoice === '발행 필요' && '세금계산서 발행 필요'].filter(Boolean).join(' · '), el('div', { className: 'due', text: x.c.paid_at ? x.c.paid_at.slice(5) : '' }))),
-    coSection('확인 필요 · 내 담당', '상태·구분이 애매한 업체 — 열어서 정리 후 [확인 완료]', T?.review || [], (x) => coItem(x.co, x.co.review_reason || '확인 필요', el('div', { className: 'due', text: x.co.stage === '결제' ? '계약' : '가망' }))),
-  );
-  // 상단 바로가기 칩: 건수와 함께 보여주고, 누르면 그 섹션으로 부드럽게 이동 (위치는 sticky라 어디서든 보임)
-  jumpNav.replaceChildren(...jumps.map(([id, t, n, hot]) => el('button', { type: 'button', className: n === 0 ? 'zero' : '', onclick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) },
-    [t.replace(' · 아직 연락 전', '').replace(' · 내 담당', ''), el('span', { className: 'n' + (hot && n ? ' hot' : ''), text: n == null ? '…' : n })])));
-}
 
 // ── 1분마다 새 문의 확인. 처리 칸을 펼쳐 입력 중일 때는 건너뛴다(입력 내용 보호) ──
 setInterval(() => { if (me && !openId && document.visibilityState === 'visible') load(); }, 60000);

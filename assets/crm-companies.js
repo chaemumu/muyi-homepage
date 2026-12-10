@@ -1099,15 +1099,22 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
           owner_name: owner ? admins[owner] : null, memo: [F.price.value !== '정상' ? F.price.value : '', F.memo.value.trim()].filter(Boolean).join(' / ') || null,
         }).select().single();
         if (e1) throw new Error('계약 저장 실패: ' + e1.message);
-        const rows = [...items.entries()].map(([item, q]) => ({ company_id: co.id, contract_id: ct.id, item, planned: q === '' ? null : Number(q), done: 0 }));
+        // 재계약(2026-12-10~): 예전 계약에서 남은 사이드 수량(체험단 제외)은 새 줄에 더해 한 줄로 보이게 — 예전 줄은 한 만큼으로 닫음(남은 0)
+        const carry = renew ? ((await sb.from('deliverables').select('id,item,planned,done').eq('company_id', co.id).neq('contract_id', ct.id)).data || [])
+          .filter((d) => d.item !== '체험단' && Number(d.planned) > Number(d.done || 0)) : [];
+        const left = {}; carry.forEach((d) => { left[d.item] = (left[d.item] || 0) + Number(d.planned) - Number(d.done || 0); });
+        const rows = [...items.entries()].map(([item, q]) => ({ company_id: co.id, contract_id: ct.id, item, planned: q === '' && !left[item] ? null : (Number(q) || 0) + (left[item] || 0), done: 0 }));
+        Object.keys(left).filter((k) => !items.has(k)).forEach((item) => rows.push({ company_id: co.id, contract_id: ct.id, item, planned: left[item], done: 0 }));
         if (rows.length) { const { error } = await sb.from('deliverables').insert(rows); if (error) throw new Error('진행 항목 저장 실패: ' + error.message); }
+        for (const d of carry) await sb.from('deliverables').update({ planned: Number(d.done || 0) }).eq('id', d.id);
+        const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
         if (!cash && cardDigits) { const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: ct.id, card_company: F.cardCo.value.trim() || null, card_number: F.cardNo.value.trim(), expiry: F.cardExp.value.trim() || null, installments: F.cardInst.value.trim() || null }); if (error) throw new Error('카드 저장 실패: ' + error.message); }
         const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
         if (owner) { patch.sales_owner = owner; patch.sales_owner_name = admins[owner]; }
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
         if (e2) throw new Error('업체 저장 실패: ' + e2.message);
-        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
+        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
         sb.functions.invoke('crm-notify', { body: { type: 'payment', contract_id: ct.id } }).then(({ error }) => { if (error) toast('카카오워크 알림 실패 — 담당자에게 직접 알려주세요'); });
         layer.remove(); toast(`${renew ? '재계약' : '결제'} 등록됨`); reload(); open(co.id, 'info');
       } catch (e) { err.textContent = e.message; saveBtn.disabled = false; saveBtn.textContent = renew ? '재계약 등록' : '결제 등록'; }
