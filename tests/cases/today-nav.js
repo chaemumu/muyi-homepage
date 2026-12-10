@@ -38,11 +38,11 @@ module.exports = [
       await p.locator('.todo-sec', { hasText: '확인 필요' }).locator('.todo-row').first().click();
       await p.waitForSelector('.drawer .dr-top h2');
       assert.equal(await p.textContent('.drawer .dr-top h2'), '확인식당');
-      assert.equal(await p.evaluate(() => document.getElementById('pg-today').hidden), false, '오늘 할 일 화면 유지');
+      assert.equal(await p.evaluate(() => !document.querySelector('#calBody #todayWrap')), false, '오늘 할 일 화면 유지');
       assert.ok(!(await p.evaluate(() => location.hash)).startsWith('#co-'), '주소 안 바뀜');
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       assert.equal(await p.locator('.drawer').count(), 0);
-      assert.equal(await p.evaluate(() => document.getElementById('pg-today').hidden), false);
+      assert.equal(await p.evaluate(() => !document.querySelector('#calBody #todayWrap')), false);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

@@ -570,10 +570,14 @@
     return true;
   }
 
+  // 오늘 할 일 = admin.html이 만든 화면(window.CRM_TODAY.host())을 그대로 넣음
+  const TABS = [['camp', '체험단'], ['contract', '계약'], ['today', '오늘 할 일'], ['content', '무이 콘텐츠']];
   function mount(box) {
     S.box = box;
     if (!S.month) { S.month = monthOf(todayKst()); S.sel = todayKst(); }
-    try { const t = localStorage.getItem('crm-cal-tab'); if (['camp', 'contract', 'content'].includes(t)) S.tab = t; } catch {}
+    // 탭 = 마지막에 보던 것 (처음이면 오늘 할 일) · #today 주소로 오면 오늘 할 일 (2026-12-10~ 오늘 할 일이 캘린더 탭으로 들어옴)
+    let t0 = null; try { t0 = localStorage.getItem('crm-cal-tab'); } catch {}
+    S.tab = window.__calTab || (TABS.some(([k]) => k === t0) ? t0 : window.CRM_TODAY ? 'today' : 'camp'); delete window.__calTab;
     const link = window.__openCamp; delete window.__openCamp;
     if (link) { S.tab = 'camp'; S.month = monthOf(link.cycle); }
     draw().then(() => link && openCampLink(link.id, link.cycle));
@@ -597,7 +601,7 @@
     S.month !== monthOf(todayKst()) ? el('button', { className: 'btn sm', type: 'button', text: '오늘', onclick: () => { S.month = monthOf(todayKst()); S.sel = todayKst(); draw({ quiet: true }); } }) : null,
   ].filter(Boolean));
   async function draw(opt = {}) {
-    const seg = el('div', { className: 'cal-seg' }, [['camp', '체험단'], ['contract', '계약'], ['content', '무이 콘텐츠']].map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-cal-tab', k); } catch {} draw(); } })));
+    const seg = el('div', { className: 'cal-seg' }, TABS.filter(([k]) => k !== 'today' || window.CRM_TODAY).map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-cal-tab', k); } catch {} draw(); } })));
     // 다시 그릴 때 화면을 비우지 않는다: 새 내용이 준비되면 한 번에 교체 (깜빡임·스크롤 튐 방지)
     const info = el('button', { className: 'icon-btn cal-info', type: 'button', text: 'i', title: '캘린더 사용법 · 기준', onclick: () => showInfo() });
     const top = el('div', { className: 'cal-top' }, [seg, info]); // 월 이동은 달력 바로 위(monthBar)
@@ -606,7 +610,7 @@
     const tok = (S.drawTok = (S.drawTok || 0) + 1);
     if (!opt.quiet) S.box.classList.add('cal-busy'); // 팝업 닫고 다시 그릴 땐 흐리게 하지 않음
     let kids;
-    try { kids = S.tab === 'camp' ? await campView() : S.tab === 'contract' ? await (await contractLib()).contractView() : await (await contentLib()).contentView(); }
+    try { kids = S.tab === 'today' ? [window.CRM_TODAY.host()] : S.tab === 'camp' ? await campView() : S.tab === 'contract' ? await (await contractLib()).contractView() : await (await contentLib()).contentView(); }
     catch (e) { kids = [el('div', { className: 'err', text: '불러오기 실패: ' + e.message })]; }
     if (tok !== S.drawTok) return; // 더 최신 draw가 있으면 버림
     S.box.classList.remove('cal-busy');

@@ -31,6 +31,8 @@ async function adminPage(browser, base, { data = {}, device, viewport = { width:
   if (now) await page.clock.setFixedTime(new Date(now)); // 오늘 날짜 고정 (요일 규칙 테스트)
   page.on('pageerror', (e) => page.errors.push(e.message));
   await page.addInitScript((d) => { window.__SB_DATA = d; }, data);
+  // 캘린더 첫 탭 = 마지막에 보던 탭(처음이면 오늘 할 일, 2026-12-10~) → '#calendar'로 여는 예전 테스트는 체험단 탭에서 시작
+  if (hash === '#calendar') await page.addInitScript(() => { try { if (!localStorage.getItem('crm-cal-tab')) localStorage.setItem('crm-cal-tab', 'camp'); } catch {} });
   await page.route(/supabase-js/, (r) => r.fulfill({ contentType: 'application/javascript', body: STUB }));
   await page.route(/supabase\.co\//, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' })); // 혹시 직접 fetch해도 실제 서버로 안 나감
   await page.goto(`${base}/admin.html${hash}`);
