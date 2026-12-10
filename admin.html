@@ -1371,7 +1371,7 @@ function showPage(p, { push = true } = {}) {
     loadScript('/assets/crm-companies.js?v=14').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
   if (p === 'today') renderToday();
-  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=79').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
+  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=81').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=9'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
@@ -1447,12 +1447,10 @@ async function loadTodayCompanies() {
       review: (rev.data || []).map((c) => ({ co: c })),
       exec: { low: [], empty: [], stale: [] },
     };
-    // 체험단 일정(오늘 + 밀린 것)과 실행 소진·수량 입력 알림은 캘린더 모듈이 계산
+    // 실행 소진·수량 입력 알림은 캘린더 모듈이 계산 (체험단 일정은 2026-12-10~ 오늘 할 일에서 뺌 — 캘린더에서만 봄)
     try {
-      await loadScript('/assets/crm-calendar.js?v=79');
-      const [camp, ex] = await Promise.all([window.CRM_CALENDAR.todayCamp(), window.CRM_CALENDAR.execAlerts()]);
-      todayCo.recruit = camp.ev.sort((a, b) => a.due.localeCompare(b.due)).map((e) => ({ co: e.co, e, toggle: camp.toggle }));
-      todayCo.exec = ex;
+      await loadScript('/assets/crm-calendar.js?v=81');
+      todayCo.exec = await window.CRM_CALENDAR.execAlerts();
     } catch (e) { console.error('TODAY_CAMP', e); }
     todayCoAt = Date.now();
   } catch (e) { console.error('TODAY_CO', e); }
@@ -1501,11 +1499,11 @@ function renderToday() {
   ]);
   // 계약 업체 일정
   const T = todayCo ? {
-    renew: todayCo.renew, recruit: todayCo.recruit.filter((x) => x.e), // 캘린더 계산 전 임시 항목(e 없음)은 건너뜀
+    renew: todayCo.renew,
     posting: todayCo.posting, checklist: todayCo.checklist, review: todayCo.review,
     exec: [...todayCo.exec.empty, ...todayCo.exec.low], stale: todayCo.exec.stale,
   } : null;
-  const coTotal = T ? T.renew.length + T.recruit.length + T.posting.length + T.checklist.length + T.review.length + T.exec.length + T.stale.length : 0;
+  const coTotal = T ? T.renew.length + T.posting.length + T.checklist.length + T.review.length + T.exec.length + T.stale.length : 0;
   const coItem = (c, memo, dueEl) => el('div', { className: 'todo-row', onclick: () => openCompanyPanel(c.id) }, [
     el('div', {}, [el('strong', { text: c.name }), el('div', { className: 'sub', text: [c.phone || c.store_phone, c.manager_owner_name ? '관리 ' + c.manager_owner_name : c.sales_owner_name ? '영업 ' + c.sales_owner_name : '미배정'].filter(Boolean).join(' · ') })]),
     el('div', {}, (() => { const v = c.stage && c.stage !== '결제' ? '가망' : c.run_status || '진행 중', x = el('span', { className: 'pill', text: v }); x.style.setProperty('--c', { '진행 중': '#16A34A', 홀딩: '#D97706', 계약종료: '#A1A1AA', 환불: '#DC2626', 양도: '#71717A' }[v] || '#71717A'); return x; })()),
@@ -1525,7 +1523,7 @@ function renderToday() {
     ].filter(Boolean)),
     el('div', { className: 'kpi-row' }, [
       kpi('문의 처리', total, `신규 ${fresh.length} · 밀림 ${over.length} · 오늘 ${todays.length}`),
-      kpi('계약 업체 일정', T ? coTotal : '…', T ? `체험단 ${T.recruit.length} · 재계약 ${T.renew.length} · 소진 ${T.exec.length} · 체크 ${T.checklist.length} · 확인 ${T.review.length}` : '불러오는 중'),
+      kpi('계약 업체 일정', T ? coTotal : '…', T ? `재계약 ${T.renew.length} · 소진 ${T.exec.length} · 체크 ${T.checklist.length} · 확인 ${T.review.length}` : '불러오는 중'),
       kpi('미배정 문의', all.filter((r) => !r.assignee && active(r)).length, '담당자를 정해야 알림이 갑니다'),
       kpi('이번 달 문의', thisMonth.length, month.replace('-', '년 ') + '월'),
     ]),
@@ -1537,11 +1535,6 @@ function renderToday() {
     section('연락 밀린 문의', '다음 연락일이 지났습니다', over, (r) => item(r, el('div', { className: 'due over', text: `${dayDiff(r.next_contact_at)}일 지남` })), true),
     section('오늘 연락 예정', '오늘로 잡아둔 연락', todays, (r) => item(r, el('div', { className: 'due', text: '오늘' }))),
     el('div', { className: 'todo-group', text: '계약 업체' }),
-    coSection('체험단 일정', '오늘 할 일 + 밀린 것 · ✓를 누르면 완료 (캘린더에도 반영)', T?.recruit || [], (x) => {
-      const late = x.e.due < todayKst();
-      const btn = el('button', { className: 'btn sm', type: 'button', text: '✓ 완료', onclick: async (ev) => { ev.stopPropagation(); btn.disabled = true; if (await x.toggle(x.e)) { toast(`${x.co.name} ${x.e.step} 완료`); todayCoAt = 0; loadTodayCompanies(); } btn.disabled = false; } });
-      return coItem(x.co, `${x.e.step} · ${{ 모집: '모집글 업로드 · 링크 취합', 발표: '선정 · 가이드라인 · 일정 안내', 마감: '마감 인원 확인 · 링크 취합', '2차마감': '부족 인원 마감 확인' }[x.e.step]}`, el('div', { className: 'due' + (late ? ' over' : '') }, [late ? `${Math.round((new Date(todayKst()) - new Date(x.e.due)) / 864e5)}일 지남 ` : '오늘 ', btn]));
-    }, true),
     coSection('실행 소진', '남은 수량 20% 이하 · 0 = 소진 완료 → 재계약 제안', T?.exec || [], (x) => coItem(x.co, `${x.d.item} 남은 ${Math.max(0, x.left).toLocaleString()} / ${Number(x.d.planned).toLocaleString()}`, el('div', { className: 'due' + (x.left <= 0 ? ' over' : ''), text: x.left <= 0 ? '소진' : '임박' }))),
     coSection('실행 수량 입력 필요', '14일 넘게 실행 수량을 안 고친 진행 중 업체', T?.stale || [], (x) => coItem(x.co, `마지막 수정 ${kstDay(x.t)}`, el('div', { className: 'due', text: `${Math.round((Date.now() - new Date(x.t)) / 864e5)}일` }))),
     coSection('포스팅 마감 지남', '리뷰 마감일이 지났는데 포스팅 링크가 없는 블로거', T?.posting || [], (x) => coItem(x.co, `${x.r.round_label || x.r.round_no}회차 · 포스팅 없는 블로거 ${x.r.missing}명`, el('div', { className: 'due over', text: `${Math.round((new Date(todayKst()) - new Date(x.r.deadline)) / 864e5)}일 지남` })), true),
