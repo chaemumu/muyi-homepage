@@ -17,25 +17,25 @@ module.exports = [
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr');
       const t = await p.innerText('#list');
-      assert.match(t, /메타 광고[\s\S]*무료진단 폼/); assert.match(t, /네이버 검색[\s\S]*전화/);
+      assert.match(t, /메타 광고[\s\S]*무료진단 폼/); assert.doesNotMatch(t, /미확인/); assert.match(t, /네이버 검색[\s\S]*전화/);
       await p.locator('#list tr').first().click();
       await p.waitForSelector('.panel');
-      assert.doesNotMatch(await p.innerText('.panel'), /사업자등록증/);
+      const pt = await p.innerText('.panel'); assert.doesNotMatch(pt, /사업자등록증/); assert.match(pt, /컨택 2\/3회/); assert.equal(await p.locator('.panel .meta').count(), 0);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
-    name: '문의함: 채널 선택 + 결과 → 상태·다음 연락 자동, 우측 카드 없음',
+    name: '문의함: 채널 선택 + 결과 → 상태·다음 연락 자동, 메모와 결과를 한 번에 저장',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr'); await p.locator('#list tr').nth(1).click(); await p.waitForSelector('.panel');
-      assert.equal(await p.locator('.panel-r').count(), 0);
-      await p.click('.rec .chips button:has-text("카톡")');
-      await p.click('.rec .seg button:has-text("무응답")');
-      await p.click('.rec button:has-text("기록 저장")');
+      assert.equal(await p.locator('button:has-text("기록 저장")').count(), 0);
+      await p.selectOption('.panel-r select[aria-label="채널"]', '카톡');
+      await p.fill('.panel-r textarea', '답장 기다림');
+      await p.click('.panel-r .seg button:has-text("무응답")');
       await p.waitForTimeout(400);
       const w = JSON.stringify(await writes(p, ''));
-      assert.match(w, /부재/); assert.match(w, /next_contact_at/); assert.match(w, /무응답 · 카톡/);
+      assert.match(w, /부재/); assert.match(w, /next_contact_at/); assert.match(w, /무응답 · 카톡 · 답장 기다림/);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -44,11 +44,10 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
-      await p.evaluate(() => { const s = document.querySelector('.ph-sel select[aria-label="상태"]'); s.value = '종료'; s.dispatchEvent(new Event('change')); });
+      await p.evaluate(() => { const s = document.querySelector('.panel-r select[aria-label="상태"]'); s.value = '종료'; s.dispatchEvent(new Event('change')); });
       assert.match(await p.innerText('#toast'), /컨택 3회 이상/);
       assert.equal((await writes(p, 'contacts')).length, 0);
-      await p.click('.rec .seg button:has-text("거절")');
-      await p.click('.rec button:has-text("기록 저장")');
+      await p.click('.panel-r .seg button:has-text("거절")');
       await p.waitForTimeout(400);
       assert.ok((await writes(p, 'contacts')).some((w) => JSON.stringify(w).includes('종료')), '거절은 종료 저장됨');
       assert.ok((await writes(p, 'contact_events')).some((w) => JSON.stringify(w).includes('거절')), '거절 기록됨');
