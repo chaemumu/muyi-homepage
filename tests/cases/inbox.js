@@ -25,18 +25,33 @@ module.exports = [
     },
   },
   {
+    name: '문의함: 채널 선택 + 결과 → 상태·다음 연락 자동, 우측 카드 없음',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data, hash: '#inbox' });
+      await p.waitForSelector('#list tr'); await p.locator('#list tr').nth(1).click(); await p.waitForSelector('.panel');
+      assert.equal(await p.locator('.panel-r').count(), 0);
+      await p.click('.rec .chips button:has-text("카톡")');
+      await p.click('.rec .seg button:has-text("무응답")');
+      await p.click('.rec button:has-text("기록 저장")');
+      await p.waitForTimeout(400);
+      const w = JSON.stringify(await writes(p, ''));
+      assert.match(w, /부재/); assert.match(w, /next_contact_at/); assert.match(w, /무응답 · 카톡/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '문의함: 컨택 3회 전 종료 막힘 · 거절은 예외',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
-      await p.selectOption('.panel select.fi >> nth=0', '종료').catch(() => {});
-      await p.evaluate(() => { const s = [...document.querySelectorAll('.panel-r select')][0]; s.value = '종료'; s.dispatchEvent(new Event('change')); });
-      assert.match(await p.innerText('.panel-r .err'), /컨택 3회 이상/);
+      await p.evaluate(() => { const s = document.querySelector('.ph-sel select[aria-label="상태"]'); s.value = '종료'; s.dispatchEvent(new Event('change')); });
+      assert.match(await p.innerText('#toast'), /컨택 3회 이상/);
       assert.equal((await writes(p, 'contacts')).length, 0);
-      await p.click('.panel-r .seg button:has-text("거절")');
-      await p.click('.panel-r button:has-text("저장")');
+      await p.click('.rec .seg button:has-text("거절")');
+      await p.click('.rec button:has-text("기록 저장")');
       await p.waitForTimeout(400);
       assert.ok((await writes(p, 'contacts')).some((w) => JSON.stringify(w).includes('종료')), '거절은 종료 저장됨');
+      assert.ok((await writes(p, 'contact_events')).some((w) => JSON.stringify(w).includes('거절')), '거절 기록됨');
       await p.context().close();
     },
   },

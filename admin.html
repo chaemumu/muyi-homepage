@@ -182,8 +182,18 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 /* 펼쳐지는 처리 칸 */
 .tbl tbody tr.panel-row{cursor:default}
 .tbl tbody tr.panel-row:hover td,.tbl tbody tr.panel-row td{background:var(--surface-2);padding:0;height:auto;white-space:normal;max-width:none;border-bottom:1px solid var(--line-strong)}
-.panel{display:grid;grid-template-columns:1fr 360px;gap:16px;padding:16px;animation:open .16s ease-out}
+.panel{display:grid;grid-template-columns:minmax(0,820px);gap:16px;padding:16px;animation:open .16s ease-out}
 @keyframes open{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.ph-sel{margin-left:auto;display:flex;gap:6px}
+.ph-sel select.fi{height:30px;width:auto;font-size:12px}
+.rec{display:grid;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--surface)}
+.rec .chips{margin:0}
+.rec-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.rec-row textarea{flex:1;min-width:200px;min-height:38px;max-height:120px;resize:none;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;line-height:1.5;background:var(--surface);color:inherit}
+.rec-next{display:grid;gap:2px}
+.rec-next input{height:36px;width:auto}
+.rec-row .btn{height:36px}
+.seg button.on{background:var(--surface-2)}
 .panel-l,.panel-r{display:grid;gap:14px;align-content:start;min-width:0}
 .panel-r{align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;box-shadow:var(--sh);position:sticky;top:68px}
 .ph{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -312,7 +322,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
   .pg{padding:12px 16px 32px}
   .add-form,.panel{grid-template-columns:1fr}
   .add-form input[name=message]{grid-column:auto}
-  .panel-r{position:static}
+  .panel{position:sticky;left:0;box-sizing:border-box}
   .kpi-row{grid-template-columns:1fr 1fr}
   .alert{margin-left:0}
 }
@@ -507,7 +517,6 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <header class="topbar">
         <h1>문의함</h1><span class="count" id="desc"></span>
         <label class="search"><svg class="i"><use href="#i-search"/></svg><input class="fi" id="q" type="search" placeholder="이름·연락처·내용·기록 검색"><kbd>/</kbd></label>
-        <button class="btn" id="reload" title="새로고침"><svg class="i"><use href="#i-refresh"/></svg></button>
         <button class="btn" id="csv"><svg class="i"><use href="#i-dl"/></svg>CSV</button>
         <button class="btn primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>문의 등록</button>
       </header>
@@ -523,12 +532,8 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         </form>
         <div class="tabs" id="pipeline"></div>
         <div class="filters">
-          <button class="chip" id="today">오늘 연락할 문의</button>
-          <button class="chip" id="mine">내 담당</button>
-          <button class="chip" id="unassigned">미배정</button>
-          <select class="fi" id="source"><option value="">모든 유입 경로</option></select>
+          <select class="fi" id="scope" aria-label="보기"><option value="">보기 · 전체</option><option value="mine">내 담당</option><option value="today">오늘 연락할 문의</option><option value="unassigned">미배정</option></select>
           <span class="alert" id="lateAlert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></span>
-          <div class="seg-tabs view-toggle" id="viewToggle"><button data-v="table">표</button><button data-v="board">보드</button></div>
         </div>
         <div class="board" id="board" hidden></div>
         <div class="card" id="tableCard"><div class="tbl-wrap">
@@ -767,9 +772,6 @@ async function load() {
   $('meAv').textContent = (admins[me] || '관').slice(0, 1);
   events = {};
   ev.data.forEach((e) => (events[e.contact_id] ||= []).push(e));
-  const sources = [...new Set(rows.map((r) => r.source).filter(Boolean))].sort();
-  $('source').replaceChildren(el('option', { value: '', text: '모든 유입 경로' }), ...sources.map((s) => el('option', { value: s, text: s })));
-  $('source').value = sources.includes(filter.source) ? filter.source : '';
   const target = deepLead && rows.find((r) => r.id === deepLead);
   if (target) {
     // 재문의로 묶였으면 묶음의 대표(최신) 건을 연다
@@ -794,7 +796,7 @@ function groupRows() {
 }
 const LATE_MS = 2 * 3600e3; // 신규가 2시간 넘게 아무 통화·기록 없이 있으면 경고. 기록을 남기면 사라진다
 const isLate = (r) => r.status === '신규' && firstResponse(r) == null && Date.now() - new Date(r.created_at) > LATE_MS;
-const missCount = (id) => (events[id] || []).filter((e) => e.kind === 'call' && e.body.startsWith('부재')).length;
+const missCount = (id) => (events[id] || []).filter((e) => e.kind === 'call' && /^(부재|무응답)/.test(e.body)).length;
 // 처리 우선순: 신규(오래된 것 먼저) → 연락일 지난/오늘 → 나머지(최신순)
 function priority(r, today) {
   if (r.status === '신규') return [0, +new Date(r.created_at)];
@@ -817,12 +819,11 @@ function render() {
   $('pipeline').replaceChildren(tab('전체', '', total), ...STATUSES.map((s) => tab(s, s, counts[s])));
   $('newBadge').hidden = !counts['신규']; $('newBadge').textContent = counts['신규'];
   document.title = (counts['신규'] ? `(${counts['신규']}) ` : '') + '문의함 — MUYI CRM';
-  ['today', 'mine', 'unassigned'].forEach((k) => $(k).classList.toggle('on', filter[k]));
+  $('scope').value = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : '';
 
   const q = filter.q.trim().toLowerCase();
   const board = view === 'board'; // 보드는 상태별 열로 보여주니 상태 탭 필터는 쓰지 않는다
   $('pipeline').hidden = board; $('tableCard').hidden = board; $('board').hidden = !board;
-  [...$('viewToggle').children].forEach((b) => b.classList.toggle('on', b.dataset.v === view));
   const shown = groups.filter((r) =>
     (board || (filter.status ? r.status === filter.status : !isAd(r))) &&
     (!filter.source || r.source === filter.source) &&
@@ -840,6 +841,9 @@ function render() {
   $('list').replaceChildren(...(shown.length
     ? shown.flatMap((r) => r.id === openId ? [row(r), panelRow(r)] : [row(r)])
     : [el('tr', {}, el('td', { colSpan: 9, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
+  // 모바일: 표가 화면보다 넓어도 펼친 상담 칸은 화면 폭에 맞춘다
+  const pn = document.querySelector('.panel');
+  if (pn) pn.style.width = matchMedia('(max-width:900px)').matches ? ($('tableCard').clientWidth - 6) + 'px' : '';
 }
 
 // ── 보드(칸반): 카드를 다른 열로 끌어 상태 변경. 카드를 누르면 표로 돌아가 그 문의를 펼친다 ──
@@ -912,132 +916,102 @@ function row(r) {
 
 function toggle(id) { openId = openId === id ? null : id; render(); }
 
-const RESULTS = [
-  { key: '통화성공', color: '#16A34A', status: '상담중' },
-  { key: '부재', color: '#D97706', status: '부재' },
-  { key: '거절', color: '#71717A', status: '종료' },
-];
+// 상담 기록: 채널(통화·카톡·문자)을 고르고 결과 한 번 → 상태·다음 연락일은 자동. 메모는 선택
+const CHANNELS = ['통화', '카톡', '문자'];
+const RESULTS = {
+  통화: [{ key: '통화성공', label: '연결됨', color: '#16A34A', status: '상담중', days: 3 }, { key: '부재', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+  카톡: [{ key: '답장', label: '답장 받음', color: '#16A34A', status: '상담중', days: 3 }, { key: '무응답', label: '무응답', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+};
+RESULTS.문자 = RESULTS.카톡;
+const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡];
 const NEEDS_NEXT = ['부재', '상담중'];
 const addDays = (n) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-// 통화 한 건 처리: 결과 버튼 → 상태 자동 → 다음 연락일 → 메모 → 저장(후 다음 건)
 function panelRow(r) {
   const utm = (r.meta && r.meta.utm) || {};
-  const st = { result: null, status: r.status, next: r.next_contact_at ? kstDay(r.next_contact_at) : '' };
-  const miss = missCount(r.id);
-
-  const resultBtns = RESULTS.map((x) => { const b = el('button', { type: 'button', text: x.key, onclick: () => {
-    st.result = st.result === x.key ? null : x.key;
-    if (st.result) { st.status = x.status; if (x.key === '부재' && !st.next) st.next = addDays(1); }
-    sync();
-  } }); b.style.setProperty('--c', x.color); return b; });
-  const status = el('select', { className: 'fi', onchange: (e) => {
-    const bad = e.target.value === '종료' && closeBlock(r, 0, st.result === '거절');
-    if (bad) { e.target.value = st.status; err.textContent = bad; return; }
-    st.status = e.target.value; sync(); } },
-    STATUSES.map((s) => el('option', { value: s, text: s })));
-  const QUICK = [['오늘', 0], ['내일', 1], ['3일 뒤', 3], ['다음주', 7]];
-  const quick = QUICK.map(([label, n]) => el('button', { type: 'button', text: label, onclick: () => { st.next = addDays(n); sync(); } }));
-  const date = el('input', { className: 'fi', type: 'date', onchange: (e) => { st.next = e.target.value; sync(); } });
+  const st = { channel: '통화', result: null, next: r.next_contact_at ? kstDay(r.next_contact_at) : '' };
+  const resBox = el('div', { className: 'seg' });
+  const chBox = el('div', { className: 'chips' });
   const err = el('div', { className: 'err' });
+  const date = el('input', { className: 'fi', type: 'date', onchange: (e) => { st.next = e.target.value; } });
+  const auto = el('span', { className: 'sub' });
   function sync() {
-    resultBtns.forEach((b) => b.classList.toggle('on', b.textContent === st.result));
-    status.value = st.status;
-    date.value = st.next;
-    quick.forEach((b, i) => b.classList.toggle('on', st.next === addDays(QUICK[i][1])));
-    err.textContent = '';
+    chBox.replaceChildren(...CHANNELS.map((c) => el('button', { type: 'button', className: st.channel === c ? 'on' : '', text: c, onclick: () => { st.channel = c; st.result = null; sync(); } })));
+    resBox.replaceChildren(...RESULTS[st.channel].map((x) => { const b = el('button', { type: 'button', className: st.result === x.key ? 'on' : '', text: x.label, onclick: () => {
+      st.result = st.result === x.key ? null : x.key;
+      if (st.result) st.next = x.days == null ? '' : addDays(x.days);
+      sync(); } }); b.style.setProperty('--c', x.color); return b; }));
+    const x = ALL_RESULTS.find((y) => y.key === st.result);
+    auto.textContent = x ? (x.status === '종료' ? '→ 종료 처리' : `→ 상태 ${x.status} · 다음 연락 자동`) : '';
+    date.value = st.next; err.textContent = '';
   }
-  const assignee = el('select', { className: 'fi', onchange: async (e) => {
+  const memo = el('textarea', { rows: 1, placeholder: '메모 (선택) — 통화 내용, 다음 할 일' });
+  memo.addEventListener('input', () => { memo.style.height = ''; memo.style.height = memo.scrollHeight + 'px'; });
+  const saveBtn = el('button', { className: 'btn primary', type: 'button', text: '기록 저장', onclick: save });
+  async function save() {
+    const text = memo.value.trim();
+    if (!st.result && !text) { err.textContent = '결과를 고르거나 메모를 적어주세요.'; return; }
+    const x = ALL_RESULTS.find((y) => y.key === st.result);
+    if (x && x.status === '종료') { const bad = closeBlock(r, 1, true); if (bad) { err.textContent = bad; return; } }
+    saveBtn.disabled = true;
+    const patch = {};
+    if (x && ['신규', '부재', '상담중'].includes(r.status) && x.status !== r.status) patch.status = x.status;
+    const nextIso = st.next ? st.next + 'T00:00:00+09:00' : null;
+    if (x && (st.next || '') !== (r.next_contact_at ? kstDay(r.next_contact_at) : '')) patch.next_contact_at = nextIso;
+    if (Object.keys(patch).length) {
+      const { error } = await sb.from('contacts').update(patch).eq('id', r.id);
+      if (error) { saveBtn.disabled = false; err.textContent = '저장 실패: ' + error.message; return; }
+      Object.assign(r, patch);
+    }
+    const ev = x ? { kind: 'call', body: [x.key, st.channel !== '통화' && st.channel, text].filter(Boolean).join(' · ') }
+      : { kind: 'note', body: st.channel === '통화' ? text : `[${st.channel}] ${text}` };
+    const { error } = await sb.from('contact_events').insert({ contact_id: r.id, actor: me, ...ev });
+    saveBtn.disabled = false;
+    if (error) { err.textContent = '기록 실패: ' + error.message; return; }
+    toast('기록됨' + (patch.status ? ` · ${patch.status}` : ''));
+    await reloadEvents(r.id); render();
+  }
+
+  // 상담 기록 채팅: 오래된 기록이 위, 최신이 아래
+  const chatList = el('div', { className: 'chat-list' });
+  const RES_COLOR = Object.fromEntries(ALL_RESULTS.map((x) => [x.key, x.color]));
+  const evs = events[r.id] || [];
+  chatList.replaceChildren(...(evs.length ? evs.map((e) => {
+    if (!['call', 'note'].includes(e.kind)) return el('div', { className: 'sys', text: `${e.body} · ${kst(e.created_at)}` });
+    const [res, ...rest] = e.body.split(' · ');
+    const isRes = e.kind === 'call' && RES_COLOR[res];
+    const bubble = el('div', { className: 'bubble' }, isRes ? [el('span', { className: 'res', text: res }), rest.join(' · ')] : [e.body]);
+    if (isRes) bubble.style.setProperty('--c', RES_COLOR[res]);
+    return el('div', { className: 'msg' + (e.actor === me ? ' mine' : '') }, [
+      el('div', { className: 'msg-meta' }, [el('b', { text: e.actor ? (admins[e.actor] || '관리자') : '시스템' }), kst(e.created_at)]), bubble]);
+  }) : [el('div', { className: 'chat-empty', text: '아직 기록이 없습니다. 아래에서 채널과 결과를 고르고 남겨보세요.' })]));
+  setTimeout(() => { chatList.scrollTop = chatList.scrollHeight; });
+
+  const fr = firstResponse(r), n = contactCount(r.id);
+  const assignee = el('select', { className: 'fi', ariaLabel: '담당자', onchange: async (e) => { // 지정하면 DB 트리거(notify_assignee)가 담당자에게 알림을 보낸다
     const v = e.target.value || null;
     const { error } = await sb.from('contacts').update({ assignee: v }).eq('id', r.id);
     if (error) { toast('저장 실패: ' + error.message); return; }
-    r.assignee = v; await reloadEvents(r.id); toast('담당자 지정됨'); render();
-  } }, [el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: r.assignee === id }))]);
-  const grade = el('select', { className: 'fi', onchange: (e) => sb.from('contacts').update({ grade: e.target.value || null }).eq('id', r.id).then(({ error }) => { if (!error) r.grade = e.target.value || null; toast(error ? '저장 실패' : '저장됨'); }) },
-    GRADES.map((g) => el('option', { value: g, text: g ? '등급 ' + g : '등급 —', selected: (r.grade || '') === g })));
-
-  async function save(goNext) {
-    if (st.status === '종료' && st.status !== r.status) { const bad = closeBlock(r, st.result ? 1 : 0, st.result === '거절'); if (bad) { err.textContent = bad; return; } }
-    if (NEEDS_NEXT.includes(st.status) && !st.next) { err.textContent = `'${st.status}'은 다음 연락일을 정해야 저장됩니다.`; return; }
-    const patch = {};
-    if (st.status !== r.status) patch.status = st.status;
-    const nextIso = st.next ? st.next + 'T00:00:00+09:00' : null;
-    if ((st.next || '') !== (r.next_contact_at ? kstDay(r.next_contact_at) : '')) patch.next_contact_at = nextIso;
-    if (!Object.keys(patch).length && !st.result) { err.textContent = '바뀐 내용이 없습니다.'; return; }
-    if (Object.keys(patch).length) {
-      const { error } = await sb.from('contacts').update(patch).eq('id', r.id);
-      if (error) { err.textContent = '저장 실패: ' + error.message; return; }
-      Object.assign(r, patch);
-    }
-    if (st.result) {
-      const { error } = await sb.from('contact_events').insert({ contact_id: r.id, actor: me, kind: 'call', body: st.result });
-      if (error) { err.textContent = '기록 실패: ' + error.message; return; }
-    }
-    await reloadEvents(r.id);
-    toast('저장됨');
-    const i = shownIds.indexOf(r.id);
-    openId = goNext ? (shownIds[i + 1] || null) : null;
-    render();
-    if (openId) document.querySelector('tr.open')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
-
-  // 상담 기록 채팅: 오래된 기록이 위, 최신이 아래. Enter 전송, Shift+Enter 줄바꿈. 보내면 바로 기록된다.
-  const chatList = el('div', { className: 'chat-list' });
-  const RES_COLOR = Object.fromEntries(RESULTS.map((x) => [x.key, x.color]));
-  function drawChat() {
-    const evs = events[r.id] || [];
-    chatList.replaceChildren(...(evs.length ? evs.map((e) => {
-      if (!['call', 'note'].includes(e.kind)) return el('div', { className: 'sys', text: `${e.body} · ${kst(e.created_at)}` });
-      const [res, ...rest] = e.body.split(' · ');
-      const isRes = e.kind === 'call' && RES_COLOR[res];
-      const bubble = el('div', { className: 'bubble' }, isRes ? [el('span', { className: 'res', text: res }), rest.join(' · ')] : [e.body]);
-      if (isRes) bubble.style.setProperty('--c', RES_COLOR[res]);
-      return el('div', { className: 'msg' + (e.actor === me ? ' mine' : '') }, [
-        el('div', { className: 'msg-meta' }, [el('b', { text: e.actor ? (admins[e.actor] || '관리자') : '시스템' }), kst(e.created_at)]), bubble]);
-    }) : [el('div', { className: 'chat-empty', text: '아직 기록이 없습니다. 아래에 통화 내용을 남겨보세요.' })]));
-    chatList.scrollTop = chatList.scrollHeight;
-  }
-  const input = el('textarea', { rows: 1, placeholder: '통화 내용, 다음 할 일 남기기 (Enter 전송 · Shift+Enter 줄바꿈)' });
-  async function send() {
-    const text = input.value.trim();
-    if (!text) return;
-    input.disabled = true;
-    const { error } = await sb.from('contact_events').insert({ contact_id: r.id, actor: me, kind: 'note', body: text });
-    input.disabled = false;
-    if (error) { toast('기록 실패: ' + error.message); return; }
-    input.value = ''; input.style.height = '';
-    await reloadEvents(r.id); drawChat(); input.focus();
-  }
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
-  input.addEventListener('input', () => { input.style.height = ''; input.style.height = input.scrollHeight + 'px'; });
-  drawChat();
-
-  const fr = firstResponse(r);
+    r.assignee = v; await reloadEvents(r.id); toast(v ? `담당자 지정됨 · ${admins[v] || ''}에게 알림` : '담당자 해제'); render();
+  } }, [el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, nm]) => el('option', { value: id, text: nm, selected: r.assignee === id }))]);
+  const statusSel = el('select', { className: 'fi', ariaLabel: '상태', onchange: (e) => { moveTo(r.id, e.target.value); e.target.value = r.status; } },
+    STATUSES.map((v) => el('option', { value: v, text: '상태 · ' + v, selected: r.status === v })));
   const panel = el('div', { className: 'panel' }, [
     el('div', { className: 'panel-l' }, [
       el('div', { className: 'ph' }, [el('strong', { text: r.name || '(이름 없음)' }),
         r.phone && el('span', { className: 'phone', text: r.phone }),
-        r.email && el('span', { className: 'sub', text: r.email })]),
-      el('div', { className: 'meta' }, [kst(r.created_at), fr != null && `첫 응답 ${fmtMin(fr)}`, '유입 ' + originText(r), r.type,
+        r.email && el('span', { className: 'sub', text: r.email }),
+        el('span', { className: 'ph-sel' }, [assignee, statusSel])]),
+      el('div', { className: 'meta' }, [kst(r.created_at), fr != null && `첫 응답 ${fmtMin(fr)}`, '유입 ' + originText(r), r.type, `컨택 ${n}회`,
         utm.utm_campaign && '광고 ' + [utm.utm_source, utm.utm_campaign, utm.utm_content].filter(Boolean).join(' / ')].filter(Boolean).map((t) => el('span', { text: t }))),
       r.message && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: r.message })]),
       r.prev.length > 0 && el('div', {}, [el('div', { className: 'sec-t', text: `이전 문의 ${r.prev.length}건` }),
         el('div', { className: 'box' }, r.prev.map((p, i) => el('div', { className: i ? 'prev' : '', text: `${kst(p.created_at)} · ${p.source || '-'} · ${p.status}${p.message ? '\n' + p.message : ''}` })))]),
       el('div', {}, [el('div', { className: 'sec-t', text: '상담 기록' }),
-        el('div', { className: 'chat' }, [chatList, el('div', { className: 'composer' }, [input, el('button', { className: 'btn primary', type: 'button', text: '보내기', onclick: send })])])]),
-    ]),
-    el('div', { className: 'panel-r' }, [
-      el('div', {}, [el('span', { className: 'lbl', text: '통화 결과' }), el('div', { className: 'seg' }, resultBtns)]),
-      miss >= 2 && el('div', { className: 'hint', text: `이미 부재 ${miss}회입니다. 컨택 3회 이상이면 '종료'를 지정할 수 있습니다.` }),
-      el('div', { className: 'row2' }, [el('label', {}, [el('span', { className: 'lbl', text: '상태' }), status]), el('label', {}, [el('span', { className: 'lbl', text: '담당자' }), assignee])]),
-      el('div', {}, [el('span', { className: 'lbl', text: '다음 연락일' }), el('div', { className: 'chips' }, quick), date]),
-      grade,
-      err,
-      el('div', { className: 'actions' }, [
-        el('button', { className: 'btn lg', type: 'button', text: '저장', onclick: () => save(false) }),
-        el('button', { className: 'btn primary lg', type: 'button', text: '저장하고 다음 건 →', onclick: () => save(true) }),
-      ]),
-      el('div', { className: 'keys' }, [el('span', {}, [el('kbd', { text: 'J' }), ' ', el('kbd', { text: 'K' }), ' 다음·이전']), el('span', {}, [el('kbd', { text: 'Esc' }), ' 닫기'])]),
+        el('div', { className: 'chat' }, [chatList, el('div', { className: 'rec' }, [
+          chBox, resBox,
+          el('div', { className: 'rec-row' }, [memo, el('label', { className: 'rec-next' }, [el('span', { className: 'sub', text: '다음 연락' }), date]), saveBtn]),
+          auto, err])])]),
     ]),
   ]);
   sync();
@@ -1084,10 +1058,8 @@ $('forgot').onclick = async () => {
   $('loginMsg').textContent = error ? '메일 발송 실패: 잠시 후 다시 시도하세요.' : `${email}이(가) 관리자 계정이면 재설정 메일이 갑니다 (보내는 곳 noreply@muyi.co.kr). 메일의 링크를 눌러주세요.`;
 };
 $('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; $('list').replaceChildren(); start(); };
-$('reload').onclick = () => { load(); toast('새로고침'); };
 $('q').oninput = (e) => { filter.q = e.target.value; render(); };
-$('source').onchange = (e) => { filter.source = e.target.value; render(); };
-['today', 'mine', 'unassigned'].forEach((k) => { $(k).onclick = () => { filter[k] = !filter[k]; render(); }; });
+$('scope').onchange = (e) => { filter.mine = filter.today = filter.unassigned = false; if (e.target.value) filter[e.target.value] = true; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
 const CMDK_PAGES = [['today', '오늘 할 일'], ['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];
@@ -1150,7 +1122,6 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-$('viewToggle').onclick = (e) => { const v = e.target.closest('button')?.dataset.v; if (v) { view = v; openId = null; render(); } };
 
 // ── 다크 모드 전환 (이 브라우저에 기억) ──
 function syncThemeBtn() { const dark = document.documentElement.dataset.theme === "dark"; $("themeBtn").firstElementChild.firstElementChild.setAttribute("href", dark ? "#i-sun" : "#i-moon"); $("themeBtn").title = dark ? "라이트 모드로" : "다크 모드로"; }
