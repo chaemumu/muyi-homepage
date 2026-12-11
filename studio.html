@@ -114,6 +114,8 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
 .reel i::after{content:"";position:absolute;left:21px;top:16px;border-left:14px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
 .reel span{position:absolute;left:.6rem;bottom:.6rem;font-size:.75rem;background:rgba(0,0,0,.6);padding:.2rem .55rem;border-radius:var(--r-full)}
 .reel.playing i,.reel.playing span{display:none}
+.reels-sub{margin:2rem 0 .8rem;font-size:.9rem;color:var(--text-sub)}
+.reels-sub b{color:var(--text);font-size:1rem;margin-right:.35rem}
 .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1.6rem}
 .badges span{font-size:.85rem;padding:.45rem .9rem;border:1px solid var(--line-str);border-radius:var(--r-full);color:var(--text-sub)}
 
@@ -191,7 +193,7 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
 .tm{padding:1.2rem 1.3rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .tm b{display:block;font-size:1.05rem;margin-bottom:.25rem}
 .tm p{font-size:.9rem;color:var(--text-sub);word-break:keep-all}
-.refs{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.8rem;margin-top:1.4rem}
+.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:1.4rem}
 .ref{padding:1.1rem 1.2rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
 .ref b{display:block;font-size:.95rem;color:var(--brand-hi);margin-bottom:.2rem}
 .ref p{font-size:.88rem;color:var(--text-sub);line-height:1.8;word-break:keep-all}
@@ -252,6 +254,7 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
   .hero-in,.order-in{grid-template-columns:1fr}
   .hero-reel{display:none}
   .reels{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reels-sub b{display:block;margin-bottom:.2rem}
   .kinds,.cs,.team,.refs{grid-template-columns:1fr}
   .terms{grid-template-columns:1fr}
   .hd-link{display:none}
@@ -343,10 +346,23 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
       <button class="reel" type="button" data-v="inju-hanok" aria-label="인주 한옥점 숏폼 재생"><img src="/assets/video/thumb/inju-hanok.jpg" alt="인주 한옥점 숏폼" loading="lazy" decoding="async"><i></i><span>인주 한옥점</span></button>
       <a class="reel" href="/shortform-marketing" aria-label="촬영 영상 더 보기" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700">영상 더 보기 →</a>
     </div>
+    <div class="reels-sub rise"><b>플래시백: 계림</b> 공식 인스타그램 릴스 · 누르면 인스타그램에서 열립니다</div>
+    <div class="reels rise">
+      <a class="reel" href="https://www.instagram.com/reel/DTHrYk1E88x/" target="_blank" rel="noopener" aria-label="플래시백: 계림 현장 인터뷰 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-1.jpg" alt="플래시백: 계림 현장 인터뷰" loading="lazy" decoding="async"><i></i><span>현장 인터뷰</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DTO129jk-oA/" target="_blank" rel="noopener" aria-label="플래시백: 계림 미디어아트 공간 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-2.jpg" alt="플래시백: 계림 미디어아트 공간" loading="lazy" decoding="async"><i></i><span>미디어아트 공간</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DS_Xm55k8nz/" target="_blank" rel="noopener" aria-label="플래시백: 계림 공간 티저 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-3.jpg" alt="플래시백: 계림 공간 티저" loading="lazy" decoding="async"><i></i><span>공간 티저</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DSjvWk4k6QO/" target="_blank" rel="noopener" aria-label="플래시백: 계림 전시 포토존 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-4.jpg" alt="플래시백: 계림 전시 포토존" loading="lazy" decoding="async"><i></i><span>전시 포토존</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DRg-fzyk3Lh/" target="_blank" rel="noopener" aria-label="플래시백: 계림 가을 전시 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-5.jpg" alt="플래시백: 계림 가을 전시" loading="lazy" decoding="async"><i></i><span>가을 전시</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DUscWwFk-bw/" target="_blank" rel="noopener" aria-label="플래시백: 계림 댄서 티저 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-6.jpg" alt="플래시백: 계림 댄서 티저" loading="lazy" decoding="async"><i></i><span>댄서 티저</span></a>
+      <a class="reel" href="https://www.instagram.com/reel/DU7og8ak6Ut/" target="_blank" rel="noopener" aria-label="플래시백: 계림 리헤이 퍼포먼스 릴스 (인스타그램에서 열림)"><img src="/assets/video/thumb/gyerim-7.jpg" alt="플래시백: 계림 리헤이 퍼포먼스" loading="lazy" decoding="async"><i></i><span>리헤이 퍼포먼스</span></a>
+      <a class="reel" href="https://www.instagram.com/flashback_gyerim/" target="_blank" rel="noopener" aria-label="플래시백: 계림 인스타그램 더 보기" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700">인스타그램에서 더 보기 ↗</a>
+    </div>
     <div class="refs rise">
-      <div class="ref"><b>매장 숏폼</b><p>심돈 · 꽃돼지식당 · 압구정화로구이 · 명륜진사갈비 · 청년감자탕 · 복호두 · 조선부뚜막 · 지즐미육회관 · 신사꽃게당 · 춘타운 · 헤비스테이크 · 야키니쿠 도쿠센 · 명월회관 · 해운대오복돼지국밥 · 솔솥 · 여주솥반 · 난바우동&amp;이자카야 · 비스트로 훈 · 커피하우스178 · 청자다방 · 파이인더샵 · 반듯한잔 · 켄터키양조장 · 아롱포차 등 300건+</p></div>
-      <div class="ref"><b>공공기관 숏폼</b><p>중소벤처기업부 옴부즈만 숏폼 제작 (2026)</p></div>
-      <div class="ref"><b>기업 릴스 운영</b><p>CJ프레시웨이 행담도 휴게소</p></div>
+      <div class="ref"><b>매장 숏폼</b><p>마에스트로 맨즈헤어 · 심돈 · 꽃돼지식당 · 압구정화로구이 · 명륜진사갈비 · 청년감자탕 · 복호두 · 조선부뚜막 · 지즐미육회관 · 신사꽃게당 · 춘타운 · 헤비스테이크 · 야키니쿠 도쿠센 · 명월회관 · 해운대오복돼지국밥 · 솔솥 · 여주솥반 · 난바우동&amp;이자카야 · 비스트로 훈 · 커피하우스178 · 청자다방 · 파이인더샵 · 반듯한잔 · 켄터키양조장 · 아롱포차 등 300건+</p></div>
+      <div class="ref"><b>기업·브랜드</b><p>CJ프레시웨이 행담도 휴게소 · 플래시백: 계림 (덱스터스튜디오)</p></div>
+      <div class="ref"><b>공공기관·축제</b><p>중소벤처기업부 옴부즈만 숏폼 제작 (2026) · 대한민국 김장김치 축제 (대한민국김치협회) · 서울식물원</p></div>
+      <div class="ref"><b>행사 스케치</b><p>중소기업 옴부즈만 간담회 · 돌잔치</p></div>
+      <!-- TODO(영상): 플래시백 계림 릴스는 원본 mp4를 받으면 링크 대신 재생 버튼으로 교체(썸네일 gyerim-1~7, 얼굴 흐림). 옴부즈만 숏폼·간담회 스케치, 돌잔치·마에스트로 맨즈헤어·서울식물원 영상은 원본 파일을 받으면 위 영상 버튼(#reels)으로 추가. 사람 얼굴이 나오는 크리에이터 영상은 얼굴 가린 뒤에만 -->
     </div>
   </div>
 </section>
@@ -361,6 +377,8 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
     <div class="cs rise">
       <a class="cs-c" href="/case-studies#cj-haengdamdo"><img src="cases/clean/cj-haengdamdo-m.jpg" alt="CJ프레시웨이 행담도 휴게소" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 로컬</small><b>CJ프레시웨이 행담도 휴게소</b><p>네이버 채널 정비, 인스타그램 릴스 콘텐츠·계정 운영, 커뮤니티 바이럴로 방문 수요를 넓혔습니다.</p></div></a>
       <a class="cs-c" href="/case-studies#coex-ifs"><img src="cases/clean/coex-ifs-m.jpg" alt="IFS 프랜차이즈 창업 박람회" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 행사</small><b>IFS 프랜차이즈 창업 박람회 (COEX)</b><p>릴스 중심 채널 재정비, 참가사 무료 마케팅·참관객 무료 컨설팅 운영으로 참여와 상담을 늘렸습니다.</p></div></a>
+      <a class="cs-c" href="/case-studies#flashback-gyerim"><img src="cases/clean/flashback-gyerim-m.jpg" alt="플래시백: 계림 미디어아트 전시" width="1280" height="817" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 전시</small><b>플래시백: 계림 (덱스터스튜디오)</b><p>런칭 단계부터 함께하며 콘텐츠 제작부터 SNS·검색 프로모션까지 통합 운영했습니다.</p></div></a>
+      <a class="cs-c" href="/case-studies#kimchi-festival"><img src="cases/clean/kimchi-festival-m.jpg" alt="대한민국 김장김치 축제" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 공공 행사</small><b>대한민국 김장김치 축제 (대한민국김치협회)</b><p>QR 랜딩과 부스 정보를 연결하고, 콘텐츠 시딩·커뮤니티 확산으로 행사 참여를 늘렸습니다.</p></div></a>
     </div>
   </div>
 </section>
