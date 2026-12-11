@@ -215,7 +215,7 @@ ${STUDIO.faq.filter(([q]) => !LB_HAVE.has(q)).map(([q, a]) => `      <div class=
     </div>
     <div class="st-ctas rise">
       <a class="btn btn-primary st-cta" href="#cta">영상 촬영 상담 받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-      <a class="btn btn-ghost" href="/shortform-marketing">촬영 영상 더 보기</a>
+      <a class="btn btn-ghost" href="/studio">무이 스튜디오 페이지 보기</a>
     </div>
   </div>
 </section>`;
@@ -274,8 +274,8 @@ const lbPath = path.join(ROOT, 'local-business.html');
 let lb = fs.readFileSync(lbPath, 'utf8');
 LB_HAVE = baseFaq(lb, `${SITE}/local-business#faq`);
 lb = block(lb, 'css', LB_CSS, '</head>', 'before');
-lb = block(lb, 'section', LB_SECTION(), '<!-- ═══════════ S06. 실증', 'before');
-lb = block(lb, 'studio', LB_STUDIO(), '<!-- ═══════════ S06. 실증', 'before');
+lb = block(lb, 'section', LB_SECTION(), '<!-- ═══════════ S08. FAQ', 'before');
+lb = block(lb, 'studio', LB_STUDIO(), '<!-- ═══════════ S08. FAQ', 'before');
 lb = block(lb, 'js', LB_JS, '</body>', 'before');
 const lbFaq = addFaq(lb, `${SITE}/local-business#faq`, [
   ...PAGES.flatMap((p) => p.faq.map(([q, a], n) => question(`${SITE}/local-business#faq-g-${p.slug}-${n + 1}`, q, a))),
