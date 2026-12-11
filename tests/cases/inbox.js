@@ -63,11 +63,68 @@ module.exports = [
       await p.evaluate(() => { const s = document.querySelector('.panel-r select[aria-label="상태"]'); s.value = '종료'; s.dispatchEvent(new Event('change')); });
       assert.match(await p.innerText('#toast'), /컨택 3회 이상/);
       assert.equal((await writes(p, 'contacts')).length, 0);
+      p.once('dialog', (d) => d.accept()); // 거절은 확인을 한 번 더 받는다
       await p.click('.panel-r .seg button:has-text("거절")');
       await p.waitForTimeout(400);
       assert.ok((await writes(p, 'contacts')).some((w) => JSON.stringify(w).includes('종료')), '거절은 종료 저장됨');
       assert.ok((await writes(p, 'contact_events')).some((w) => JSON.stringify(w).includes('거절')), '거절 기록됨');
       await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 거절 확인에서 취소하면 아무것도 저장 안 됨',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data, hash: '#inbox' });
+      await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      p.once('dialog', (d) => d.dismiss());
+      await p.click('.panel-r .seg button:has-text("거절")');
+      await p.waitForTimeout(300);
+      assert.equal((await writes(p, '')).length, 0);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 저장 전 메모는 담당자를 바꿔도 남아 있음',
+    async run({ browser, base }) {
+      const d2 = { ...data, admins: [{ user_id: 'u1', name: '테스트' }, { user_id: 'u2', name: '동료' }] };
+      const p = await adminPage(browser, base, { data: d2, hash: '#inbox' });
+      await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      await p.selectOption('.panel-r select[aria-label="채널"]', '카톡');
+      await p.fill('.panel-r textarea', '내일 견적 보내기로 함');
+      await p.evaluate(() => { const s = document.querySelector('.panel-r select[aria-label="담당자"]'); s.value = s.options[s.options.length - 1].value; s.dispatchEvent(new Event('change')); });
+      await p.waitForTimeout(300);
+      assert.equal(await p.inputValue('.panel-r textarea'), '내일 견적 보내기로 함');
+      assert.equal(await p.inputValue('.panel-r select[aria-label="채널"]'), '카톡');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 직접 잡은 앞날짜 다음 연락일은 결과 버튼이 덮어쓰지 않음',
+    async run({ browser, base }) {
+      const future = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10) + 'T00:00:00+09:00';
+      const d3 = { contacts: [{ ...contacts[1], next_contact_at: future }], contact_events: [] };
+      const p = await adminPage(browser, base, { data: d3, hash: '#inbox' });
+      await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      await p.click('.panel-r .seg button:has-text("부재")');
+      await p.waitForTimeout(400);
+      const w = JSON.stringify(await writes(p, 'contacts'));
+      assert.match(w, /부재/); assert.doesNotMatch(w, /next_contact_at/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 메모만 저장은 컨택으로 안 셈 · 두 번 눌러도 한 번만 저장',
+    async run({ browser, base }) {
+      const d4 = { contacts, contact_events: [...data.contact_events, ev('k1', 'note', '메모1'), ev('k1', 'note', '메모2')] };
+      const p = await adminPage(browser, base, { data: d4, hash: '#inbox' });
+      await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      assert.match(await p.innerText('.panel'), /컨택 2\/3회/);
+      await p.selectOption('.panel-r select[aria-label="채널"]', '문자');
+      await p.fill('.panel-r textarea', '문자 보냄');
+      await p.evaluate(() => { const b = [...document.querySelectorAll('.panel-r button')].find((x) => x.textContent === '메모만 저장'); b.click(); b.click(); });
+      await p.waitForTimeout(400);
+      assert.equal((await writes(p, 'contact_events')).length, 1);
+      assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
 ];
