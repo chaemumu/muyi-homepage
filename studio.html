@@ -43,15 +43,12 @@
      ]},
     {"@type":"FAQPage","@id":"https://www.muyi.co.kr/studio#faq","mainEntity":[
       {"@type":"Question","name":"영상만 따로 맡길 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"됩니다. 매장 숏폼은 단건 20만 원부터 제작만 맡길 수 있고, 업로드·광고·네이버 플레이스 연결은 필요할 때 더하면 됩니다."}},
-      {"@type":"Question","name":"촬영 원본도 받을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 편집본과 촬영 원본을 모두 드립니다."}},
-      {"@type":"Question","name":"출장비가 따로 있나요?","acceptedAnswer":{"@type":"Answer","text":"수도권은 출장비 3만 원입니다. 그 밖의 지역은 위치와 일정을 보고 상담 때 안내드립니다."}},
-      {"@type":"Question","name":"환불은 어떻게 되나요?","acceptedAnswer":{"@type":"Answer","text":"촬영 전까지는 환불됩니다. 촬영이 진행된 뒤에는 환불되지 않습니다."}},
       {"@type":"Question","name":"외주 촬영팀인가요?","acceptedAnswer":{"@type":"Answer","text":"아닙니다. 무이 스튜디오는 마케팅 회사 MUYI(주식회사 무이코퍼레이션)의 영상 촬영 브랜드로, 직접 방문해 촬영·편집합니다. MUYI는 비디오물제작업 신고 사업자입니다."}}
     ]}
   ]
 }</script>
 <style>
-:root{--bg:#0A0A0B;--surface:#141416;--surface-2:#1C1C1F;--line:rgba(255,255,255,.08);--line-str:rgba(255,255,255,.16);--text:#F5F5F7;--text-sub:#9AA0A8;--text-mute:#7C828B;--brand:#EE4E00;--brand-hi:#FF6B24;--on-brand:#0A0A0B;--ease:cubic-bezier(.16,1,.3,1);--r-md:1rem;--r-full:999px;--pad:clamp(1.25rem,5vw,4rem)}
+:root{--bg:#0A0A0B;--surface:#141416;--surface-2:#1C1C1F;--line:rgba(255,255,255,.08);--line-str:rgba(255,255,255,.16);--text:#F5F5F7;--text-sub:#9AA0A8;--text-mute:#7C828B;--brand:#EE4E00;--brand-hi:#FF6B24;--on-brand:#0A0A0B;--ease:cubic-bezier(.16,1,.3,1);--dur:420ms;--r-md:1rem;--r-full:999px;--pad:clamp(1.25rem,5vw,4rem)}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -64,7 +61,7 @@ a{color:inherit}
 em{font-style:normal;color:var(--brand-hi)}
 .rise{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
 .rise.on{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}.mq-track{animation-iteration-count:infinite!important}}
 
 /* header */
 #hd{position:fixed;inset:0 0 auto;z-index:50;display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 var(--pad);background:rgba(10,10,11,.82);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -119,8 +116,64 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
 .reel.playing i,.reel.playing span{display:none}
 .badges{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:1.6rem}
 .badges span{font-size:.85rem;padding:.45rem .9rem;border:1px solid var(--line-str);border-radius:var(--r-full);color:var(--text-sub)}
-.logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:1.2rem 1.8rem;margin-top:2rem;opacity:.75}
-.logos img{height:34px;width:auto;filter:grayscale(1) brightness(1.6)}
+
+/* clients — local-business #cred 와 같은 마크업·스타일 (2026-12-11 통일) */
+/* 로고 판독성 때문에 바탕은 흰색을 유지하되, 위아래를 페이지 배경색으로
+   페이드시켜 다크 섹션 사이에 끼인 흰 판때기처럼 보이지 않게 한다. */
+/* 섹션 전체에 그라데이션을 걸면 높이가 바뀔 때마다 전환 구간이 흔들린다.
+   바탕은 흰색으로 두고, 위아래에 높이가 고정된 검정→주황→흰 띠만 얹는다. */
+#cred{
+  --fade:150px;               /* 전환 띠 높이 */
+  position:relative;overflow:hidden;border:none;background:#fff;
+  padding:calc(var(--fade) + 2.2rem) 0;  /* 콘텐츠가 띠를 침범하지 않도록 항상 띠보다 크게 */
+}
+#cred::before,#cred::after{
+  content:'';position:absolute;left:0;right:0;height:var(--fade);z-index:0;pointer-events:none;
+}
+/* 초반 검정 구간을 길게 잡아 섹션 경계에서 색이 튀지 않게 한다.
+   앞부분이 급하면 그 지점이 구분선처럼 보인다. */
+#cred::before{
+  top:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.9%27 numOctaves=%272%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27 opacity=%270.5%27/%3E%3C/svg%3E"),linear-gradient(180deg,#0A0A0B 0%, #0A0A0B 6%, #0C0A0A 11%, #0F0908 15%, #140A06 19%, #1B0B05 23%, #240D04 27%, #301103 31%, #3E1502 35%, #4E1A01 39%, #602000 43%, #742700 47%, #8A2E00 51%, #A23600 55%, #BB3F00 59%, #D44700 63%, #EE4E00 67%, #FA6620 72%, #FF8248 77%, #FF9F70 81%, #FFB795 85%, #FFCCB4 88%, #FFDECB 91%, #FFEBDE 94%, #FFF4EC 97%, #fff 100%);
+  background-size:180px 180px,100% 100%;
+  background-blend-mode:soft-light,normal;
+}
+#cred::after{
+  bottom:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.9%27 numOctaves=%272%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27 opacity=%270.5%27/%3E%3C/svg%3E"),linear-gradient(0deg,#0A0A0B 0%, #0A0A0B 6%, #0C0A0A 11%, #0F0908 15%, #140A06 19%, #1B0B05 23%, #240D04 27%, #301103 31%, #3E1502 35%, #4E1A01 39%, #602000 43%, #742700 47%, #8A2E00 51%, #A23600 55%, #BB3F00 59%, #D44700 63%, #EE4E00 67%, #FA6620 72%, #FF8248 77%, #FF9F70 81%, #FFB795 85%, #FFCCB4 88%, #FFDECB 91%, #FFEBDE 94%, #FFF4EC 97%, #fff 100%);
+  background-size:180px 180px,100% 100%;
+  background-blend-mode:soft-light,normal;
+}
+@media (max-width:720px){ #cred{--fade:118px} }
+#cred>*{position:relative;z-index:1}
+.cred-head{padding:0 var(--pad);text-align:center;margin-bottom:clamp(1.4rem,3vw,2rem);display:flex;flex-direction:column;align-items:center;gap:.2rem}
+/* 로고 벽 위 한 문장 — 숫자(사업장 수)는 바로 위 히어로에 이미 있어 반복 대신 '함께한다'는 사실 자체를 어필 포인트로 키움 */
+.cred-head .cred-n{font-family:'Plus Jakarta Sans','Noto Sans KR',sans-serif;font-size:clamp(1.15rem,2.8vw,1.6rem);font-weight:800;letter-spacing:-.02em;color:#0a0a1a;line-height:1.4;word-break:keep-all;text-wrap:balance}
+.cred-head .cred-n em{color:var(--brand);font-style:normal}
+.mq{
+  overflow:hidden;position:relative;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);
+}
+.mq-track{display:flex;align-items:center;width:max-content;animation:mqRun 38s linear infinite}
+@keyframes mqRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.mq-set{display:flex;align-items:center;flex-shrink:0}
+.cred-rows{display:flex;flex-direction:column;gap:2.9rem}
+.cred-row .mq-track{animation-duration:42s}
+.cred-row.cred-rev .mq-track{animation-direction:reverse;animation-duration:56s}
+.cred-row:hover .mq-track{animation-play-state:paused}
+/* 로고는 높이 168px 투명 PNG로 정규화됨(폭은 비율대로 가변).
+   폭을 고정하면 가로로 긴 텍스트 로고가 눌리므로 높이만 통일한다. */
+.cred-i{display:flex;align-items:center;justify-content:center;height:32px;margin:0 1.15rem;flex-shrink:0}
+/* 심볼형(정사각에 가까운) 로고는 같은 높이에서 텍스트형보다 작아 보여 30% 키운다 */
+.cred-i.is-mark{height:42px}
+.cred-i img{
+  height:100%;width:auto;object-fit:contain;
+  filter:grayscale(1);opacity:.66;
+  transition:filter var(--dur) var(--ease),opacity var(--dur) var(--ease);
+  -webkit-user-drag:none;user-select:none;-webkit-user-select:none;pointer-events:none;
+}
+.cred-i:hover img{filter:none;opacity:1}
 
 /* services */
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
@@ -133,25 +186,24 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
 .terms div{padding:1rem 1.1rem;border:1px dashed var(--line-str);border-radius:var(--r-md);font-size:.9rem;color:var(--text-sub)}
 .terms b{display:block;color:var(--text);font-size:1rem}
 
+/* team + refs */
+.team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.tm{padding:1.2rem 1.3rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
+.tm b{display:block;font-size:1.05rem;margin-bottom:.25rem}
+.tm p{font-size:.9rem;color:var(--text-sub);word-break:keep-all}
+.refs{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:.8rem;margin-top:1.4rem}
+.ref{padding:1.1rem 1.2rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.ref b{display:block;font-size:.95rem;color:var(--brand-hi);margin-bottom:.2rem}
+.ref p{font-size:.88rem;color:var(--text-sub);line-height:1.8;word-break:keep-all}
+
 /* cases */
 .cs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
-.cs-c{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;text-decoration:none}
+.cs-c{display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;text-decoration:none}
 .cs-c img{aspect-ratio:16/9;width:100%;object-fit:cover}
 .cs-b{padding:1rem 1.1rem 1.2rem}
 .cs-b small{font-size:.75rem;font-weight:700;color:var(--brand-hi)}
 .cs-b b{display:block;font-size:1.05rem;margin:.15rem 0 .3rem}
 .cs-b p{font-size:.9rem;color:var(--text-sub)}
-.shops{margin-top:1.4rem;padding:1.2rem 1.3rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
-.shops-h{font-size:.92rem;color:var(--text-sub)}
-.shops-h b{color:var(--text)}
-.shops-l{margin-top:.45rem;font-size:.9rem;line-height:1.9;word-break:keep-all}
-
-/* process */
-.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;counter-reset:f}
-.flow li{list-style:none;padding:1.1rem 1.1rem 1.2rem;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
-.flow li::before{counter-increment:f;content:"0" counter(f);display:block;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;color:var(--brand-hi);font-size:.85rem}
-.flow b{display:block;margin:.2rem 0 .25rem}
-.flow span{font-size:.88rem;color:var(--text-sub)}
 
 /* form */
 #order{padding:clamp(3.5rem,9vh,6rem) 0;background:linear-gradient(180deg,var(--bg),#160b05)}
@@ -200,9 +252,8 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
   .hero-in,.order-in{grid-template-columns:1fr}
   .hero-reel{display:none}
   .reels{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kinds,.cs{grid-template-columns:1fr}
+  .kinds,.cs,.team,.refs{grid-template-columns:1fr}
   .terms{grid-template-columns:1fr}
-  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hd-link{display:none}
   #mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:.5rem;padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom));background:rgba(10,10,11,.92);backdrop-filter:blur(8px);border-top:1px solid var(--line);transition:transform .3s var(--ease)}
   #mbar.off{transform:translateY(110%)}
@@ -250,11 +301,36 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
   </div>
 </section>
 
-<!-- 2. PROOF — 실제로 찍은 영상 -->
+<!-- 1-B. CLIENTS — local-business 와 같은 로고월 -->
+<section id="cred" aria-label="함께한 클라이언트">
+  <div class="cred-head rise"><span class="cred-n">이미 많은 브랜드가 <em>무이</em>와 함께하고 있습니다</span></div>
+  <div class="cred-rows" id="credRows"><div class="mq cred-row"><div class="mq-track"><div class="mq-set" data-mq-set><div class="cred-i"><img width="287" height="104" src="assets/logos/client-01.webp" alt="CJ프레시웨이 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="257" height="104" src="assets/logos/client-02.webp" alt="SPC 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="262" height="104" src="assets/logos/client-03.webp" alt="COEX 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="278" height="104" src="assets/logos/client-04.webp" alt="DEXTER STUDIOS 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="474" height="104" src="assets/logos/client-05.webp" alt="NHN KCP 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="255" height="104" src="assets/logos/client-06.webp" alt="toss 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="382" height="104" src="assets/logos/client-07.webp" alt="payhere 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="237" height="104" src="assets/logos/client-08.webp" alt="비벗 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div></div></div></div><div class="mq cred-row cred-rev"><div class="mq-track"><div class="mq-set" data-mq-set><div class="cred-i"><img width="162" height="104" src="assets/logos/client-09.webp" alt="RX 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="394" height="104" src="assets/logos/client-10.webp" alt="인천광역시 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="343" height="104" src="assets/logos/client-11.webp" alt="농림축산식품부 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="451" height="104" src="assets/logos/client-12.webp" alt="대한민국김치협회 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="632" height="104" src="assets/logos/client-13.webp" alt="KFA 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="495" height="104" src="assets/logos/client-14.webp" alt="IFS 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="390" height="104" src="assets/logos/client-15.webp" alt="ENLIPLE 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div></div></div></div><div class="mq cred-row"><div class="mq-track"><div class="mq-set" data-mq-set><div class="cred-i"><img width="360" height="104" src="assets/logos/client-16.webp" alt="CRITEO 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="320" height="104" src="assets/logos/client-17.webp" alt="Secta9ine 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="420" height="104" src="assets/logos/client-18.webp" alt="한성대학교 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="484" height="104" src="assets/logos/client-19.webp" alt="중소벤처기업부 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="690" height="104" src="assets/logos/client-20.webp" alt="중소기업 옴부즈만 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="131" height="104" src="assets/logos/client-21.webp" alt="우규 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="288" height="104" src="assets/logos/client-22.webp" alt="헤비스테이크 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="392" height="104" src="assets/logos/client-23.webp" alt="#맛있는정하네 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div></div></div></div><div class="mq cred-row cred-rev"><div class="mq-track"><div class="mq-set" data-mq-set><div class="cred-i"><img width="392" height="104" src="assets/logos/client-24.webp" alt="청자다방 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="292" height="104" src="assets/logos/client-25.webp" alt="YUMMY UDON 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="593" height="104" src="assets/logos/client-26.webp" alt="NANBA UDON 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="495" height="104" src="assets/logos/client-27.webp" alt="청담물갈비 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="124" height="104" src="assets/logos/client-28.webp" alt="명륜진사갈비 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="74" height="104" src="assets/logos/client-29.webp" alt="TIGER SUGAR 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="86" height="104" src="assets/logos/client-30.webp" alt="파이인더샵 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div></div></div></div><div class="mq cred-row"><div class="mq-track"><div class="mq-set" data-mq-set><div class="cred-i"><img width="209" height="104" src="assets/logos/client-31.webp" alt="육감만족 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="103" height="104" src="assets/logos/client-32.webp" alt="범맥주 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="121" height="104" src="assets/logos/client-33.webp" alt="지즐미육회관 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="78" height="104" src="assets/logos/client-34.webp" alt="PIZZA DUCK 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="102" height="104" src="assets/logos/client-35.webp" alt="PORT CAN COFFEE 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="103" height="104" src="assets/logos/client-36.webp" alt="조선부뚜막 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div><div class="cred-i"><img width="91" height="104" src="assets/logos/client-37.webp" alt="복호두 로고" loading="lazy" decoding="async" onerror="this.closest(&quot;.cred-i&quot;).remove()"></div></div></div></div></div>
+</section>
+
+<!-- 2. TEAM — 누가 찍나요 -->
+<section class="sec" id="team">
+  <div class="wrap">
+    <div class="sec-h rise">
+      <h2>찍는 팀이 곧 마케팅 회사입니다</h2>
+      <p class="sec-p">무이 스튜디오는 MUYI(주식회사 무이코퍼레이션)의 영상 촬영 브랜드입니다. 외주에 넘기지 않습니다.</p>
+    </div>
+    <!-- TODO(팀 구성): 촬영·편집 담당 인원/역할, 경력, 보유 장비는 대표 확인 후 여기에 추가. 확인 전에는 지어내지 말 것 -->
+    <div class="team rise">
+      <div class="tm"><b>기획</b><p>MUYI 마케팅팀이 검색 키워드와 매장 강점으로 구성안을 짭니다.</p></div>
+      <div class="tm"><b>촬영·편집</b><p>무이 스튜디오가 매장에 직접 가서 찍고, 릴스·쇼츠·광고 규격으로 편집합니다.</p></div>
+      <div class="tm"><b>운영·광고</b><p>원하면 같은 회사가 업로드·계정 운영·광고·네이버 플레이스까지 이어서 맡습니다.</p></div>
+    </div>
+    <div class="badges rise">
+      <span>비디오물제작업 신고 사업자</span>
+    </div>
+  </div>
+</section>
+
+<!-- 3. REFERENCES — 실제로 찍은 영상 + 촬영 이력 -->
 <section class="sec sec-alt" id="reels">
   <div class="wrap">
     <div class="sec-h rise">
-      <h2>무이 스튜디오가 직접 찍은 영상</h2>
+      <h2>직접 찍은 영상</h2>
       <p class="sec-p">누르면 바로 재생됩니다. 전부 실제 촬영 매장입니다.</p>
     </div>
     <div class="reels rise" id="reelGrid">
@@ -267,31 +343,34 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
       <button class="reel" type="button" data-v="inju-hanok" aria-label="인주 한옥점 숏폼 재생"><img src="/assets/video/thumb/inju-hanok.jpg" alt="인주 한옥점 숏폼" loading="lazy" decoding="async"><i></i><span>인주 한옥점</span></button>
       <a class="reel" href="/shortform-marketing" aria-label="촬영 영상 더 보기" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700">영상 더 보기 →</a>
     </div>
-    <div class="badges rise">
-      <span>비디오물제작업 신고 사업자</span>
-      <span>중소벤처기업부 옴부즈만 숏폼 제작 (2026)</span>
-      <span>CJ프레시웨이 행담도 휴게소 릴스 운영</span>
-      <span>외주 없이 직접 촬영·편집</span>
-    </div>
-    <div class="logos rise" aria-label="MUYI와 함께한 매장 브랜드">
-      <img src="assets/logos/client-28.webp" alt="명륜진사갈비" width="124" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-22.webp" alt="헤비스테이크" width="288" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-36.webp" alt="조선부뚜막" width="103" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-33.webp" alt="지즐미육회관" width="121" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-26.webp" alt="NANBA UDON" width="593" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-24.webp" alt="청자다방" width="392" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-30.webp" alt="파이인더샵" width="86" height="104" loading="lazy" onerror="this.remove()">
-      <img src="assets/logos/client-37.webp" alt="복호두" width="91" height="104" loading="lazy" onerror="this.remove()">
+    <div class="refs rise">
+      <div class="ref"><b>매장 숏폼</b><p>심돈 · 꽃돼지식당 · 압구정화로구이 · 명륜진사갈비 · 청년감자탕 · 복호두 · 조선부뚜막 · 지즐미육회관 · 신사꽃게당 · 춘타운 · 헤비스테이크 · 야키니쿠 도쿠센 · 명월회관 · 해운대오복돼지국밥 · 솔솥 · 여주솥반 · 난바우동&amp;이자카야 · 비스트로 훈 · 커피하우스178 · 청자다방 · 파이인더샵 · 반듯한잔 · 켄터키양조장 · 아롱포차 등 300건+</p></div>
+      <div class="ref"><b>공공기관 숏폼</b><p>중소벤처기업부 옴부즈만 숏폼 제작 (2026)</p></div>
+      <div class="ref"><b>기업 릴스 운영</b><p>CJ프레시웨이 행담도 휴게소</p></div>
     </div>
   </div>
 </section>
 
-<!-- 3. SERVICES — 촬영 종류·시작가 -->
-<section class="sec" id="kinds">
+<!-- 4. PROJECTS — 영상이 일부였던 MUYI 통합 마케팅 프로젝트 -->
+<section class="sec" id="cases">
+  <div class="wrap">
+    <div class="sec-h rise">
+      <h2>영상만이 아니라 마케팅 전체를 맡은 프로젝트</h2>
+      <p class="sec-p">MUYI가 채널 운영·검색·커뮤니티까지 함께 맡았고, 릴스 콘텐츠는 그중 한 부분이었습니다.</p>
+    </div>
+    <div class="cs rise">
+      <a class="cs-c" href="/case-studies#cj-haengdamdo"><img src="cases/clean/cj-haengdamdo-m.jpg" alt="CJ프레시웨이 행담도 휴게소" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 로컬</small><b>CJ프레시웨이 행담도 휴게소</b><p>네이버 채널 정비, 인스타그램 릴스 콘텐츠·계정 운영, 커뮤니티 바이럴로 방문 수요를 넓혔습니다.</p></div></a>
+      <a class="cs-c" href="/case-studies#coex-ifs"><img src="cases/clean/coex-ifs-m.jpg" alt="IFS 프랜차이즈 창업 박람회" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>MUYI 통합 마케팅 · 행사</small><b>IFS 프랜차이즈 창업 박람회 (COEX)</b><p>릴스 중심 채널 재정비, 참가사 무료 마케팅·참관객 무료 컨설팅 운영으로 참여와 상담을 늘렸습니다.</p></div></a>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PRICE — 촬영 종류·시작가·조건 -->
+<section class="sec sec-alt" id="kinds">
   <div class="wrap">
     <div class="sec-h rise">
       <h2>필요한 영상만 고르시면 됩니다</h2>
-      <p class="sec-p">공개 가격은 시작가입니다. 길이·촬영 일수에 따라 상담 후 확정합니다.</p>
+      <p class="sec-p">시작가입니다. 길이·촬영 일수에 따라 상담 후 확정합니다. 영상만 따로 맡기셔도 됩니다.</p>
     </div>
     <div class="kinds rise">
       <div class="kind"><div class="kind-t"><b>매장 숏폼 촬영·편집</b><em>20만 원부터</em></div><p>기획 + 방문 촬영 + 편집. 릴스·쇼츠·틱톡 세로형(9:16)</p></div>
@@ -307,37 +386,6 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
       <div><b>촬영 전까지 환불 가능</b>촬영 진행 후에는 환불되지 않습니다</div>
     </div>
     <div class="sec-cta rise"><a href="#order" class="btn btn-p">촬영 상담 받기</a></div>
-  </div>
-</section>
-
-<!-- 4. CASE — 실제 프로젝트·촬영 매장 -->
-<section class="sec sec-alt" id="cases">
-  <div class="wrap">
-    <div class="sec-h rise">
-      <h2>찍고 끝나지 않고, 채널 운영까지 이어집니다</h2>
-      <p class="sec-p">무이 스튜디오 영상은 MUYI 마케팅팀이 채널 운영과 플레이스까지 이어서 씁니다.</p>
-    </div>
-    <div class="cs rise">
-      <a class="cs-c" href="/case-studies#cj-haengdamdo"><img src="cases/clean/cj-haengdamdo-m.jpg" alt="CJ프레시웨이 행담도 휴게소" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>로컬 · 릴스</small><b>CJ프레시웨이 행담도 휴게소</b><p>네이버 채널 정비와 릴스 콘텐츠·계정 운영으로 방문 수요를 넓혔습니다.</p></div></a>
-      <a class="cs-c" href="/case-studies#coex-ifs"><img src="cases/clean/coex-ifs-m.jpg" alt="IFS 프랜차이즈 창업 박람회" width="1280" height="720" loading="lazy" decoding="async"><div class="cs-b"><small>행사 · 릴스</small><b>IFS 프랜차이즈 창업 박람회 (COEX)</b><p>릴스 중심으로 채널을 재정비하고 참가사·참관객 유입을 연결했습니다.</p></div></a>
-    </div>
-    <div class="shops rise">
-      <p class="shops-h"><b>촬영 매장 300건+</b> 중 일부</p>
-      <p class="shops-l">심돈 · 꽃돼지식당 · 압구정화로구이 · 명륜진사갈비 · 청년감자탕 · 복호두 · 조선부뚜막 · 지즐미육회관 · 신사꽃게당 · 춘타운 · 헤비스테이크 · 야키니쿠 도쿠센 · 명월회관 · 해운대오복돼지국밥 · 솔솥 · 여주솥반 · 난바우동&amp;이자카야 · 비스트로 훈 · 커피하우스178 · 청자다방 · 파이인더샵 · 반듯한잔 · 켄터키양조장 · 아롱포차</p>
-    </div>
-  </div>
-</section>
-
-<!-- 4-B. 진행 순서 -->
-<section class="sec" id="flow">
-  <div class="wrap">
-    <div class="sec-h rise"><h2>상담부터 납품까지 4단계</h2></div>
-    <ol class="flow rise">
-      <li><b>상담</b><span>업종·목적·예산을 듣고 영상 종류를 정합니다</span></li>
-      <li><b>기획</b><span>검색 키워드와 매장 강점으로 구성안을 짭니다</span></li>
-      <li><b>방문 촬영</b><span>무이 스튜디오가 매장에 직접 갑니다</span></li>
-      <li><b>편집·납품</b><span>편집본과 원본을 드리고, 원하면 업로드·광고까지</span></li>
-    </ol>
   </div>
 </section>
 
@@ -381,9 +429,6 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
     <div class="sec-h rise"><h2>자주 묻는 질문</h2></div>
     <div class="faq rise">
       <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">영상만 따로 맡길 수 있나요?</button><div class="faq-a">됩니다. 매장 숏폼은 단건 20만 원부터 제작만 맡길 수 있고, 업로드·광고·네이버 플레이스 연결은 필요할 때 더하면 됩니다.</div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">촬영 원본도 받을 수 있나요?</button><div class="faq-a">네. 편집본과 촬영 원본을 모두 드립니다.</div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">출장비가 따로 있나요?</button><div class="faq-a">수도권은 출장비 3만 원입니다. 그 밖의 지역은 위치와 일정을 보고 상담 때 안내드립니다.</div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">환불은 어떻게 되나요?</button><div class="faq-a">촬영 전까지는 환불됩니다. 촬영이 진행된 뒤에는 환불되지 않습니다.</div></div>
       <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">외주 촬영팀인가요?</button><div class="faq-a">아닙니다. 무이 스튜디오는 마케팅 회사 MUYI(주식회사 무이코퍼레이션)의 영상 촬영 브랜드로, 직접 방문해 촬영·편집합니다. MUYI는 비디오물제작업 신고 사업자입니다.</div></div>
     </div>
     <div class="sec-cta rise"><a href="#order" class="btn btn-p">촬영 상담 받기</a></div>
@@ -409,6 +454,26 @@ h2{font-size:clamp(1.55rem,3.8vw,2.4rem);line-height:1.3;letter-spacing:-.025em;
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target);}});},{threshold:.1,rootMargin:'0px 0px -6% 0px'});
     rises.forEach(function(el){io.observe(el);});
   }else rises.forEach(function(el){el.classList.add('on');});
+
+  /* 로고월 롤링 — local-business setupMarquee 와 같은 방식.
+     세트가 화면보다 넓어질 때까지 채운 뒤 복제하고, 속도(px/초)를 고정해 행마다 체감 속도를 맞춘다.
+     심볼형(정사각에 가까운) 로고는 is-mark 로 키운다 — 복제 전에 붙여야 사본에도 반영된다. */
+  (function(){
+    var SPEED={cred:26,credRev:17};
+    document.querySelectorAll('#credRows .cred-i img').forEach(function(img){
+      var w=+img.getAttribute('width'),h=+img.getAttribute('height');
+      if(w&&h&&w/h<2.2)img.parentElement.classList.add('is-mark');
+    });
+    document.querySelectorAll('#credRows [data-mq-set]').forEach(function(set){
+      var items=Array.prototype.slice.call(set.children);
+      if(!items.length)return;
+      var guard=0;
+      while(set.scrollWidth<window.innerWidth&&guard++<30){items.forEach(function(it){set.appendChild(it.cloneNode(true));});}
+      var track=set.parentElement,row=track.parentElement,travel=set.scrollWidth;
+      track.appendChild(set.cloneNode(true));
+      track.style.setProperty('animation-duration',Math.round(travel/(row.classList.contains('cred-rev')?SPEED.credRev:SPEED.cred))+'s','important');
+    });
+  })();
 
   /* 히어로 영상: 데스크톱에서만 불러옴 (모바일 데이터·LCP 보호) */
   var hv=document.querySelector('.hero-reel video');
