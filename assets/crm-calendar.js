@@ -546,8 +546,8 @@
     if (!(await moveStep({ ...e, step: '마감' }, due))) return; // 마감 일정 자체를 +14일로 이동 (2차마감 따로 안 만듦)
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await draw({ quiet: true }); flash([due]);
-    const { data: round } = await sb.from('rounds').select('id').eq('company_id', e.co.id).eq('cycle_on', e.cycle).maybeSingle();
-    const { data: ros } = round ? await sb.from('roster').select('nickname,name,phone,post_url,cancelled').eq('round_id', round.id) : { data: [] };
+    const { data: round } = await sb.from('rounds').select('id,round_no,cycle_on').eq('company_id', e.co.id).eq('cycle_on', e.cycle).maybeSingle();
+    const ros = round ? await campLib().then(() => window.CRM_CAMP.rosterOf(e.co.id, round)) : []; // 발표 창과 같은 명단(텍스트 명단 포함)
     const done = (ros || []).filter((r) => r.post_url && !r.cancelled && r.phone);
     if (!done.length) { toast(round ? '글을 이미 올린 블로거가 없어 따로 보낼 안내가 없습니다' : '저장된 명단이 없어 안내 대상을 찾지 못했습니다 (명단 변환에서 명단 저장)'); return; }
     await loadScript('/assets/crm-sms.js?v=5');
@@ -996,7 +996,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=51');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=52');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=5', 'content');
