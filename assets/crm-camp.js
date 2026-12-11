@@ -1616,6 +1616,19 @@ textarea.ca-g.sm{min-height:100px}
   // ── 마감 확인: 명단 블로거의 블로그 RSS에서 업체명이 들어간 글을 찾아 링크 취합 → 마감 인원 반영 ──
   const CHAR = { idea: '/assets/brand/muyi-char-idea.webp', cry: '/assets/brand/muyi-char-cry.webp', ok: '/assets/brand/muyi-char.webp' };
   const empty = (img, title, sub, btn) => el('div', { className: 'ca-empty' }, [el('img', { src: CHAR[img], alt: '' }), el('b', { text: title }), sub ? el('span', { text: sub }) : null, btn || null].filter(Boolean));
+  // 회차 명단 읽기 — 발표 창과 같은 규칙 (2026-12-11~): 캘린더 회차(모집일 있음)에 명단이 없으면 같은 번호의 텍스트 명단(모집일 없음 · 추가 아님 · 현재 계약분)을 씀
+  //   (큰더미불고기 창원반지점 8회차: 캘린더 회차 0명 + 텍스트 '8회차' 6명 → 발표 창엔 보이는데 마감·2차마감 창엔 안 떴음)
+  const txtCtr = (r) => +((String(r.import_key || '').match(/:(\d{2}):\d{3}$/) || [])[1] || 0);
+  async function rosterRound(coId, round) {
+    if (!round) return null;
+    const own = (await sb.from('roster').select('*').eq('round_id', round.id).order('created_at')).data || [];
+    if (own.length || round.round_no == null || !round.cycle_on) return { round, rows: own };
+    const ts = ((await sb.from('rounds').select('id,round_no,round_label,cycle_on,state,import_key').eq('company_id', coId).is('cycle_on', null).limit(400)).data || []).filter((r) => !r.cycle_on && r.state !== '추가');
+    const last = Math.max(1, ...ts.map(txtCtr)), t = ts.find((r) => r.round_no === round.round_no && txtCtr(r) === last);
+    const rows = t ? (await sb.from('roster').select('*').eq('round_id', t.id).order('created_at')).data || [] : [];
+    return rows.length ? { round: t, rows } : { round, rows: own };
+  }
+  const rosterOf = async (coId, round) => (await rosterRound(coId, round))?.rows || [];
   async function closeCheck({ co, cycle, cfg, step = '마감', onCount, announce, deadline }) {
     const p = period(cycle, cfg, { announce, deadline: step === '마감' ? deadline : undefined });
     const { data: round } = await sb.from('rounds').select('*').eq('company_id', co.id).eq('cycle_on', cycle).maybeSingle();
@@ -1626,8 +1639,7 @@ textarea.ca-g.sm{min-height:100px}
     const body = el('div', { className: 'ca-body' });
     const P = layer([head, body]);
     if (!round) { body.replaceChildren(empty('idea', '아직 저장된 명단이 없어요', '발표 도우미에서 리뷰노트 엑셀로 명단을 먼저 저장하면, 여기서 글 링크를 자동으로 모을 수 있어요.', el('button', { className: 'btn primary', type: 'button', text: '발표 도우미 열기', onclick: () => { P.close(); open({ co, cycle, cfg }); } }))); return; }
-    const { data: ros } = await sb.from('roster').select('*').eq('round_id', round.id).order('created_at');
-    const rows = (ros || []).map((r) => ({ ...r }));
+    const rows = (await rosterOf(co.id, round)).map((r) => ({ ...r }));
     const status = el('div', { className: 'ca-hint' });
     const prog = el('div', { className: 'ca-prog', hidden: true }, el('i', { style: 'width:0' }));
     const tbody = el('tbody');
@@ -1711,7 +1723,7 @@ textarea.ca-g.sm{min-height:100px}
       return el('div', { className: 'fx-item' + (h.fixed_at ? ' done' : '') }, [el('div', {}, [el('b', { text: h.blogger || '-' }), el('small', { text: ` ${kstShort(h.created_at)}${h.created_by && admins[h.created_by] ? ' · ' + admins[h.created_by] : ''}` })]), el('div', { text: (h.reasons || []).join(', ') }), (() => { const u = S.rows.find((r) => r.id === h.roster_id)?.post_url; return u ? postLink(u) : null; })(), h.memo ? el('small', { text: h.memo }) : null, el('div', { className: 'acts' }, [ok, del])].filter(Boolean));
     }) : [el('div', { className: 'ca-hint', text: '이 회차에 저장된 수정 요청이 없습니다.' })]));
     const loadRound = async () => {
-      const [ro, hs] = S.rid ? await Promise.all([sb.from('roster').select('*').eq('round_id', S.rid).order('created_at'), sb.from('review_fixes').select('*').eq('round_id', S.rid).order('created_at', { ascending: false })])
+      const [ro, hs] = S.rid ? await Promise.all([rosterOf(co.id, rounds.find((r) => r.id === S.rid)).then((data) => ({ data })), sb.from('review_fixes').select('*').eq('round_id', S.rid).order('created_at', { ascending: false })])
         : [{ data: [] }, await sb.from('review_fixes').select('*').eq('company_id', co.id).is('round_id', null).order('created_at', { ascending: false }).limit(30)]; // 명단 없는 회차 = 직접 입력한 요청
       S.rows = (ro.data || []).filter((r) => !r.cancelled); S.hist = hs.data || [];
       S.who = S.rows.some((r) => r.id === S.who) || (S.who === 'manual') ? S.who : (S.rows.length ? '' : 'manual');
@@ -1754,5 +1766,5 @@ textarea.ca-g.sm{min-height:100px}
   }
 
   const parseRN = (txt) => { if (!/^MUYI-RN:/.test(txt || '')) return null; try { return JSON.parse(txt.slice(8)); } catch { return null; } };
-  window.CRM_CAMP = { open, pick, closeCheck, parseRN, fixReq, guideView, memoSide };
+  window.CRM_CAMP = { open, pick, closeCheck, parseRN, fixReq, guideView, memoSide, rosterOf };
 })();

@@ -361,3 +361,36 @@ module.exports.push(
     },
   },
 );
+module.exports.push({
+  name: '마감·2차마감: 이 회차 명단이 비면 발표 창처럼 같은 번호 텍스트 명단(현재 계약분)을 씀 (큰더미 8회차)',
+  async run({ browser, base }) {
+    const D = JSON.parse(JSON.stringify(DATA));
+    D.roster = D.roster.filter((r) => r.round_id !== 'r1'); // 캘린더 3회차 = 0명
+    D.rounds.push({ id: 'old3', company_id: CO, round_no: 3, round_label: '3회차', cycle_on: null, state: '완료', import_key: `txt:${CO}:01:003` },
+      { id: 't3', company_id: CO, round_no: 3, round_label: '3회차', cycle_on: null, state: '완료', import_key: `txt:${CO}:02:003` });
+    D.roster.push({ id: 'q0', round_id: 'old3', nickname: '지난계약', name: '윤바', phone: '010-0000-1111' },
+      { id: 'q1', round_id: 't3', nickname: '텍스트E', name: '정마', phone: '010-1212-3434', blog_url: 'https://blog.naver.com/eee' },
+      { id: 'q2', round_id: 't3', nickname: '텍스트F', name: '한사', phone: '010-5656-7878', blog_url: 'https://blog.naver.com/fff' });
+    const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+    const load = (fn, a) => p.evaluate(async ([fn, a]) => {
+      if (!window.CRM_CAMP) await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = '/assets/crm-camp.js?test'; s.onload = ok; s.onerror = ng; document.head.append(s); });
+      window.CRM_CAMP[fn](a);
+    }, [fn, a]);
+    await load('fixReq', { co: ARGS.co, cycle: CYCLE });
+    await p.waitForSelector('.fx-pm select'); await p.waitForTimeout(300);
+    const names = await p.$$eval('.fx-pm select', (l) => [...l[1].options].map((x) => x.textContent).join('|'));
+    assert.match(names, /2명/); assert.match(names, /텍스트E/); assert.match(names, /텍스트F/);
+    assert.doesNotMatch(names, /지난계약|추가C/, '지난 계약 텍스트·추가 명단은 안 씀');
+    const r = await p.evaluate(async () => (await window.CRM_CAMP.rosterOf('c1', { id: 'r1', round_no: 3, cycle_on: '2026-11-10' })).map((x) => x.id));
+    assert.deepEqual(r, ['q1', 'q2']);
+    assert.deepEqual(p.errors, []); await p.context().close();
+    const p2 = await adminPage(browser, base, { data: D, hash: '#calendar' });
+    await p2.evaluate(async (a) => {
+      if (!window.CRM_CAMP) await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = '/assets/crm-camp.js?test'; s.onload = ok; s.onerror = ng; document.head.append(s); });
+      window.CRM_CAMP.closeCheck(a);
+    }, ARGS); await p2.waitForTimeout(700);
+    const t = await p2.evaluate(() => document.body.innerText);
+    assert.match(t, /텍스트E/); assert.doesNotMatch(t, /지난계약/);
+    assert.deepEqual(p2.errors, []); await p2.context().close();
+  },
+});
