@@ -377,9 +377,29 @@ a{color:inherit}
   .mq-track{animation-iteration-count:infinite!important}
 }
 
+/* ═══ 실제 프로젝트 (#cases) — 확인된 사례만 ═══ */
+#cases{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.cs-c{display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;text-decoration:none;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.cs-c:hover{border-color:var(--line-str);transform:translateY(-3px)}
+.cs-img{display:block;aspect-ratio:16/9;background:var(--surface-2);overflow:hidden}
+.cs-img img{width:100%;height:100%;object-fit:cover}
+.cs-b{display:flex;flex-direction:column;gap:.35rem;padding:1rem 1.1rem 1.2rem}
+.cs-lb{font-size:.72rem;font-weight:700;color:var(--brand-hi);letter-spacing:.02em}
+.cs-t{font-size:1.02rem;line-height:1.45}
+.cs-d{font-size:.88rem;color:var(--text-sub);line-height:1.6}
+.cs-shops{margin-top:1.4rem;padding:1.1rem 1.2rem;border:1px dashed var(--line-str);border-radius:var(--r-md)}
+.cs-shops-h{font-size:.9rem;color:var(--text-sub)}
+.cs-shops-h b{color:var(--text)}
+.cs-shops-l{margin-top:.35rem;font-size:.9rem;line-height:1.8}
+.cs-shops-a{display:inline-block;margin-top:.5rem;font-size:.88rem;font-weight:700;color:var(--brand-hi);text-decoration:none}
+.cs-ctas{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin-top:1.8rem}
+@media (max-width:860px){.cs-grid{grid-template-columns:1fr}.cs-c{flex-direction:row}.cs-img{flex:0 0 38%;aspect-ratio:auto}.cs-b{padding:.85rem .9rem}.cs-d{display:none}}
+@media (max-width:480px){.hd-ent{display:none}}
+
 /* ═══ 광고 랜딩 모드(?lp=1): #cta(Free Diagnosis 폼)만 남기고 전부 숨김 ═══ */
 .lp-only #hd,.lp-only #hero,.lp-only #cred,.lp-only #creds,.lp-only #pain,
-.lp-only #diag,.lp-only #ind,.lp-only #proof,.lp-only #faq,
+.lp-only #diag,.lp-only #cases,.lp-only #faq,
 .lp-only footer,.lp-only #mbar{display:none!important}
 .lp-only #main{min-height:100vh;display:flex;align-items:center}
 .lp-only #cta{padding-top:clamp(2.5rem,6vh,4rem);padding-bottom:clamp(2.5rem,6vh,4rem);width:100%}
@@ -1205,7 +1225,8 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
          onerror="this.onerror=null;this.remove();document.querySelector('.hd-logo').insertAdjacentHTML('beforeend','<span class=\'fallback\'>MUYI</span>');">
   </a>
   <div class="hd-r">
-    <a href="/" class="hd-switch">Enterprise</a>
+    <a href="/studio" class="hd-switch hd-studio">영상 촬영</a>
+    <a href="/" class="hd-switch hd-ent">Enterprise</a>
     <a href="#cta" class="hd-cta js-scroll">무료 진단받기</a>
   </div>
 </header>
@@ -1242,8 +1263,8 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
         <div class="trust-l">사업장</div>
       </div>
       <div class="trust-i">
-        <div class="trust-n num"><span class="cnt" data-to="3.2" data-dec="1">3.2</span><small>배</small></div>
-        <div class="trust-l">평균 매출 성장</div>
+        <div class="trust-n num"><span class="cnt" data-to="300">300</span><small>건+</small></div>
+        <div class="trust-l">매장 직접 촬영</div>
       </div>
     </div>
   </div>
@@ -1277,7 +1298,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <div class="sec-head mid rise">
       <span class="eyebrow dsp">Problem</span>
       <h2 class="sec-h2 dsp" style="text-wrap:wrap">무엇을, 언제, 어떻게<br>해야 하는지<br>아무도 알려주지 않습니다</h2>
-      <p class="sec-p pain-lead">상담 오시는 사장님들의 90%가 같은 지점에서 막혀 있습니다.</p>
+      <p class="sec-p pain-lead">상담 오시는 사장님들이 가장 많이 막히는 세 곳입니다.</p>
     </div>
     <div class="story">
       <article class="step rise">
@@ -1304,30 +1325,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
           <p class="step-a">게시물 개수가 문제가 아닙니다. <b>보는 사람이 예약까지 가는 동선</b>이 없으면 아무리 올려도 팔로워만 늘고 매출은 제자리입니다.</p>
         </div>
       </article>
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">🧮</div>
-        <div class="step-b">
-          <span class="step-n">STEP 04</span>
-          <h3 class="step-q">"어디에 얼마를 써야 할지 감이 안 옵니다"</h3>
-          <p class="step-a">업종과 상권마다 돈이 되는 채널이 다릅니다. 같은 30만원도 <b>배분을 바꾸면 결과가 달라집니다.</b> 데이터로 채널별 비중부터 다시 짭니다.</p>
-        </div>
-      </article>
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">🔁</div>
-        <div class="step-b">
-          <span class="step-n">STEP 05</span>
-          <h3 class="step-q">"한 번 온 손님이 다시 오지 않습니다"</h3>
-          <p class="step-a">신규 고객을 부르는 비용이 재방문 유도 비용보다 훨씬 큽니다. <b>이미 다녀간 고객을 다시 부르는 설계</b>만 붙여도 광고비를 늘리지 않고 매출이 움직입니다.</p>
-        </div>
-      </article>
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">🤖</div>
-        <div class="step-b">
-          <span class="step-n">STEP 06</span>
-          <h3 class="step-q">"챗GPT에 물어보면 우리 가게가 안 나옵니다"</h3>
-          <p class="step-a">검색의 무게중심이 AI로 옮겨가고 있습니다. <b>AI가 읽을 수 있는 형태</b>로 정보가 정리돼 있지 않으면 추천 목록에서 통째로 빠집니다.</p>
-        </div>
-      </article>
     </div>
     <p class="pain-tail rise">하나라도 해당된다면, <b>진단이 먼저입니다.</b></p>
   </div>
@@ -1343,63 +1340,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
       <h2 class="sec-h2 dsp" style="text-wrap:wrap">우리 가게 마케팅,<br>뭐가 문제인지<br>15분이면 압니다</h2>
       <p class="sec-p">'무료 상담'이 아닙니다. 광고 효율·플레이스 노출·재방문 설계까지<br>다섯 항목을 레벨로 진단하고,<br>어디부터 손댈지 순서까지 정리해드립니다.</p>
     </div>
-
-    <div class="diag-hero rise">
-      <div class="diag-hero-l">진단 결과 · 월 광고비 <span id="diagBudgetOut">100</span>만원 기준</div>
-      <div class="diag-hero-n num"><span class="cnt" id="diagLeakNum" data-to="28">28</span><small>만원</small></div>
-      <p class="diag-hero-s">MUYI가 진단한 2,800개 매장 평균 기준, 성과 없이 새고 있는 광고비입니다.<br>채널을 재배분하면 같은 예산으로 문의를 늘릴 수 있습니다.</p>
-      <div class="diag-slider">
-        <p class="diag-slider-cap">내 매장 월 광고비를 움직여보세요</p>
-        <input type="range" id="diagBudget" min="10" max="500" step="10" value="100" aria-label="월 광고비(만원)" style="--pct:18%">
-        <div class="diag-slider-lb"><span>10만원</span><span>500만원</span></div>
-      </div>
-      <div class="diag-grade"><b>종합 D등급</b><span>같은 업종 하위 32%</span></div>
-    </div>
-
-    <div class="diag-cases rise">
-      <p class="diag-cases-lb">실제 진단 사례</p>
-      <div class="diag-cases-grid">
-        <div class="diag-case">
-          <span class="dc-ic" aria-hidden="true">🍽️</span>
-          <span class="dc-biz">음식점·카페 사장님</span>
-          <span class="dc-num">월 150만원 중 <b>42만원</b> 누수</span>
-        </div>
-        <div class="diag-case">
-          <span class="dc-ic" aria-hidden="true">💇</span>
-          <span class="dc-biz">미용실 원장님</span>
-          <span class="dc-num">월 220만원 중 <b>62만원</b> 누수</span>
-        </div>
-        <div class="diag-case">
-          <span class="dc-ic" aria-hidden="true">🩺</span>
-          <span class="dc-biz">병의원 원장님</span>
-          <span class="dc-num">월 400만원 중 <b>112만원</b> 누수</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="diagbars rise" id="diagbars">
-      <div class="dbar" data-level="3" data-avg="3">
-        <div class="dbar-top"><span class="dbar-l">광고 효율</span><span class="dbar-tag" data-lvl="3">보통</span></div>
-        <div class="dbar-track"><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></div>
-      </div>
-      <div class="dbar" data-level="2" data-avg="3">
-        <div class="dbar-top"><span class="dbar-l">지역 검색 노출도 (플레이스)</span><span class="dbar-tag" data-lvl="2">주의</span></div>
-        <div class="dbar-track"><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></div>
-      </div>
-      <div class="dbar" data-level="3" data-avg="2">
-        <div class="dbar-top"><span class="dbar-l">재방문 설계 수준</span><span class="dbar-tag" data-lvl="3">보통</span></div>
-        <div class="dbar-track"><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></div>
-      </div>
-      <div class="dbar" data-level="2" data-avg="3">
-        <div class="dbar-top"><span class="dbar-l">콘텐츠 전환력 (SNS)</span><span class="dbar-tag" data-lvl="2">주의</span></div>
-        <div class="dbar-track"><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></div>
-      </div>
-      <div class="dbar" data-level="1" data-avg="2">
-        <div class="dbar-top"><span class="dbar-l">AI 검색 노출도</span><span class="dbar-tag" data-lvl="1">위험</span></div>
-        <div class="dbar-track"><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span><span class="seg"></span></div>
-      </div>
-    </div>
-    <p class="gauge-cap rise">※ 실제 진단 화면 예시입니다. 수치는 업종·상권에 따라 달라집니다.</p>
 
     <div class="deliv">
       <div class="deliv-i rise">
@@ -1425,81 +1365,131 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <div class="note rise">
       <p>계약하지 않으셔도 이 자료는 그대로 가져가시면 됩니다.</p>
       <p>우리는 핏이 안 맞거나 매출로 이어질 자신이 없으면, 저희가 먼저 거절합니다.</p>
-      <p class="note-challenge">새로 문 연 가게 10곳 중 6곳은 5년을 못 버팁니다. 지금 이 방식 그대로, <b>앞으로도 버티실 겁니까.</b></p>
     </div>
   </div>
 </section>
 
-<!-- ═══════════ S05. 업종별 솔루션 ═══════════ -->
-<section id="ind" class="sec">
+<!-- ═══════════ S05. 실제 프로젝트 (확인된 사례만) ═══════════ -->
+<section id="cases" class="sec">
   <div class="wrap">
     <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Industries</span>
-      <h2 class="sec-h2 dsp">우리 업종도 해본 회사인지 확인해보세요</h2>
-      <p class="sec-p">업종을 선택하면 그 업종에서 실제로 만든 결과만 모아서 보여드립니다.</p>
+      <span class="eyebrow dsp">Cases</span>
+      <h2 class="sec-h2 dsp">말 대신 실제로 한 일입니다</h2>
+      <p class="sec-p">매장·프랜차이즈·병원에서 MUYI가 직접 운영한 프로젝트입니다.</p>
     </div>
-    <div class="ind-filters rise" id="indFilters"></div>
-    <div class="ref-wrap" id="refWrap" hidden>
-      <p class="ref-head" id="refHead"></p>
-      <div class="ref-grid" id="refGrid"></div>
-      <p class="ref-note">※ 고객사 요청에 따라 상호는 일부만 표기합니다.</p>
+    <div class="cs-grid">
+      <a class="cs-c rise" href="/case-studies#bokhodu">
+        <span class="cs-img"><img src="cases/clean/bokhodu-m.jpg" alt="복호두 매장 — MUYI 로컬 마케팅" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="cs-b"><span class="cs-lb">프랜차이즈 · 로컬</span><b class="cs-t">복호두 전 지점 로컬 마케팅</b><span class="cs-d">플레이스·검색 광고·블로그를 지점 단위로 운영하는 구조를 만들었습니다.</span></span>
+      </a>
+      <a class="cs-c rise" href="/case-studies#cj-haengdamdo">
+        <span class="cs-img"><img src="cases/clean/cj-haengdamdo-m.jpg" alt="CJ프레시웨이 행담도 휴게소 — MUYI 릴스 운영" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="cs-b"><span class="cs-lb">로컬 · 릴스</span><b class="cs-t">CJ프레시웨이 행담도 휴게소</b><span class="cs-d">네이버 채널을 정비하고 릴스·계정 운영으로 방문 수요를 넓혔습니다.</span></span>
+      </a>
+      <a class="cs-c rise" href="/case-studies#hangaon">
+        <span class="cs-img"><img src="cases/clean/hangaon-m.jpg" alt="한가온 한방병원 — MUYI 상담 전환 설계" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="cs-b"><span class="cs-lb">병의원 · 전환</span><b class="cs-t">한가온 한방병원 상담 전환</b><span class="cs-d">웹사이트·검색·플레이스를 묶어 검색 유입이 상담 문의로 이어지게 했습니다.</span></span>
+      </a>
     </div>
-    <div class="ind-grid" id="indGrid">
-      <article class="ind-c rise">
-        <span class="ind-lb">MEDICAL</span>
-        <h3 class="ind-t">병의원</h3>
-        <p class="ind-d">의료광고 심의 기준 안에서 검색·플레이스·예약까지 잇는 병원 마케팅</p>
-        <div class="ind-tags"><span class="tag">신환 유입</span><span class="tag">플레이스</span><span class="tag">예약 전환</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">LOCAL</span>
-        <h3 class="ind-t">음식점·카페</h3>
-        <p class="ind-d">상권 반경 타겟 광고와 플레이스 상위 노출로 방문을 만듭니다</p>
-        <div class="ind-tags"><span class="tag">지역 키워드</span><span class="tag">플레이스</span><span class="tag">리뷰 관리</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">BEAUTY</span>
-        <h3 class="ind-t">미용·뷰티</h3>
-        <p class="ind-d">시술 단가별 유입 설계와 재방문 주기 관리</p>
-        <div class="ind-tags"><span class="tag">예약 전환</span><span class="tag">단가 설계</span><span class="tag">재방문</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">FITNESS</span>
-        <h3 class="ind-t">피트니스·필라테스</h3>
-        <p class="ind-d">체험 등록부터 정회원 전환까지의 퍼널을 설계합니다</p>
-        <div class="ind-tags"><span class="tag">체험 리드</span><span class="tag">등록 전환</span><span class="tag">이탈 방지</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">PROFESSIONAL</span>
-        <h3 class="ind-t">전문직</h3>
-        <p class="ind-d">세무·법무·노무. 신뢰를 증명하는 콘텐츠로 상담을 만듭니다</p>
-        <div class="ind-tags"><span class="tag">신뢰 콘텐츠</span><span class="tag">상담 신청</span><span class="tag">브랜딩</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">EDUCATION</span>
-        <h3 class="ind-t">학원·교육</h3>
-        <p class="ind-d">입회 상담부터 등록까지, 학부모가 신뢰할 수 있는 콘텐츠로 설계합니다</p>
-        <div class="ind-tags"><span class="tag">입회 전환</span><span class="tag">커리큘럼 콘텐츠</span><span class="tag">학부모 신뢰</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">PET</span>
-        <h3 class="ind-t">반려동물</h3>
-        <p class="ind-d">동물병원·펫샵의 내원·방문을 지역 검색과 리뷰 관리로 늘립니다</p>
-        <div class="ind-tags"><span class="tag">내원 유도</span><span class="tag">지역 검색</span><span class="tag">리뷰 관리</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">WEDDING</span>
-        <h3 class="ind-t">웨딩·스튜디오</h3>
-        <p class="ind-d">포트폴리오 노출부터 예약 전환까지, 시즌 수요에 맞춘 캠페인을 설계합니다</p>
-        <div class="ind-tags"><span class="tag">예약 전환</span><span class="tag">포트폴리오 노출</span><span class="tag">시즌 캠페인</span></div>
-      </article>
-      <article class="ind-c rise">
-        <span class="ind-lb">AUTO</span>
-        <h3 class="ind-t">자동차정비</h3>
-        <p class="ind-d">카센터·정비소의 방문 유도와 단골 관리를 플레이스 중심으로 설계합니다</p>
-        <div class="ind-tags"><span class="tag">방문 유도</span><span class="tag">플레이스</span><span class="tag">단골 관리</span></div>
-      </article>
+    <div class="cs-shops rise">
+      <p class="cs-shops-h"><b>무이 스튜디오가 직접 촬영한 매장</b> 300건+ 중 일부</p>
+      <p class="cs-shops-l">심돈 · 꽃돼지식당 · 명륜진사갈비 · 명월회관 · 청년감자탕 · 춘타운 · 헤비스테이크 · 조선부뚜막 · 지즐미육회관 · 난바우동&amp;이자카야 · 커피하우스178 · 반듯한잔 · 청자다방 · 파이인더샵</p>
+      <a class="cs-shops-a" href="/studio">영상 촬영은 무이 스튜디오에서 보기 →</a>
     </div>
+    <div class="cs-ctas rise">
+      <a href="#cta" class="btn btn-primary js-scroll">내 매장 무료 진단받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      <a href="/case-studies" class="btn btn-ghost">사례 7건 전체 보기</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ S09. 최종 CTA + 폼 ═══════════ -->
+<section id="cta" class="sec">
+  <div class="cta-in">
+    <div class="sec-head mid rise">
+      <span class="eyebrow dsp">Free Diagnosis</span>
+      <h2 class="sec-h2 dsp">지금 필요한 게 뭔지 몰라도 괜찮습니다</h2>
+      <p class="sec-p">광고, 플레이스, 콘텐츠 중 무엇부터 해야 할지 명확하지 않아도 됩니다.<br>업종 선택, 연락처 — 10초면 끝나요.</p>
+    </div>
+
+    <form class="form-box rise" id="form" novalidate>
+      <div class="fm-stepper" id="fmStepper">
+        <span class="fm-step is-cur" data-s="1"><b>1</b>업종 선택</span>
+        <span class="fm-step-sep" aria-hidden="true"></span>
+        <span class="fm-step" data-s="2"><b>2</b>연락처</span>
+      </div>
+      <!-- STEP 1 : 업종 선택 -->
+      <div id="step1">
+        <div class="step-lb">Step 01 · 업종 선택</div>
+        <p class="step-hint">아래에서 업종을 누르면 다음 단계가 바로 열립니다.</p>
+        <div class="biz-grid" id="bizGrid">
+          <button class="biz-b" type="button" data-biz="음식점·카페">음식점·카페</button>
+          <button class="biz-b" type="button" data-biz="미용·뷰티">미용·뷰티</button>
+          <button class="biz-b" type="button" data-biz="병의원">병의원</button>
+          <button class="biz-b" type="button" data-biz="피트니스">피트니스</button>
+          <button class="biz-b" type="button" data-biz="학원·교육">학원·교육</button>
+          <button class="biz-b" type="button" data-biz="전문직">전문직</button>
+          <button class="biz-b" type="button" data-biz="반려동물">반려동물</button>
+          <button class="biz-b" type="button" data-biz="웨딩·스튜디오">웨딩·스튜디오</button>
+          <button class="biz-b" type="button" data-biz="자동차정비">자동차정비</button>
+          <button class="biz-b" type="button" data-biz="기타">기타</button>
+        </div>
+      </div>
+
+      <!-- STEP 1 축소 칩 -->
+      <div class="chip-row" id="chipRow" style="display:none">
+        <span class="chip-lb">업종</span>
+        <button class="chip" type="button" id="chipBtn">
+          <span id="chipTxt"></span>
+          <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4"/></svg>
+        </button>
+      </div>
+
+      <!-- STEP 2 : 정보 입력 -->
+      <div id="step2">
+        <div class="step-lb">Step 02 · 연락처 남기기</div>
+        <div class="fg">
+          <label class="fl" for="f-store">상호명<span class="req">*</span></label>
+          <input class="fi" id="f-store" type="text" name="store" placeholder="무이 헤어살롱" autocomplete="organization" required>
+        </div>
+        <div class="fg">
+          <label class="fl" for="f-phone">연락처<span class="req">*</span></label>
+          <input class="fi" id="f-phone" type="tel" name="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13" required>
+        </div>
+        <div class="fg">
+          <span class="fl">통화 편한 시간 <small>(선택)</small></span>
+          <div class="ct-grid" id="ctGrid">
+            <button class="ct-b" type="button" data-ct="오전 (9~12시)">오전</button>
+            <button class="ct-b" type="button" data-ct="점심 (12~14시)">점심</button>
+            <button class="ct-b" type="button" data-ct="오후 (14~18시)">오후</button>
+            <button class="ct-b" type="button" data-ct="저녁 (18시 이후)">저녁</button>
+            <button class="ct-b" type="button" data-ct="언제든">언제든</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="fl" for="f-msg">궁금하신 점</label>
+          <textarea class="ft" id="f-msg" name="message" placeholder="선택 입력"></textarea>
+        </div>
+
+        <label class="agree">
+          <input type="checkbox" id="f-nocall">
+          <span>통화 없이 리포트만 받아볼게요</span>
+        </label>
+        <label class="agree">
+          <input type="checkbox" id="f-agree" name="agree" required>
+          <span>개인정보 수집·이용(AI 상담원 확인 전화·통화 녹음 포함)에 동의합니다. (<a href="#" onclick="openLegal('privacy');return false;">전문 보기</a>)<span class="req">*</span></span>
+        </label>
+
+        <input type="hidden" name="industry" id="f-industry" value="">
+        <input type="hidden" name="source" value="local-business-diagnosis">
+        <input type="hidden" name="name" id="f-name" value="">
+
+        <button class="fsub" type="submit" id="sbtn">내 매장 진단받기</button>
+        <div class="fst" id="fst" role="status" aria-live="polite"></div>
+
+        <p class="alt">바로 답변 받고 싶다면 → <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
+      </div>
+    </form>
   </div>
 </section>
 
@@ -1689,109 +1679,11 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     </div>
     <div class="st-ctas rise">
       <a class="btn btn-primary st-cta" href="#cta">영상 촬영 상담 받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-      <a class="btn btn-ghost" href="/shortform-marketing">촬영 영상 더 보기</a>
+      <a class="btn btn-ghost" href="/studio">무이 스튜디오 페이지 보기</a>
     </div>
   </div>
 </section>
 <!-- guide:studio:end -->
-<!-- ═══════════ S06. 실증 — 후기·성과 통합 (탭 전환, 후기 기본) ═══════════ -->
-<section id="proof" class="sec">
-  <div class="wrap">
-    <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Results</span>
-      <h2 class="sec-h2 dsp">진단을 받아본 사장님들의 결과입니다</h2>
-    </div>
-  </div>
-
-  <div class="proof-tabs rise" id="proofTabs">
-    <button class="pt-b sel" type="button" data-panel="rev">사장님 후기</button>
-    <button class="pt-b" type="button" data-panel="num">숫자로 본 결과</button>
-  </div>
-
-  <div class="proof-panel" id="panelRev">
-    <div class="rev-filters wrap rise" id="revFilters"></div>
-    <div class="rev-rows" id="revRows"></div>
-    <div class="rev-grid" id="revGrid" hidden></div>
-  </div>
-
-  <div class="proof-panel wrap" id="panelNum" hidden>
-    <div class="proof-grid">
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">LOCAL</span>
-          <h3 class="proof-t">○○동 미용실 예약 증대</h3>
-          <p class="proof-d">플레이스 최적화와 지역 타겟 광고를 동시에 조정해 예약 문의를 늘렸습니다.</p>
-          <div class="proof-f"><span class="proof-dur">3개월</span><span class="proof-r">예약 문의 2.7배</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">MEDICAL</span>
-          <h3 class="proof-t">○○ 치과 신환 유입</h3>
-          <p class="proof-d">검색 광고와 플레이스, 홈페이지 예약 흐름을 연결했습니다.</p>
-          <div class="proof-f"><span class="proof-dur">6주</span><span class="proof-r">플레이스 14위 → 2위</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">FITNESS</span>
-          <h3 class="proof-t">○○ 필라테스 회원 등록</h3>
-          <p class="proof-d">체험 리드 소재를 개선하고 등록 전환 동선을 재설계했습니다.</p>
-          <div class="proof-f"><span class="proof-dur">4개월</span><span class="proof-r">월 신규 8명 → 23명</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">LOCAL</span>
-          <h3 class="proof-t">○○ 정육식당 방문 전환</h3>
-          <p class="proof-d">상권 반경 타겟 광고와 플레이스 리뷰 관리로 방문 전환을 끌어올렸습니다.</p>
-          <div class="proof-f"><span class="proof-dur">2개월</span><span class="proof-r">방문 문의 3.1배</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">LOCAL</span>
-          <h3 class="proof-t">○○ 카페 재방문 설계</h3>
-          <p class="proof-d">SNS 콘텐츠와 리뷰 이벤트로 신규 방문객의 재방문율을 높였습니다.</p>
-          <div class="proof-f"><span class="proof-dur">3개월</span><span class="proof-r">재방문율 22% → 41%</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">MEDICAL</span>
-          <h3 class="proof-t">○○ 한의원 신규 환자 유입</h3>
-          <p class="proof-d">비효율 키워드를 정리하고 예약 랜딩을 다시 만들어 상담 전환을 끌어올렸습니다.</p>
-          <div class="proof-f"><span class="proof-dur">5개월</span><span class="proof-r">신규 환자 1.9배</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">BEAUTY</span>
-          <h3 class="proof-t">○○ 네일샵 예약 전환</h3>
-          <p class="proof-d">시술 단가별로 광고를 분리하고 인스타 예약 링크 동선을 정리했습니다.</p>
-          <div class="proof-f"><span class="proof-dur">2개월</span><span class="proof-r">예약 전환율 3.4배</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">EDUCATION</span>
-          <h3 class="proof-t">○○ 영어학원 상담 신청</h3>
-          <p class="proof-d">학부모 대상 콘텐츠를 새로 짜고 지역 타겟 광고를 학기 일정에 맞췄습니다.</p>
-          <div class="proof-f"><span class="proof-dur">4개월</span><span class="proof-r">월 상담 12건 → 37건</span></div>
-        </div>
-      </article>
-      <article class="proof-c rise">
-        <div class="proof-b">
-          <span class="proof-lb">PROFESSIONAL</span>
-          <h3 class="proof-t">○○ 세무사무소 문의 증대</h3>
-          <p class="proof-d">신뢰를 증명하는 콘텐츠를 쌓고 검색 광고를 업종 키워드 중심으로 재편했습니다.</p>
-          <div class="proof-f"><span class="proof-dur">6개월</span><span class="proof-r">월 문의 2.4배</span></div>
-        </div>
-      </article>
-    </div>
-  </div>
-</section>
-
 <!-- ═══════════ S08. FAQ ═══════════ -->
 <section id="faq" class="sec">
   <div class="wrap">
@@ -1869,96 +1761,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
         <div class="faq-a"><div class="faq-a-in">가능합니다. 복호두처럼 <b>전 지점을 하나의 운영 구조</b>로 관리하면서 지점별 플레이스·검색 광고·블로그를 따로 설계합니다. 본사 프로모션이 바뀌거나 지점마다 상황이 달라도 유연하게 대응할 수 있습니다.</div></div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ═══════════ S09. 최종 CTA + 폼 ═══════════ -->
-<section id="cta" class="sec">
-  <div class="cta-in">
-    <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Free Diagnosis</span>
-      <h2 class="sec-h2 dsp">지금 필요한 게 뭔지 몰라도 괜찮습니다</h2>
-      <p class="sec-p">광고, 플레이스, 콘텐츠 중 무엇부터 해야 할지 명확하지 않아도 됩니다.<br>업종 선택, 연락처 — 10초면 끝나요.</p>
-    </div>
-
-    <form class="form-box rise" id="form" novalidate>
-      <div class="fm-stepper" id="fmStepper">
-        <span class="fm-step is-cur" data-s="1"><b>1</b>업종 선택</span>
-        <span class="fm-step-sep" aria-hidden="true"></span>
-        <span class="fm-step" data-s="2"><b>2</b>연락처</span>
-      </div>
-      <!-- STEP 1 : 업종 선택 -->
-      <div id="step1">
-        <div class="step-lb">Step 01 · 업종 선택</div>
-        <p class="step-hint">아래에서 업종을 누르면 다음 단계가 바로 열립니다.</p>
-        <div class="biz-grid" id="bizGrid">
-          <button class="biz-b" type="button" data-biz="음식점·카페">음식점·카페</button>
-          <button class="biz-b" type="button" data-biz="미용·뷰티">미용·뷰티</button>
-          <button class="biz-b" type="button" data-biz="병의원">병의원</button>
-          <button class="biz-b" type="button" data-biz="피트니스">피트니스</button>
-          <button class="biz-b" type="button" data-biz="학원·교육">학원·교육</button>
-          <button class="biz-b" type="button" data-biz="전문직">전문직</button>
-          <button class="biz-b" type="button" data-biz="반려동물">반려동물</button>
-          <button class="biz-b" type="button" data-biz="웨딩·스튜디오">웨딩·스튜디오</button>
-          <button class="biz-b" type="button" data-biz="자동차정비">자동차정비</button>
-          <button class="biz-b" type="button" data-biz="기타">기타</button>
-        </div>
-      </div>
-
-      <!-- STEP 1 축소 칩 -->
-      <div class="chip-row" id="chipRow" style="display:none">
-        <span class="chip-lb">업종</span>
-        <button class="chip" type="button" id="chipBtn">
-          <span id="chipTxt"></span>
-          <svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4"/></svg>
-        </button>
-      </div>
-
-      <!-- STEP 2 : 정보 입력 -->
-      <div id="step2">
-        <div class="step-lb">Step 02 · 연락처 남기기</div>
-        <div class="fg">
-          <label class="fl" for="f-store">상호명<span class="req">*</span></label>
-          <input class="fi" id="f-store" type="text" name="store" placeholder="무이 헤어살롱" autocomplete="organization" required>
-        </div>
-        <div class="fg">
-          <label class="fl" for="f-phone">연락처<span class="req">*</span></label>
-          <input class="fi" id="f-phone" type="tel" name="phone" placeholder="010-0000-0000" inputmode="numeric" autocomplete="tel" maxlength="13" required>
-        </div>
-        <div class="fg">
-          <span class="fl">통화 편한 시간 <small>(선택)</small></span>
-          <div class="ct-grid" id="ctGrid">
-            <button class="ct-b" type="button" data-ct="오전 (9~12시)">오전</button>
-            <button class="ct-b" type="button" data-ct="점심 (12~14시)">점심</button>
-            <button class="ct-b" type="button" data-ct="오후 (14~18시)">오후</button>
-            <button class="ct-b" type="button" data-ct="저녁 (18시 이후)">저녁</button>
-            <button class="ct-b" type="button" data-ct="언제든">언제든</button>
-          </div>
-        </div>
-        <div class="fg">
-          <label class="fl" for="f-msg">궁금하신 점</label>
-          <textarea class="ft" id="f-msg" name="message" placeholder="선택 입력"></textarea>
-        </div>
-
-        <label class="agree">
-          <input type="checkbox" id="f-nocall">
-          <span>통화 없이 리포트만 받아볼게요</span>
-        </label>
-        <label class="agree">
-          <input type="checkbox" id="f-agree" name="agree" required>
-          <span>개인정보 수집·이용(AI 상담원 확인 전화·통화 녹음 포함)에 동의합니다. (<a href="#" onclick="openLegal('privacy');return false;">전문 보기</a>)<span class="req">*</span></span>
-        </label>
-
-        <input type="hidden" name="industry" id="f-industry" value="">
-        <input type="hidden" name="source" value="local-business-diagnosis">
-        <input type="hidden" name="name" id="f-name" value="">
-
-        <button class="fsub" type="submit" id="sbtn">내 매장 진단받기</button>
-        <div class="fst" id="fst" role="status" aria-live="polite"></div>
-
-        <p class="alt">바로 답변 받고 싶다면 → <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
-      </div>
-    </form>
   </div>
 </section>
 
@@ -2048,20 +1850,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
    credRows(클라이언트 로고)는 SEO/GEO 크롤러가 읽도록 정적 HTML로 이미 심어져 있다.
    setupMarquee()가 그 위에서 동작한다. */
 
-var REVIEWS=[
-  {biz:'병의원',name:'김○○ 원장',tag:'강서구 한의원',q:'광고비 어디서 새는지 15분 만에 나오더라고요. 그 자리에서 하나 바로 껐습니다.'},
-  {biz:'피트니스',name:'이○○ 대표',tag:'분당 필라테스',q:'계약하라는 말 한마디 없어서 오히려 신뢰가 갔습니다. 두 달 뒤에 제가 먼저 연락드렸어요.'},
-  {biz:'음식점·카페',name:'박○○ 사장',tag:'마포 음식점',q:'인스타 매일 올리는 게 답이 아니었더군요. 방향부터 잘못 잡고 있었습니다.'},
-  {biz:'미용·뷰티',name:'윤○○ 원장',tag:'잠실 미용실',q:'손님들이 인스타 보고 왔다는 얘기를 처음 들었어요. 콘텐츠 방향을 완전히 바꾼 게 신의 한 수였습니다.'},
-  {biz:'전문직',name:'서○○ 대표',tag:'강남 세무사무소',q:'상담 신청은 늘었는데, 신뢰가 필요한 업종이라 콘텐츠 톤이 제일 걱정이었어요. 그 부분까지 짚어주시더라고요.'},
-  {biz:'음식점·카페',name:'강○○ 점장',tag:'송파 카페',q:'재방문 손님이 눈에 띄게 늘었어요. 신규만 잡던 예산을 재방문 쪽으로 옮긴 게 컸습니다.'},
-  {biz:'병의원',name:'최○○ 실장',tag:'수원 피부과',q:'플레이스가 왜 안 올라가는지 이유를 처음 들었습니다.'},
-  {biz:'학원·교육',name:'정○○ 대표',tag:'인천 학원',q:'동네 경쟁 업체가 뭘 하는지 데이터로 보니까 감이 잡혔어요.'},
-  {biz:'음식점·카페',name:'한○○ 사장',tag:'고양 정육식당',q:'대행사 세 번 바꿔봤는데, 진단부터 해준 곳은 처음이었습니다.'},
-  {biz:'병의원',name:'임○○ 원장',tag:'일산 피부과',q:'의료광고 심의 때문에 늘 조심스러웠는데, 그 기준 안에서 할 수 있는 걸 정확히 아시더라고요.'},
-  {biz:'피트니스',name:'조○○ 대표',tag:'부천 필라테스',q:'체험 등록은 많았는데 정회원 전환이 안 됐던 이유를 짚어주셨어요.'},
-  {biz:'학원·교육',name:'배○○ 원장',tag:'대구 학원',q:'학부모들이 믿고 보내는 콘텐츠가 뭔지 몰랐는데, 방향을 잡아주셨습니다.'}
-];
+var REVIEWS=[]; /* 예시 후기 삭제(2026-12-11) — 실제 후기를 받으면 {biz,name,tag,q} 형식으로 추가 */
 var STAR_SVG='<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6 .8-4.4 4.2 1.1 6L10 14.8 4.7 17.6l1.1-6L1.4 7.4l6-.8z"/></svg>';
 var STAR5=STAR_SVG+STAR_SVG+STAR_SVG+STAR_SVG+STAR_SVG;
 /* 업종별 아바타 이모지 — 리뷰 카드 대표자 이름 왼쪽 원형 */
@@ -2103,80 +1892,7 @@ renderReviews();
 /* ══════════ 0-2. 업종별 레퍼런스 ══════════
    ⚠ 아래 사례는 전부 예시 데이터다. 실제 집행 실적으로 반드시 교체할 것.
    표시광고법상 검증 불가한 성과를 사실처럼 게시하면 문제가 된다. */
-var REFS={
-  '음식점·카페':[
-    {nm:'○○ 정육식당',loc:'고양',r:'방문 문의 3.1배',meta:'2개월 · 상권 타겟 광고 + 리뷰 관리'},
-    {nm:'○○ 브런치카페',loc:'송파',r:'재방문율 22% → 41%',meta:'3개월 · SNS 콘텐츠 + 리뷰 이벤트'},
-    {nm:'○○ 국밥집',loc:'마포',r:'플레이스 21위 → 3위',meta:'10주 · 지역 키워드 + 플레이스 최적화'},
-    {nm:'○○ 이자카야',loc:'강남',r:'주말 예약 2.6배',meta:'3개월 · 인스타 릴스 + 예약 링크 정비'},
-    {nm:'○○ 베이커리',loc:'분당',r:'월 매출 1.8배',meta:'5개월 · 신메뉴 캠페인 + 단골 쿠폰'},
-    {nm:'○○ 파스타집',loc:'수원',r:'신규 방문 2.2배',meta:'2개월 · 반경 3km 타겟 광고'},
-    {nm:'○○ 삼겹살집',loc:'인천',r:'문의 전화 2.9배',meta:'4개월 · 플레이스 + 블로그 체험단'},
-    {nm:'○○ 디저트카페',loc:'용인',r:'인스타 유입 4.1배',meta:'3개월 · 비주얼 콘텐츠 재설계'},
-    {nm:'○○ 칼국수집',loc:'대전',r:'점심 회전율 1.7배',meta:'6주 · 직장인 타겟 시간대 광고'}
-  ],
-  '미용·뷰티':[
-    {nm:'○○동 미용실',loc:'서울',r:'예약 문의 2.7배',meta:'3개월 · 플레이스 최적화 + 지역 광고'},
-    {nm:'○○ 네일샵',loc:'강서',r:'예약 전환율 3.4배',meta:'2개월 · 단가별 광고 분리'},
-    {nm:'○○ 왁싱샵',loc:'분당',r:'신규 고객 2.3배',meta:'4개월 · 검색 광고 + 후기 관리'},
-    {nm:'○○ 속눈썹샵',loc:'수원',r:'재방문 주기 42일 → 28일',meta:'5개월 · 재방문 리마인드 설계'},
-    {nm:'○○ 피부관리실',loc:'일산',r:'상담 신청 2.8배',meta:'3개월 · 랜딩 개편 + 리타겟팅'},
-    {nm:'○○ 헤어살롱',loc:'부산',r:'플레이스 17위 → 2위',meta:'8주 · 리뷰 + 지역 키워드'},
-    {nm:'○○ 두피케어샵',loc:'인천',r:'회원권 결제 1.9배',meta:'4개월 · 체험 후 전환 동선 개선'}
-  ],
-  '병의원':[
-    {nm:'○○ 치과',loc:'서울',r:'플레이스 14위 → 2위',meta:'6주 · 검색 광고 + 예약 흐름 연결'},
-    {nm:'○○ 한의원',loc:'강서',r:'신규 환자 1.9배',meta:'5개월 · 키워드 정리 + 랜딩 개편'},
-    {nm:'○○ 피부과',loc:'수원',r:'상담 예약 2.5배',meta:'4개월 · 시술별 광고 분리'},
-    {nm:'○○ 정형외과',loc:'대구',r:'월 신환 34명 → 71명',meta:'6개월 · 지역 검색 + 콘텐츠'},
-    {nm:'○○ 안과',loc:'광주',r:'예약 전환율 2.2배',meta:'3개월 · 예약 페이지 재설계'},
-    {nm:'○○ 소아과',loc:'용인',r:'플레이스 유입 3.1배',meta:'10주 · 맘카페 + 플레이스 연계'},
-    {nm:'○○ 산부인과',loc:'부산',r:'상담 문의 1.8배',meta:'5개월 · 심의 통과 콘텐츠 제작'},
-    {nm:'○○ 이비인후과',loc:'인천',r:'재진율 1.6배',meta:'4개월 · 환자 리마인드 설계'}
-  ],
-  '피트니스':[
-    {nm:'○○ 필라테스',loc:'분당',r:'월 신규 8명 → 23명',meta:'4개월 · 체험 리드 소재 개선'},
-    {nm:'○○ 헬스장',loc:'노원',r:'등록 전환율 2.4배',meta:'3개월 · 상담 스크립트 + 리타겟팅'},
-    {nm:'○○ 요가원',loc:'수원',r:'체험 신청 3.2배',meta:'2개월 · 인스타 광고 재설계'},
-    {nm:'○○ 크로스핏',loc:'부산',r:'정회원 전환 1.9배',meta:'5개월 · 체험 후 이탈 방지 설계'},
-    {nm:'○○ PT스튜디오',loc:'강남',r:'문의 2.7배',meta:'3개월 · 트레이너별 콘텐츠'},
-    {nm:'○○ 복싱장',loc:'인천',r:'월 등록 2.1배',meta:'4개월 · 지역 타겟 + 후기'}
-  ],
-  '학원·교육':[
-    {nm:'○○ 영어학원',loc:'용인',r:'월 상담 12건 → 37건',meta:'4개월 · 학부모 콘텐츠 + 학기 캠페인'},
-    {nm:'○○ 수학학원',loc:'대치',r:'입회 상담 2.3배',meta:'5개월 · 설명회 모집 광고'},
-    {nm:'○○ 미술학원',loc:'인천',r:'신규 등록 1.9배',meta:'3개월 · 작품 콘텐츠 + 지역 광고'},
-    {nm:'○○ 코딩학원',loc:'판교',r:'체험 수업 3.4배',meta:'2개월 · 검색 광고 신설'},
-    {nm:'○○ 피아노학원',loc:'수원',r:'플레이스 문의 2.6배',meta:'10주 · 플레이스 + 맘카페'}
-  ],
-  '전문직':[
-    {nm:'○○ 세무사무소',loc:'강남',r:'월 문의 2.4배',meta:'6개월 · 신뢰 콘텐츠 + 검색 광고'},
-    {nm:'○○ 법무사',loc:'서초',r:'상담 신청 1.8배',meta:'4개월 · 업종 키워드 재편'},
-    {nm:'○○ 노무법인',loc:'여의도',r:'기업 문의 2.1배',meta:'5개월 · B2B 콘텐츠 마케팅'},
-    {nm:'○○ 손해사정',loc:'분당',r:'월 상담 2.9배',meta:'3개월 · 사례 콘텐츠 + 랜딩'}
-  ],
-  '반려동물':[
-    {nm:'○○ 동물병원',loc:'송파',r:'내원 문의 2.2배',meta:'4개월 · 지역 검색 + 리뷰 관리'},
-    {nm:'○○ 애견미용실',loc:'일산',r:'예약 1.9배',meta:'3개월 · 플레이스 최적화'},
-    {nm:'○○ 펫호텔',loc:'인천',r:'성수기 예약 2.6배',meta:'2개월 · 시즌 캠페인'},
-    {nm:'○○ 펫샵',loc:'수원',r:'재구매율 1.7배',meta:'5개월 · 단골 리마인드'}
-  ],
-  '웨딩·스튜디오':[
-    {nm:'○○ 웨딩스튜디오',loc:'강남',r:'예약 상담 2.5배',meta:'4개월 · 포트폴리오 노출 + 시즌 광고'},
-    {nm:'○○ 드레스샵',loc:'청담',r:'방문 예약 1.8배',meta:'3개월 · 인스타 콘텐츠 재편'},
-    {nm:'○○ 본식스냅',loc:'수원',r:'문의 3.1배',meta:'2개월 · 검색 광고 신설'}
-  ],
-  '자동차정비':[
-    {nm:'○○ 카센터',loc:'부천',r:'입고 문의 2.3배',meta:'3개월 · 플레이스 + 지역 광고'},
-    {nm:'○○ 정비소',loc:'안산',r:'단골 재방문 1.8배',meta:'5개월 · 정기점검 리마인드'},
-    {nm:'○○ 튜닝샵',loc:'인천',r:'상담 2.7배',meta:'2개월 · 커뮤니티 + 검색 광고'}
-  ],
-  '기타':[
-    {nm:'○○ 사진관',loc:'용인',r:'예약 2.1배',meta:'3개월 · 플레이스 + 시즌 캠페인'},
-    {nm:'○○ 꽃집',loc:'서울',r:'주문 1.9배',meta:'2개월 · 기념일 타겟 광고'},
-    {nm:'○○ 공방',loc:'파주',r:'클래스 신청 2.8배',meta:'4개월 · 체험 콘텐츠'}
-  ]
-};
+var REFS={}; /* 예시 레퍼런스 삭제(2026-12-11) — 실제 사례는 #cases 섹션에 */
 var IND_CATS=['전체','음식점·카페','미용·뷰티','병의원','피트니스','학원·교육','전문직','반려동물','웨딩·스튜디오','자동차정비','기타'];
 
 /* ══════════ 0-3. 크리덴셜 배지 ══════════
