@@ -676,10 +676,11 @@ function origin(r) {
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
 const originText = (r) => { const o = origin(r); return [o.channel, o.route].filter(Boolean).join(' → '); };
-// 종료 규칙: 컨택(통화 결과·상담 기록) 3회 이상이어야 '종료' 가능. 고객이 거절한 경우(통화 결과 '거절')는 예외
+// 종료 규칙: 컨택(결과를 누른 통화·카톡·문자 기록) 3회 이상이어야 '종료' 가능. '메모만 저장'은 컨택으로 세지 않는다.
+// 고객이 거절한 경우(가장 최근 결과가 '거절')는 예외
 const MIN_CONTACTS = 3;
-const contactCount = (id) => (events[id] || []).filter((x) => x.actor && (x.kind === 'call' || (x.kind === 'note' && !x.body.startsWith(BIZ_NOTE)))).length;
-const hasRefusal = (id) => (events[id] || []).some((x) => x.kind === 'call' && x.body.startsWith('거절'));
+const contactCount = (id) => (events[id] || []).filter((x) => x.actor && x.kind === 'call').length;
+const hasRefusal = (id) => { const calls = (events[id] || []).filter((x) => x.kind === 'call'); return calls.length > 0 && calls[calls.length - 1].body.startsWith('거절'); };
 function closeBlock(r, willRecord = 0, refusedNow = false) {
   if (refusedNow || hasRefusal(r.id)) return '';
   const n = contactCount(r.id) + willRecord;
@@ -919,43 +920,59 @@ const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡];
 const NEEDS_NEXT = ['부재', '상담중'];
 const addDays = (n) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
+// 저장 전 메모·채널: 담당자·상태·다음 연락일을 바꿔 상세 칸이 다시 그려져도 지워지지 않게 문의별로 보관한다. 기록이 저장되면 비운다
+const recDraft = {};
+let recBusy = false; // 저장 중에는 결과·메모 버튼을 다시 눌러도 무시(중복 기록 방지)
+
 function panelRow(r) {
-  const channelSel = el('select', { className: 'fi', ariaLabel: '채널' }, CHANNELS.map((c) => el('option', { value: c, text: c })));
+  const draft = recDraft[r.id] ||= { memo: '', channel: CHANNELS[0] };
+  const channelSel = el('select', { className: 'fi', ariaLabel: '채널' }, CHANNELS.map((c) => el('option', { value: c, text: c, selected: draft.channel === c })));
   const err = el('div', { className: 'err' });
-  const memo = el('textarea', { rows: 3, placeholder: '메모 — 통화 내용, 다음 할 일' });
-  const btns = [];
-  // 결과 버튼 = 메모와 함께 바로 저장. 상태·다음 연락일은 결과에 따라 자동
+  const memo = el('textarea', { rows: 3, placeholder: '메모 — 통화 내용, 다음 할 일', value: draft.memo });
+  memo.addEventListener('input', () => { draft.memo = memo.value; });
+  const recIn = el('div', { className: 'rec-in' });
+  const setBusy = (on) => { recBusy = on; recIn.querySelectorAll('button').forEach((b) => { b.disabled = on; }); };
+  // 결과 버튼 = 메모와 함께 바로 저장. 상태는 결과에 따라 자동.
+  // 다음 연락일은 비어 있거나 오늘·지난 날짜일 때만 자동으로 잡는다(직접 잡아둔 앞날짜는 그대로 둔다)
   async function record(x) {
+    if (recBusy) return;
     const text = memo.value.trim();
     const channel = channelSel.value;
-    if (x && x.status === '종료') { const bad = closeBlock(r, 1, true); if (bad) { err.textContent = bad; return; } }
+    if (x && x.status === '종료') {
+      const bad = closeBlock(r, 1, true); if (bad) { err.textContent = bad; return; }
+      if (!confirm(`'거절'로 기록하고 ${r.name || '이 문의'}을(를) 종료할까요?`)) return;
+    }
     if (!x && !text) { err.textContent = '메모를 적거나 결과를 눌러주세요.'; return; }
-    btns.forEach((b) => { b.disabled = true; });
-    const patch = {};
-    if (x) {
-      if (['신규', '부재', '상담중'].includes(r.status) && x.status !== r.status) patch.status = x.status;
-      const next = x.days == null ? null : addDays(x.days) + 'T00:00:00+09:00';
-      if (x.days != null || r.next_contact_at) patch.next_contact_at = next;
-    }
-    if (Object.keys(patch).length) {
-      const { error } = await sb.from('contacts').update(patch).eq('id', r.id);
-      if (error) { btns.forEach((b) => { b.disabled = false; }); err.textContent = '저장 실패: ' + error.message; return; }
-      Object.assign(r, patch);
-    }
-    const ev = x ? { kind: 'call', body: [x.key, channel !== '통화' && channel, text].filter(Boolean).join(' · ') }
-      : { kind: 'note', body: channel === '통화' ? text : `[${channel}] ${text}` };
-    const { error } = await sb.from('contact_events').insert({ contact_id: r.id, actor: me, ...ev });
-    if (error) { btns.forEach((b) => { b.disabled = false; }); err.textContent = '기록 실패: ' + error.message; return; }
-    toast('기록됨' + (patch.status ? ` · ${patch.status}` : ''));
-    await reloadEvents(r.id); render();
+    setBusy(true);
+    try {
+      const patch = {};
+      if (x) {
+        if (['신규', '부재', '상담중'].includes(r.status) && x.status !== r.status) patch.status = x.status;
+        const cur = r.next_contact_at ? kstDay(r.next_contact_at) : '';
+        if (x.days == null) { if (r.next_contact_at) patch.next_contact_at = null; }
+        else if (!cur || cur <= todayKst()) patch.next_contact_at = addDays(x.days) + 'T00:00:00+09:00';
+      }
+      if (Object.keys(patch).length) {
+        const { error } = await sb.from('contacts').update(patch).eq('id', r.id);
+        if (error) { err.textContent = '저장 실패: ' + error.message; return; }
+        Object.assign(r, patch);
+      }
+      const ev = x ? { kind: 'call', body: [x.key, channel !== '통화' && channel, text].filter(Boolean).join(' · ') }
+        : { kind: 'note', body: channel === '통화' ? text : `[${channel}] ${text}` };
+      const { error } = await sb.from('contact_events').insert({ contact_id: r.id, actor: me, ...ev });
+      if (error) { err.textContent = '기록 실패: ' + error.message; return; }
+      delete recDraft[r.id];
+      toast('기록됨' + (patch.status ? ` · ${patch.status}` : ''));
+      await reloadEvents(r.id);
+    } finally { setBusy(false); }
+    render();
   }
   const resBox = el('div', { className: 'seg' });
   const setResults = () => {
-    btns.length = 0;
-    resBox.replaceChildren(...RESULTS[channelSel.value].map((x) => { const b = el('button', { type: 'button', text: x.label, onclick: () => record(x) }); b.style.setProperty('--c', x.color); btns.push(b); return b; }));
+    resBox.replaceChildren(...RESULTS[channelSel.value].map((x) => { const b = el('button', { type: 'button', text: x.label, disabled: recBusy, onclick: () => record(x) }); b.style.setProperty('--c', x.color); return b; }));
   };
-  channelSel.onchange = setResults; setResults();
-  const memoBtn = el('button', { className: 'btn', type: 'button', text: '메모만 저장', onclick: () => record(null) }); btns.push(memoBtn);
+  channelSel.onchange = () => { draft.channel = channelSel.value; setResults(); }; setResults();
+  const memoBtn = el('button', { className: 'btn', type: 'button', text: '메모만 저장', disabled: recBusy, onclick: () => record(null) });
 
   // 상담 기록: 오래된 기록이 위, 최신이 아래
   const chatList = el('div', { className: 'chat-list' });
@@ -1001,8 +1018,8 @@ function panelRow(r) {
       el('div', { className: 'row2' }, [field('담당자', assignee), field('상태', statusSel)]),
       field('다음 연락일', nextDate),
       el('div', {}, [el('span', { className: 'lbl', text: '기록 남기기' }),
-        el('div', { className: 'rec-in' }, [memo, el('div', { className: 'rec-top' }, [channelSel, memoBtn]), resBox]),
-        el('div', { className: 'sub', text: '결과를 누르면 메모와 함께 저장되고 상태·다음 연락일이 자동으로 바뀝니다.' })]),
+        (recIn.append(memo, el('div', { className: 'rec-top' }, [channelSel, memoBtn]), resBox), recIn),
+        el('div', { className: 'sub', text: '결과를 누르면 메모와 함께 저장되고 상태가 자동으로 바뀝니다. 다음 연락일은 비어 있거나 지났을 때만 자동으로 잡힙니다.' })]),
       err,
     ]),
   ]);
