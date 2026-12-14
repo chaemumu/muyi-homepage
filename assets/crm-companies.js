@@ -112,6 +112,10 @@
 .dr-tbl th{text-align:center;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
 .dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:middle;text-align:center}
 .dr-tbl td.num{font-variant-numeric:tabular-nums}
+.dr-tbl th:not(.l),.dr-tbl td:not(.l){width:1%;white-space:nowrap;padding-left:12px;padding-right:12px}
+.dr-tbl.fit{width:auto}
+.dr-tbl.fit th,.dr-tbl.fit td{width:auto}
+@media(max-width:640px){.dr-tbl:not(.wk-tbl) th,.dr-tbl:not(.wk-tbl) td{width:auto;white-space:normal;padding-left:6px;padding-right:6px}}
 .dr-tbl th.l,.dr-tbl td.l{text-align:left}
 .dr-tbl tr:last-child td{border-bottom:0}
 .dr-note{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--t1);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
@@ -599,7 +603,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const sumItem = (k, v, cls = '') => el('div', { className: 'dr-si ' + cls }, [el('small', { text: k }), el('b', { text: v })]);
 
   const sec = (title, kids) => el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: title }), ...[].concat(kids)]);
-  const table = (head, rows, numCols = [], leftCols = []) => rows.length ? el('table', { className: 'dr-tbl' }, [
+  const table = (head, rows, numCols = [], leftCols = []) => rows.length ? el('table', { className: leftCols.length ? 'dr-tbl' : 'dr-tbl fit' }, [
     el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { className: leftCols.includes(i) ? 'l' : '', text: h })))),
     el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => el('td', { className: [numCols.includes(i) && 'num', leftCols.includes(i) && 'l'].filter(Boolean).join(' ') }, v instanceof Node ? v : String(v ?? '—'))))))]) : el('div', { className: 'dr-empty', text: '기록이 없습니다.' });
 
