@@ -158,6 +158,7 @@
 .dr-tbl a{color:var(--accent);font-weight:600}
 .wk-scroll{overflow-x:auto}
 .wk-tbl td,.wk-tbl th{white-space:nowrap}
+.wk-tbl td:nth-child(2),.wk-tbl th:nth-child(2){text-align:center;font-variant-numeric:tabular-nums}
 .wk-pill{position:relative;display:inline-flex;align-items:center;--c:var(--t4)}
 .wk-pill::before{content:'';position:absolute;left:8px;width:6px;height:6px;border-radius:50%;background:var(--c);pointer-events:none}
 .wk-sel{height:24px;border:1px solid var(--line);border-radius:999px;padding:0 10px 0 19px;font:inherit;font-size:12px;font-weight:700;background:var(--surface);color:var(--t4);cursor:pointer;appearance:none;-webkit-appearance:none}
@@ -772,11 +773,11 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2]));
   }
   function deliverablesView(dls) {
-    return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '요청', '완료', '잔여', '진행'],
+    return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '완료', '잔여', '진행'],
       dls.map((d) => { const p = Number(d.planned) || 0, dn = Number(d.done) || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = p ? Math.min(100, dn / p * 100) + '%' : '0';
-        return [d.item, d.planned ?? '—', d.requested ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3, 4]));
+        return [d.item, d.planned ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3]));
   }
-  // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 뒤 잔여/계약 수량 · 실행사
+  // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 요청 수량/계약 수량(수량 수정은 늘어난 만큼) · 실행사
   //   상태 = 캘린더 사이드 탭 상태(crm_settings 'side:<업체id>', 고치면 사이드 탭도 바뀜 — 사이드 칸이 없는 종류는 기록 상태 그대로)
   //   실행일 = scheduled_on · 완료 예정일 = done_on(더블클릭으로 고침)
   const SIDE_KIND = [['영수증', /영수증/], ['기자단', /기자단/], ['SEO', /seo/i], ['SA', /(^|\s)SA\b/i], ['인스타', /인스타/]];
@@ -784,7 +785,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const workKind = (w) => { const t = String(w.item || w.title || ''); const k = SIDE_KIND.find(([, re]) => re.test(t)); return k ? { k: k[0], side: true } : { k: t.replace(/\s*\d+\s*차.*$/, '').trim() || '기타', side: false }; };
   function worksView(co, D, redraw) {
     const wks = D.wk, num = (v) => Number(v) || 0;
-    // 종류별: 계약 수량(최근 계약 줄) · 오래된 기록부터 차수 · 실행 후 잔여
+    // 종류별: 계약 수량(최근 계약 줄) · 오래된 기록부터 차수 · 요청 수량
     const last = D.ct[0], cur = D.dl.filter((x) => !last || x.contract_id === last.id || !x.contract_id);
     const plan = {}; cur.forEach((x) => { const { k } = workKind(x); plan[k] = (plan[k] || 0) + num(x.planned); });
     const info = new Map(), run = {};
@@ -792,8 +793,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const { k, side } = workKind(w), r = (run[k] ||= { n: 0, done: 0, plan: plan[k] || 0 }); r.n++;
       const m = String(w.qty ?? '').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
       let qty = w.qty || '—';
-      if (m && w.status === '수량 수정') { r.done = +m[1]; r.plan = +m[2]; qty = `${Math.max(0, r.plan - r.done)}/${r.plan}`; }
-      else if (/^\s*\d+\s*$/.test(String(w.qty ?? '')) && r.plan) { r.done += +w.qty; qty = `${Math.max(0, r.plan - r.done)}/${r.plan}`; }
+      if (m && w.status === '수량 수정') { const req = +m[1] - r.done; r.done = +m[1]; r.plan = +m[2]; qty = `${req}/${r.plan}`; }
+      else if (/^\s*\d+\s*$/.test(String(w.qty ?? '')) && r.plan) { r.done += +w.qty; qty = `${+w.qty}/${r.plan}`; }
       info.set(w, { k, side, n: r.n, qty });
     });
     const stSel = (k) => {
@@ -834,7 +835,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     };
     const tb = table(['작업', '수량', '실행사', '상태', '실행일', '완료 예정일'],
       wks.slice(0, 50).map((w) => { const f = info.get(w);
-        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }), [1]);
+        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }));
     if (tb.tagName === 'TABLE') tb.classList.add('wk-tbl');
     return sec(`작업 기록 ${wks.length}건`, el('div', { className: 'wk-scroll' }, tb));
   }

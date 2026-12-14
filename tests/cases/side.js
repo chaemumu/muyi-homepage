@@ -131,7 +131,7 @@ module.exports.push({
   },
 });
 module.exports.push({
-  name: '작업 기록: 종류-n차 · 실행 후 잔여/계약 수량 · 실행사 · 상태 = 사이드 탭(고치면 같이 저장) · 실행일 · 완료 예정일 더블클릭 수정',
+  name: '작업 기록: 종류-n차 · 요청/계약 수량 · 실행사 · 상태 = 사이드 탭(고치면 같이 저장) · 실행일 · 완료 예정일 더블클릭 수정',
   async run({ browser, base }) {
     const d = {
       companies: [{ id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중' }],
@@ -151,8 +151,8 @@ module.exports.push({
     assert.deepEqual(await sec.locator('th').allTextContents(), ['작업', '수량', '실행사', '상태', '실행일', '완료 예정일']);
     const cells = async (i) => (await sec.locator('tbody tr').nth(i).locator('td').allTextContents()).map((s) => s.trim());
     const r0 = await cells(0), r1 = await cells(1), r2 = await cells(2);
-    assert.deepEqual([r0[0], r0[1], r0[2], r0[4], r0[5]], ['영수증-2차', '25/40', '—', '2026-12-11', '—']);
-    assert.deepEqual([r1[0], r1[1], r1[2], r1[4], r1[5]], ['영수증-1차', '28/40', '샘플 실행사', '2026-11-20', '2026-11-25']);
+    assert.deepEqual([r0[0], r0[1], r0[2], r0[4], r0[5]], ['영수증-2차', '3/40', '—', '2026-12-11', '—']);
+    assert.deepEqual([r1[0], r1[1], r1[2], r1[4], r1[5]], ['영수증-1차', '12/40', '샘플 실행사', '2026-11-20', '2026-11-25']);
     assert.deepEqual([r2[0], r2[3]], ['체험단-1차', '진행'], '사이드 칸이 없는 종류는 기록 상태 그대로');
     assert.equal(await sec.locator('tbody tr').first().locator('select.wk-sel').inputValue(), '요청');
     // 상태 바꾸기 → 사이드 탭과 같은 crm_settings에 합쳐 저장
