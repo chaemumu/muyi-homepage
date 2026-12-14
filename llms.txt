@@ -28,7 +28,8 @@
 - [업종별 마케팅 가이드](https://www.muyi.co.kr/local-business#guide): 소상공인 페이지 안의 업종별 섹션. 업종마다 무엇부터 해야 하는지, 진행 순서, 비용, 자주 묻는 질문
   - [음식점·식당](https://www.muyi.co.kr/local-business#guide-restaurant) · [카페](https://www.muyi.co.kr/local-business#guide-cafe) · [미용실·네일](https://www.muyi.co.kr/local-business#guide-hair-salon) · [병원·한의원](https://www.muyi.co.kr/local-business#guide-clinic)
   - [필라테스](https://www.muyi.co.kr/local-business#guide-pilates) · [학원](https://www.muyi.co.kr/local-business#guide-academy) · [프랜차이즈 매장](https://www.muyi.co.kr/local-business#guide-franchise) · [네이버 플레이스 상위노출](https://www.muyi.co.kr/local-business#guide-naver-place)
-- [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/local-business#studio): MUYI의 영상 촬영 브랜드. 매장 방문 촬영·편집, 촬영 종류와 시작가, 촬영 영상, 자주 묻는 질문
+- [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/studio): MUYI의 영상 촬영 브랜드 전용 페이지. 매장 방문 촬영·편집, 촬영 종류와 시작가, 촬영 영상, 진행 조건(원본 제공·출장비·환불), 촬영 상담 폼, 자주 묻는 질문
+  - [소상공인 페이지 안의 무이 스튜디오 섹션](https://www.muyi.co.kr/local-business#studio)
 - [숏폼 제작 비용](https://www.muyi.co.kr/shortform-marketing#cost): 매장 릴스·쇼츠 제작 단가, 비용을 정하는 요소, 맡기기 전 체크리스트
 - 업종 전용 랜딩페이지 (무료 진단 폼 포함)
   - [음식점·식당 마케팅](https://www.muyi.co.kr/local-business/restaurant): 플레이스 정비 → 숏폼 → 지역 광고 순서, 무이 스튜디오 촬영 영상, 공개 비용, FAQ

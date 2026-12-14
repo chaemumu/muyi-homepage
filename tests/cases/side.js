@@ -118,7 +118,7 @@ module.exports.push({
     let w = await p.evaluate(() => window.__writes.filter((x) => x.table === 'deliverables' || x.table === 'work_logs'));
     assert.deepEqual(w[0], { table: 'deliverables', op: 'update', payload: { done: 15, planned: 40 }, filt: { id: 'd1' } });
     assert.equal(w[1].table, 'work_logs'); assert.equal(w[1].payload.company_id, 'c1'); assert.equal(w[1].payload.item, '영수증 리뷰');
-    assert.match(w[1].payload.title, /영수증 수량 수정 12\/40 → 15\/40/); assert.ok(w[1].payload.done_on);
+    assert.match(w[1].payload.title, /영수증 수량 수정 12\/40 → 15\/40/); assert.equal(w[1].payload.done_on, undefined, '완료 예정일은 비워 둠');
     assert.equal(await row.locator('.sd-q').first().textContent(), '15/40');
     // 없던 항목(기자단) → 최근 계약에 새 줄
     await row.locator('.sd-q').nth(1).dblclick();
@@ -127,6 +127,45 @@ module.exports.push({
     w = await p.evaluate(() => window.__writes.filter((x) => x.table === 'deliverables' && x.op === 'insert'));
     assert.deepEqual(w[0].payload, { company_id: 'c1', contract_id: 'k1', item: '기자단', planned: 8, done: 0 });
     assert.equal(await row.locator('.sd-q').nth(1).textContent(), '0/8');
+    assert.deepEqual(p.errors, []); await p.context().close();
+  },
+});
+module.exports.push({
+  name: '작업 기록: 종류-n차 · 실행 후 잔여/계약 수량 · 실행사 · 상태 = 사이드 탭(고치면 같이 저장) · 실행일 · 완료 예정일 더블클릭 수정',
+  async run({ browser, base }) {
+    const d = {
+      companies: [{ id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중' }],
+      contracts: [{ id: 'k1', company_id: 'c1', paid_at: '2026-06-01' }],
+      deliverables: [{ id: 'd1', company_id: 'c1', contract_id: 'k1', item: '영수증 리뷰', planned: 40, done: 15 }],
+      work_logs: [
+        { id: 'w2', company_id: 'c1', item: '영수증 리뷰', title: '영수증 수량 수정 12/40 → 15/40', qty: '15/40', status: '수량 수정', scheduled_on: '2026-12-11' },
+        { id: 'w1', company_id: 'c1', item: '영수증 리뷰', title: '영수증 리뷰 1차', qty: '12', vendor: '샘플 실행사', status: '완료', scheduled_on: '2026-11-20', done_on: '2026-11-25' },
+        { id: 'w0', company_id: 'c1', item: '체험단', title: '체험단 1차', qty: '5', status: '진행', scheduled_on: '2026-11-01' },
+      ],
+      crm_settings: [{ key: 'side:c1', value: { 영수증: '요청', SEO: '완료' } }],
+    };
+    const p = await adminPage(browser, base, { data: d, hash: '#co-c1' });
+    await p.locator('.dr-tabs button', { hasText: '계약·실행' }).click();
+    const sec = p.locator('.dr-sec', { hasText: '작업 기록' });
+    await sec.locator('tbody tr').first().waitFor();
+    assert.deepEqual(await sec.locator('th').allTextContents(), ['작업', '수량', '실행사', '상태', '실행일', '완료 예정일']);
+    const cells = async (i) => (await sec.locator('tbody tr').nth(i).locator('td').allTextContents()).map((s) => s.trim());
+    const r0 = await cells(0), r1 = await cells(1), r2 = await cells(2);
+    assert.deepEqual([r0[0], r0[1], r0[2], r0[4], r0[5]], ['영수증-2차', '25/40', '—', '2026-12-11', '—']);
+    assert.deepEqual([r1[0], r1[1], r1[2], r1[4], r1[5]], ['영수증-1차', '28/40', '샘플 실행사', '2026-11-20', '2026-11-25']);
+    assert.deepEqual([r2[0], r2[3]], ['체험단-1차', '진행'], '사이드 칸이 없는 종류는 기록 상태 그대로');
+    assert.equal(await sec.locator('tbody tr').first().locator('select.wk-sel').inputValue(), '요청');
+    // 상태 바꾸기 → 사이드 탭과 같은 crm_settings에 합쳐 저장
+    await sec.locator('tbody tr').first().locator('select.wk-sel').selectOption('완료'); await p.waitForTimeout(400);
+    const up = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert');
+    assert.equal(up[0].payload.key, 'side:c1'); assert.deepEqual(up[0].payload.value, { 영수증: '완료', SEO: '완료' });
+    assert.equal(await sec.locator('tbody tr').nth(1).locator('select.wk-sel').inputValue(), '완료', '같은 종류 줄 모두 같은 상태');
+    // 완료 예정일 더블클릭 → 날짜 저장
+    await sec.locator('tbody tr').first().locator('.wk-due').dblclick();
+    await sec.locator('input.wk-date').fill('2026-12-20'); await sec.locator('input.wk-date').press('Enter'); await p.waitForTimeout(400);
+    const wl = (await writes(p, 'work_logs')).filter((x) => x.op === 'update');
+    assert.deepEqual(wl[0], { table: 'work_logs', op: 'update', payload: { done_on: '2026-12-20' }, filt: { id: 'w2' } });
+    assert.equal((await cells(0))[5], '2026-12-20');
     assert.deepEqual(p.errors, []); await p.context().close();
   },
 });

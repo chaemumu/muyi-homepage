@@ -2,7 +2,7 @@
 // crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
 // 저장: crm_settings 'side:<업체id>' = { 영수증: '요청', SEO: '완료', … } (DB 칸 추가 없이) · 고를 때마다 그 업체 행만 다시 읽어 합친 뒤 저장
 // 수량(2026-12-10~): 드롭다운 왼쪽 '한 수량/계약 수량' = deliverables(최근 계약 줄, 계약 업체 팝업 '계약·실행 > 실행 항목'과 같은 데이터)
-//   더블클릭 → 직접 고침 → deliverables 저장 + work_logs(팝업 '작업 기록')에 '수량 수정' 한 줄(날짜·항목)
+//   더블클릭 → 직접 고침 → deliverables 저장 + work_logs(팝업 '작업 기록')에 '수량 수정' 한 줄(실행일·항목, 완료 예정일 done_on은 비워 둠)
 // admin.html의 sb·el·me·admins·toast·todayKst·openCompanyPanel 사용
 (window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).side = function (C) {
   const { draw } = C;
@@ -122,7 +122,7 @@
         dlRows.push(data || row);
       }
       const t = todayKst();
-      const { error: e2 } = await sb.from('work_logs').insert({ company_id: c.id, item: rs[0]?.item || DL[k][0], title: `${k} 수량 수정 ${od}/${op} → ${nd}/${np}`, qty: `${nd}/${np}`, status: '수량 수정', scheduled_on: t, done_on: t, pm_name: admins[me] || null });
+      const { error: e2 } = await sb.from('work_logs').insert({ company_id: c.id, item: rs[0]?.item || DL[k][0], title: `${k} 수량 수정 ${od}/${op} → ${nd}/${np}`, qty: `${nd}/${np}`, status: '수량 수정', scheduled_on: t, pm_name: admins[me] || null });
       if (e2) toast('수량은 저장됨 · 작업 기록 남기기 실패: ' + e2.message);
     }
     const head = el('div', { className: 'sd-row sd-head' }, [el('span', { text: '업체' }), ...ITEMS.map((k) => el('span', { text: k }))]);

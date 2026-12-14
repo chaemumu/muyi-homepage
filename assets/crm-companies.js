@@ -156,6 +156,17 @@
 .rd-url{height:28px;font-size:12px;min-width:160px}
 .dr-tbl tr.late td{color:var(--red)}
 .dr-tbl a{color:var(--accent);font-weight:600}
+.wk-scroll{overflow-x:auto}
+.wk-tbl td,.wk-tbl th{white-space:nowrap}
+.wk-pill{position:relative;display:inline-flex;align-items:center;--c:var(--t4)}
+.wk-pill::before{content:'';position:absolute;left:8px;width:6px;height:6px;border-radius:50%;background:var(--c);pointer-events:none}
+.wk-sel{height:24px;border:1px solid var(--line);border-radius:999px;padding:0 10px 0 19px;font:inherit;font-size:12px;font-weight:700;background:var(--surface);color:var(--t4);cursor:pointer;appearance:none;-webkit-appearance:none}
+.wk-sel.on{color:var(--c);border-color:color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.wk-sel option{color:var(--t1);background:var(--surface)}
+.wk-due{cursor:text;padding:2px 4px;border-radius:5px;user-select:none}
+.wk-due:hover{background:var(--surface-2)}
+.wk-due.none{color:var(--t4)}
+.wk-date{height:26px;font-size:12px;padding:0 4px}
 .dr-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
 .dr-si{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;display:grid;gap:1px;min-width:0}
 .dr-si small{font-size:11px;color:var(--t3)}
@@ -513,7 +524,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const co = c.data, client = co.stage === '결제';
     if (co.lead_source === 'expo' && !EVENTS.length) await loadEvents();
     // 가망 업체는 정보·기록만 (계약·체험단·가이드라인은 결제 후)
-    const [ct, dl, wk, rd, hd, gl, ev, dc, cd] = await Promise.all(client ? [
+    const [ct, dl, wk, rd, hd, gl, ev, dc, cd, sd] = await Promise.all(client ? [
       sb.from('contracts').select('*').eq('company_id', id).order('paid_at', { ascending: false }),
       sb.from('deliverables').select('*').eq('company_id', id).order('created_at'),
       sb.from('work_logs').select('*').eq('company_id', id).order('scheduled_on', { ascending: false }),
@@ -523,9 +534,10 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       sb.from('company_events').select('*').eq('company_id', id).order('created_at'),
       sb.from('documents').select('id,kind,title,created_at').eq('company_id', id),
       sb.rpc('masked_cards', { p_company: id }),
-    ] : [null, null, null, null, null, null, sb.from('company_events').select('*').eq('company_id', id).order('created_at'), null, null]);
+      sb.from('crm_settings').select('value').eq('key', 'side:' + id).maybeSingle(), // 캘린더 사이드 탭 상태(작업 기록 '상태'와 같은 값)
+    ] : [null, null, null, null, null, null, sb.from('company_events').select('*').eq('company_id', id).order('created_at'), null, null, null]);
     const d = (x) => x?.data || [];
-    const D = { ct: d(ct), dl: d(dl), wk: d(wk), rd: d(rd), hd: d(hd), gl: d(gl), ev: d(ev), dc: d(dc), cd: d(cd) };
+    const D = { ct: d(ct), dl: d(dl), wk: d(wk), rd: d(rd), hd: d(hd), gl: d(gl), ev: d(ev), dc: d(dc), cd: d(cd), sd: sd?.data?.value && typeof sd.data.value === 'object' ? sd.data.value : {} };
     const body = el('div', { className: 'dr-b' });
     const TABS = client ? [['info', '정보·기록'], ['contract', '계약·실행'], ['camp', '체험단'], ['docs', '가이드라인·서류']] : [['info', '정보·기록']];
     const tabsEl = el('div', { className: 'dr-tabs' });
@@ -559,7 +571,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     );
     const SECTIONS = client ? {
       info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
-      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(D.wk), holdsView(D.hd)],
+      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(co, D, () => show('contract')), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: '서류 · 카드' }), el('div', { className: 'dr-empty', text: '사업자등록증·계약서 텍스트화, 카드 정보(대표만)는 다음 단계에서 추가됩니다.' })])],
     } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
@@ -764,9 +776,67 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       dls.map((d) => { const p = Number(d.planned) || 0, dn = Number(d.done) || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = p ? Math.min(100, dn / p * 100) + '%' : '0';
         return [d.item, d.planned ?? '—', d.requested ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3, 4]));
   }
-  function worksView(wks) {
-    return sec(`작업 기록 ${wks.length}건`, table(['일정', '작업', '수량', '실행사', '상태', '완료일'],
-      wks.slice(0, 50).map((w) => [day(w.scheduled_on), w.title || w.item || '—', w.qty || '—', w.vendor || '—', w.status || '—', day(w.done_on)])));
+  // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 뒤 잔여/계약 수량 · 실행사
+  //   상태 = 캘린더 사이드 탭 상태(crm_settings 'side:<업체id>', 고치면 사이드 탭도 바뀜 — 사이드 칸이 없는 종류는 기록 상태 그대로)
+  //   실행일 = scheduled_on · 완료 예정일 = done_on(더블클릭으로 고침)
+  const SIDE_KIND = [['영수증', /영수증/], ['기자단', /기자단/], ['SEO', /seo/i], ['SA', /(^|\s)SA\b/i], ['인스타', /인스타/]];
+  const SIDE_ST = ['보유', '요청', '완료', '잔여'], SIDE_C = { 보유: '#71717A', 요청: '#D97706', 완료: '#16A34A', 잔여: '#2563EB' };
+  const workKind = (w) => { const t = String(w.item || w.title || ''); const k = SIDE_KIND.find(([, re]) => re.test(t)); return k ? { k: k[0], side: true } : { k: t.replace(/\s*\d+\s*차.*$/, '').trim() || '기타', side: false }; };
+  function worksView(co, D, redraw) {
+    const wks = D.wk, num = (v) => Number(v) || 0;
+    // 종류별: 계약 수량(최근 계약 줄) · 오래된 기록부터 차수 · 실행 후 잔여
+    const last = D.ct[0], cur = D.dl.filter((x) => !last || x.contract_id === last.id || !x.contract_id);
+    const plan = {}; cur.forEach((x) => { const { k } = workKind(x); plan[k] = (plan[k] || 0) + num(x.planned); });
+    const info = new Map(), run = {};
+    [...wks].sort((a, b) => String(a.scheduled_on || '').localeCompare(String(b.scheduled_on || '')) || String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach((w) => {
+      const { k, side } = workKind(w), r = (run[k] ||= { n: 0, done: 0, plan: plan[k] || 0 }); r.n++;
+      const m = String(w.qty ?? '').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+      let qty = w.qty || '—';
+      if (m && w.status === '수량 수정') { r.done = +m[1]; r.plan = +m[2]; qty = `${Math.max(0, r.plan - r.done)}/${r.plan}`; }
+      else if (/^\s*\d+\s*$/.test(String(w.qty ?? '')) && r.plan) { r.done += +w.qty; qty = `${Math.max(0, r.plan - r.done)}/${r.plan}`; }
+      info.set(w, { k, side, n: r.n, qty });
+    });
+    const stSel = (k) => {
+      const v = D.sd[k] || '';
+      const s = el('select', { className: 'wk-sel', title: `${k} 상태 · 캘린더 사이드 탭과 같은 값` }, [el('option', { value: '', text: '—' }), ...SIDE_ST.map((x) => el('option', { value: x, text: x, selected: x === v }))]);
+      const wrap = el('span', { className: 'wk-pill' }, s);
+      s.classList.toggle('on', !!v); wrap.style.setProperty('--c', SIDE_C[v] || 'var(--t4)');
+      s.onchange = async () => {
+        s.disabled = true;
+        const { data: row } = await sb.from('crm_settings').select('value').eq('key', 'side:' + co.id).maybeSingle();
+        const val = { ...(row?.value && typeof row.value === 'object' ? row.value : {}) };
+        if (s.value) val[k] = s.value; else delete val[k];
+        const { error } = await sb.from('crm_settings').upsert({ key: 'side:' + co.id, value: val, updated_at: new Date().toISOString(), updated_by: me });
+        if (error) toast('상태 저장 실패: ' + error.message); else { D.sd = val; toast(`${k} 상태 ${s.value || '—'} 저장`); }
+        redraw();
+      };
+      return wrap;
+    };
+    const dueEl = (w) => {
+      const t = el('span', { className: 'wk-due' + (w.done_on ? '' : ' none'), text: w.done_on ? day(w.done_on) : '—', title: '더블클릭해서 완료 예정일 고치기' });
+      t.ondblclick = () => {
+        const inp = el('input', { type: 'date', className: 'wk-date', value: w.done_on ? String(w.done_on).slice(0, 10) : '' });
+        let fin = false;
+        const save = async () => {
+          if (fin) return; fin = true;
+          const nv = inp.value || null;
+          if (nv === (w.done_on ? String(w.done_on).slice(0, 10) : null)) { inp.replaceWith(t); return; }
+          inp.disabled = true;
+          const { error } = await sb.from('work_logs').update({ done_on: nv }).eq('id', w.id);
+          if (error) { toast('완료 예정일 저장 실패: ' + error.message); inp.replaceWith(t); return; }
+          w.done_on = nv; toast('완료 예정일 저장'); redraw();
+        };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { fin = true; inp.replaceWith(t); } };
+        inp.onblur = save;
+        t.replaceWith(inp); inp.focus();
+      };
+      return t;
+    };
+    const tb = table(['작업', '수량', '실행사', '상태', '실행일', '완료 예정일'],
+      wks.slice(0, 50).map((w) => { const f = info.get(w);
+        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }), [1]);
+    if (tb.tagName === 'TABLE') tb.classList.add('wk-tbl');
+    return sec(`작업 기록 ${wks.length}건`, el('div', { className: 'wk-scroll' }, tb));
   }
   function holdsView(hds) {
     return hds.length ? sec(`홀딩 ${hds.length}건`, table(['시작일', '진행 회차', '총 회차', '사유'], hds.map((h) => [day(h.started_at), h.progress || '—', h.total_rounds || '—', h.reason || '—']))) : null;
