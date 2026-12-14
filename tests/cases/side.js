@@ -8,7 +8,7 @@ const data = {
     { id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중', manager_owner_name: '김동환' },
     { id: 'c2', name: '라마바카페', stage: '결제', run_status: '진행 중' },
   ],
-  crm_settings: [{ key: 'side:c1', value: { 영수증: '요청', SEO: '완료' } }],
+  crm_settings: [],
 };
 const openSide = async (p) => { await p.locator('#calBody .cal-seg button', { hasText: '사이드' }).click(); await p.waitForSelector('.sd-row:not(.sd-head)'); };
 
@@ -26,27 +26,34 @@ module.exports = [
     },
   },
   {
-    name: '사이드: 업체마다 한 줄 · 영수증·기자단·SEO·SA·인스타 순서 · 저장된 상태 표시',
+    name: '사이드: 업체마다 한 줄 · 상태 자동(꽉 참 = 완료 · 완료 예정일 안 지난 작업 = 요청 · 한 0 = 보유 · 그 밖 = 잔여 · 계약 수량 없음 = —)',
     async run({ browser, base }) {
-      const p = await adminPage(browser, base, { data, hash: '#calendar' });
+      const d = { ...data,
+        deliverables: [
+          { id: 'd1', company_id: 'c1', item: '영수증 리뷰', planned: 40, done: 40 },
+          { id: 'd2', company_id: 'c1', item: '기자단', planned: 10, done: 5 },
+          { id: 'd3', company_id: 'c1', item: 'SEO', planned: 2, done: 0 },
+          { id: 'd4', company_id: 'c1', item: '플레이스 SA', planned: 3, done: 1 },
+        ],
+        work_logs: [
+          { id: 'w1', company_id: 'c1', item: '기자단', title: '기자단 수량 수정', done_on: '2026-12-20' },
+          { id: 'w2', company_id: 'c1', item: '플레이스 SA', title: 'SA 세팅', done_on: '2026-12-01' },
+        ] };
+      const p = await adminPage(browser, base, { data: d, hash: '#calendar', now: '2026-12-14T12:00:00+09:00' });
       await openSide(p);
       assert.deepEqual(await p.$$eval('.sd-head span', (s) => s.map((x) => x.textContent)), ['업체', '영수증', '기자단', 'SEO', 'SA', '인스타']);
-      const rows = await p.$$eval('.sd-row:not(.sd-head)', (rs) => rs.map((r) => ({ name: r.querySelector('.sd-co b').textContent, v: [...r.querySelectorAll('select')].map((s) => s.value) })));
-      assert.deepEqual(rows, [{ name: '가나다식당', v: ['요청', '', '완료', '', ''] }, { name: '라마바카페', v: ['', '', '', '', ''] }]);
-      assert.deepEqual(await p.$eval('.sd-sel', (s) => [...s.options].map((o) => o.textContent)), ['—', '보유', '요청', '완료', '잔여']);
-      assert.deepEqual(p.errors, []); await p.context().close();
-    },
-  },
-  {
-    name: '사이드: 드롭다운 바꾸면 그 업체 상태만 합쳐서 저장 (crm_settings side:업체id)',
-    async run({ browser, base }) {
-      const p = await adminPage(browser, base, { data, hash: '#calendar' });
-      await openSide(p);
-      await p.locator('.sd-row:not(.sd-head)').first().locator('select').nth(1).selectOption('보유'); await p.waitForTimeout(300);
-      const w = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert' && String(x.payload.key).startsWith('side:'));
-      assert.equal(w.length, 1); assert.equal(w[0].payload.key, 'side:c1');
-      assert.deepEqual(w[0].payload.value, { 영수증: '요청', SEO: '완료', 기자단: '보유' }, '기존 상태 유지 + 기자단 추가');
-      assert.match(await p.innerText('.sd-sum'), /보유 1/);
+      const rows = await p.$$eval('.sd-row:not(.sd-head)', (rs) => rs.map((r) => ({ name: r.querySelector('.sd-co b').textContent, v: [...r.querySelectorAll('.sd-st')].map((s) => s.textContent) })));
+      assert.deepEqual(rows, [{ name: '가나다식당', v: ['완료', '요청', '보유', '잔여', '—'] }, { name: '라마바카페', v: ['—', '—', '—', '—', '—'] }]);
+      assert.equal(await p.locator('.sd-row select').count(), 0, '손으로 고르는 칸 없음');
+      assert.match(await p.innerText('.sd-sum'), /보유 1.*요청 1.*완료 1.*잔여 1/s);
+      // SEO 0/2 → 2/2 로 고치면 바로 완료 · 상태는 저장하지 않음(계산)
+      const row = p.locator('.sd-row:not(.sd-head)').first();
+      await row.locator('.sd-q').nth(2).dblclick();
+      const ed = row.locator('.sd-qe').first();
+      await ed.locator('input').first().fill('2'); await ed.locator('input').first().press('Enter'); await p.waitForTimeout(400);
+      assert.equal(await row.locator('.sd-st').nth(2).textContent(), '완료');
+      assert.equal((await writes(p, 'crm_settings')).filter((x) => String(x.payload?.key).startsWith('side:')).length, 0, '상태는 저장 안 함');
+      assert.match(await p.innerText('.sd-sum'), /보유 0.*완료 2/s);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -131,7 +138,7 @@ module.exports.push({
   },
 });
 module.exports.push({
-  name: '작업 기록: 종류-n차 · 요청/계약 수량 · 실행사 · 상태 = 사이드 탭(고치면 같이 저장) · 실행일 · 완료 예정일 더블클릭 수정',
+  name: '작업 기록: 종류-n차 · 요청/계약 수량 · 실행사 · 상태 = 사이드 탭과 같은 자동 규칙 · 실행일 · 완료 예정일 더블클릭 수정(안 지난 날짜면 요청)',
   async run({ browser, base }) {
     const d = {
       companies: [{ id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중' }],
@@ -142,9 +149,8 @@ module.exports.push({
         { id: 'w1', company_id: 'c1', item: '영수증 리뷰', title: '영수증 리뷰 1차', qty: '12', vendor: '샘플 실행사', status: '완료', scheduled_on: '2026-11-20', done_on: '2026-11-25' },
         { id: 'w0', company_id: 'c1', item: '체험단', title: '체험단 1차', qty: '5', status: '진행', scheduled_on: '2026-11-01' },
       ],
-      crm_settings: [{ key: 'side:c1', value: { 영수증: '요청', SEO: '완료' } }],
     };
-    const p = await adminPage(browser, base, { data: d, hash: '#co-c1' });
+    const p = await adminPage(browser, base, { data: d, hash: '#co-c1', now: '2026-12-14T12:00:00+09:00' });
     await p.locator('.dr-tabs button', { hasText: '계약·실행' }).click();
     const sec = p.locator('.dr-sec', { hasText: '작업 기록' });
     await sec.locator('tbody tr').first().waitFor();
@@ -154,18 +160,17 @@ module.exports.push({
     assert.deepEqual([r0[0], r0[1], r0[2], r0[4], r0[5]], ['영수증-2차', '3/40', '—', '2026-12-11', '—']);
     assert.deepEqual([r1[0], r1[1], r1[2], r1[4], r1[5]], ['영수증-1차', '12/40', '샘플 실행사', '2026-11-20', '2026-11-25']);
     assert.deepEqual([r2[0], r2[3]], ['체험단-1차', '진행'], '사이드 칸이 없는 종류는 기록 상태 그대로');
-    assert.equal(await sec.locator('tbody tr').first().locator('select.wk-sel').inputValue(), '요청');
-    // 상태 바꾸기 → 사이드 탭과 같은 crm_settings에 합쳐 저장
-    await sec.locator('tbody tr').first().locator('select.wk-sel').selectOption('완료'); await p.waitForTimeout(400);
-    const up = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert');
-    assert.equal(up[0].payload.key, 'side:c1'); assert.deepEqual(up[0].payload.value, { 영수증: '완료', SEO: '완료' });
-    assert.equal(await sec.locator('tbody tr').nth(1).locator('select.wk-sel').inputValue(), '완료', '같은 종류 줄 모두 같은 상태');
+    const st = async () => sec.locator('.wk-st').allTextContents();
+    assert.deepEqual(await st(), ['잔여', '잔여'], '15/40 · 완료 예정일 안 지난 작업 없음 = 잔여');
+    assert.equal(await sec.locator('select').count(), 0);
     // 완료 예정일 더블클릭 → 날짜 저장
     await sec.locator('tbody tr').first().locator('.wk-due').dblclick();
     await sec.locator('input.wk-date').fill('2026-12-20'); await sec.locator('input.wk-date').press('Enter'); await p.waitForTimeout(400);
     const wl = (await writes(p, 'work_logs')).filter((x) => x.op === 'update');
     assert.deepEqual(wl[0], { table: 'work_logs', op: 'update', payload: { done_on: '2026-12-20' }, filt: { id: 'w2' } });
     assert.equal((await cells(0))[5], '2026-12-20');
+    assert.deepEqual(await st(), ['요청', '요청'], '완료 예정일이 오늘 이후인 작업 = 요청');
+    assert.equal((await writes(p, 'crm_settings')).filter((x) => String(x.payload?.key).startsWith('side:')).length, 0, '상태는 저장 안 함');
     assert.deepEqual(p.errors, []); await p.context().close();
   },
 });
