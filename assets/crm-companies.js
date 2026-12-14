@@ -109,9 +109,10 @@
 .dr-grid textarea.fi{min-height:70px}
 .dr-empty{color:var(--t3);font-size:12px;padding:12px;border:1px dashed var(--line);border-radius:var(--r);text-align:center}
 .dr-tbl{width:100%;border-collapse:collapse;font-size:12px}
-.dr-tbl th{text-align:left;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
-.dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:top}
-.dr-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dr-tbl th{text-align:center;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+.dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:middle;text-align:center}
+.dr-tbl td.num{font-variant-numeric:tabular-nums}
+.dr-tbl th.l,.dr-tbl td.l{text-align:left}
 .dr-tbl tr:last-child td{border-bottom:0}
 .dr-note{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--t1);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .dr-ev{display:grid;gap:8px}
@@ -158,7 +159,6 @@
 .dr-tbl a{color:var(--accent);font-weight:600}
 .wk-scroll{overflow-x:auto}
 .wk-tbl td,.wk-tbl th{white-space:nowrap}
-.wk-tbl td:nth-child(2),.wk-tbl th:nth-child(2){text-align:center;font-variant-numeric:tabular-nums}
 .wk-pill{position:relative;display:inline-flex;align-items:center;--c:var(--t4)}
 .wk-pill::before{content:'';position:absolute;left:8px;width:6px;height:6px;border-radius:50%;background:var(--c);pointer-events:none}
 .wk-sel{height:24px;border:1px solid var(--line);border-radius:999px;padding:0 10px 0 19px;font:inherit;font-size:12px;font-weight:700;background:var(--surface);color:var(--t4);cursor:pointer;appearance:none;-webkit-appearance:none}
@@ -599,9 +599,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const sumItem = (k, v, cls = '') => el('div', { className: 'dr-si ' + cls }, [el('small', { text: k }), el('b', { text: v })]);
 
   const sec = (title, kids) => el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: title }), ...[].concat(kids)]);
-  const table = (head, rows, numCols = []) => rows.length ? el('table', { className: 'dr-tbl' }, [
-    el('thead', {}, el('tr', {}, head.map((h) => el('th', { text: h })))),
-    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => el('td', { className: numCols.includes(i) ? 'num' : '' }, v instanceof Node ? v : String(v ?? '—'))))))]) : el('div', { className: 'dr-empty', text: '기록이 없습니다.' });
+  const table = (head, rows, numCols = [], leftCols = []) => rows.length ? el('table', { className: 'dr-tbl' }, [
+    el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { className: leftCols.includes(i) ? 'l' : '', text: h })))),
+    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => el('td', { className: [numCols.includes(i) && 'num', leftCols.includes(i) && 'l'].filter(Boolean).join(' ') }, v instanceof Node ? v : String(v ?? '—'))))))]) : el('div', { className: 'dr-empty', text: '기록이 없습니다.' });
 
   // 네이버 플레이스 URL → 업체명·주소·전화·업종
   async function naverLookup(url) {
@@ -770,12 +770,12 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   function contractsView(cts) {
     return sec(`계약 이력 ${cts.length}건`, table(['구분', '결제일', '금액', '기간', '재계약 예정', '결제·세금계산서', '메모'],
       cts.map((c) => [c.kind || '—', day(c.paid_at), won(c.amount_won), c.period_text || (c.period_months ? c.period_months + '개월' : '—'), day(c.renew_due),
-        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2]));
+        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2], [6]));
   }
   function deliverablesView(dls) {
     return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '완료', '잔여', '진행'],
       dls.map((d) => { const p = Number(d.planned) || 0, dn = Number(d.done) || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = p ? Math.min(100, dn / p * 100) + '%' : '0';
-        return [d.item, d.planned ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3]));
+        return [d.item, d.planned ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3], [4]));
   }
   // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 요청 수량/계약 수량(수량 수정은 늘어난 만큼) · 실행사
   //   상태 = 캘린더 사이드 탭 상태(crm_settings 'side:<업체id>', 고치면 사이드 탭도 바뀜 — 사이드 칸이 없는 종류는 기록 상태 그대로)
@@ -835,12 +835,12 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     };
     const tb = table(['작업', '수량', '실행사', '상태', '실행일', '완료 예정일'],
       wks.slice(0, 50).map((w) => { const f = info.get(w);
-        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }));
+        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }), [1]);
     if (tb.tagName === 'TABLE') tb.classList.add('wk-tbl');
     return sec(`작업 기록 ${wks.length}건`, el('div', { className: 'wk-scroll' }, tb));
   }
   function holdsView(hds) {
-    return hds.length ? sec(`홀딩 ${hds.length}건`, table(['시작일', '진행 회차', '총 회차', '사유'], hds.map((h) => [day(h.started_at), h.progress || '—', h.total_rounds || '—', h.reason || '—']))) : null;
+    return hds.length ? sec(`홀딩 ${hds.length}건`, table(['시작일', '진행 회차', '총 회차', '사유'], hds.map((h) => [day(h.started_at), h.progress || '—', h.total_rounds || '—', h.reason || '—']), [1, 2], [3])) : null;
   }
   // ── 체험단 회차 · 명단 ──
   // 명단 붙여넣기: 옥미정 명단.txt 형식(----------7---------- 몇 팀 : 5팀 / 리뷰기간 : 4주 / 리뷰노트 마감일 ~ 8월 22일 + 블로거 블록)을 그대로 받는다
@@ -940,14 +940,14 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
           el('span', { className: 'rd-post' + (late ? ' bad' : ''), text: ppl.length ? `포스팅 ${posted}/${ppl.length}` : '명단 없음' }),
         ]);
         if (openRound !== r.id) return row;
-        const tbl = ppl.length ? el('table', { className: 'dr-tbl' }, [el('thead', {}, el('tr', {}, ['닉네임', '이름', '연락처', '블로그', '포스팅 링크', ''].map((h) => el('th', { text: h })))),
+        const tbl = ppl.length ? el('table', { className: 'dr-tbl' }, [el('thead', {}, el('tr', {}, ['닉네임', '이름', '연락처', '블로그', '포스팅 링크', ''].map((h, i) => el('th', { className: i === 4 ? 'l' : '', text: h })))),
           el('tbody', {}, ppl.map((p) => {
             const inp = el('input', { className: 'fi rd-url', value: p.post_url || '', placeholder: '포스팅 링크 붙여넣기' });
             inp.onchange = async () => { const v = inp.value.trim() || null; const { error } = await sb.from('roster').update({ post_url: v }).eq('id', p.id); if (error) { toast('저장 실패'); return; } p.post_url = v; toast(v ? '포스팅 확인됨' : '링크 삭제'); draw(); };
             return el('tr', { className: !p.post_url && r.deadline && r.deadline < today ? 'late' : '' }, [
               el('td', { text: p.nickname || '—' }), el('td', { text: p.name || '—' }), el('td', { text: p.phone || '—' }),
               el('td', {}, p.blog_url ? el('a', { href: p.blog_url, target: '_blank', rel: 'noopener', text: '블로그' }) : '—'),
-              el('td', {}, inp),
+              el('td', { className: 'l' }, inp),
               el('td', {}, p.post_url ? el('a', { href: p.post_url, target: '_blank', rel: 'noopener', text: '열기' }) : el('span', { className: 'sub', text: r.deadline && r.deadline < today ? '마감 지남' : '대기' }))]);
           }))]) : el('div', { className: 'dr-empty', text: '명단이 없습니다. [명단 붙여넣기]로 블로거 정보를 넣으세요.' });
         const setState = (s) => async () => {
