@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { adminPage } = require('../lib');
 
-const visible = (p) => p.evaluate(() => ['today', 'settle', 'import', 'accounts'].filter((k) => !document.getElementById('pg-' + k).hidden));
+const visible = (p) => p.evaluate(() => ['calendar', 'settle', 'import', 'accounts'].filter((k) => !document.getElementById('pg-' + k).hidden));
 const navs = (p) => p.evaluate(() => ['navSettle', 'navImport', 'navAccounts'].filter((k) => !document.getElementById(k).hidden));
 
 module.exports = [
@@ -11,9 +11,9 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#' + pg, data: { __rpc: { is_master: false } } });
       await p.waitForTimeout(600);
-      assert.deepEqual(await visible(p), ['today']); assert.deepEqual(await navs(p), []);
+      assert.deepEqual(await visible(p), ['calendar']); assert.deepEqual(await navs(p), []);
       await p.evaluate((k) => { location.hash = k; window.dispatchEvent(new PopStateEvent('popstate')); }, pg); await p.waitForTimeout(300);
-      assert.deepEqual(await visible(p), ['today'], '뒤로가기·주소 변경으로도 안 열림');
+      assert.deepEqual(await visible(p), ['calendar'], '뒤로가기·주소 변경으로도 안 열림');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   })),
@@ -31,9 +31,9 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#settle', data: { __askMasterPw: true, __goodPw: 'right-pw' } });
       await p.waitForSelector('#mpwBg:not([hidden])');
-      assert.deepEqual(await visible(p), ['today'], '비밀번호 전엔 정산 화면 안 열림');
+      assert.deepEqual(await visible(p), ['calendar'], '비밀번호 전엔 정산 화면 안 열림');
       await p.fill('#mpwInput', 'wrong'); await p.click('#mpwOk'); await p.waitForTimeout(300);
-      assert.match(await p.textContent('#mpwErr'), /맞지 않습니다/); assert.deepEqual(await visible(p), ['today']);
+      assert.match(await p.textContent('#mpwErr'), /맞지 않습니다/); assert.deepEqual(await visible(p), ['calendar']);
       await p.fill('#mpwInput', 'right-pw'); await p.click('#mpwOk'); await p.waitForTimeout(500);
       assert.deepEqual(await visible(p), ['settle']);
       assert.equal(await p.evaluate(() => window.__signIn[window.__signIn.length - 1].email), 'test@muyi.co.kr');

@@ -170,7 +170,7 @@
       el('label', {}, [el('span', { className: 'lbl', text: '메모' }), nt]),
       el('label', {}, [el('span', { className: 'lbl', text: '칸' }), kd]),
     ], [
-      x.company_id ? el('button', { className: 'btn ghost', type: 'button', text: '업체 상세', onclick: () => { P.close(); openCompanyFromToday(x.company_id); } }) : null,
+      x.company_id ? el('button', { className: 'btn ghost', type: 'button', text: '업체 상세', onclick: () => { P.close(); openCompanyPanel(x.company_id); } }) : null,
       el('span', { className: 'sp' }),
       el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: async () => {
         const name = nm.value.trim(); if (!name) return;

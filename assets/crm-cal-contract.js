@@ -26,7 +26,7 @@
     const chip = (c) => { const dd = dayDiff(c.next_renew_due, today); const st = c.run_status === '진행 중' ? null : c.run_status;
       const tag = st ? (st === '홀딩' ? '홀딩' : st === '환불' ? '환불' : '종료') : dd < 0 ? '지남' : 'D-' + dd;
       const cls = st ? (st === '홀딩' ? ' hold' : ' end') : dd <= 7 ? ' hot' : dd > 30 ? ' cold' : '';
-      const b = el('button', { type: 'button', draggable: true, className: 'chip-ev rn-chip' + cls, title: `${c.name} · ${st || '진행 중'} · 재계약 ${c.next_renew_due} (${dd < 0 ? -dd + '일 지남' : 'D-' + dd}) — 누르면 업체 열기 · 끌어서 다른 날짜로 옮기기`, onclick: (e) => { e.stopPropagation(); openCompanyFromToday(c.id); } }, [el('span', { className: 's', text: tag }), el('span', { className: 'n', text: c.name })]);
+      const b = el('button', { type: 'button', draggable: true, className: 'chip-ev rn-chip' + cls, title: `${c.name} · ${st || '진행 중'} · 재계약 ${c.next_renew_due} (${dd < 0 ? -dd + '일 지남' : 'D-' + dd}) — 누르면 업체 열기 · 끌어서 다른 날짜로 옮기기`, onclick: (e) => { e.stopPropagation(); openCompanyPanel(c.id); } }, [el('span', { className: 's', text: tag }), el('span', { className: 'n', text: c.name })]);
       b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'renew', c, label: c.name }, b.closest('.pm-layer')); });
       b.addEventListener('dragend', () => endDrag(b.closest('.pm-layer')));
       return b; };
@@ -58,7 +58,7 @@
       rows.length ? el('div', { className: 'tbl-wrap cg-wrap' }, el('table', { className: 'tbl cg-tbl' }, [
         el('thead', {}, el('tr', {}, ['업체', '상태', '구분', '담당', '최근 결제', '재계약', '확인할 것', ''].map((h) => el('th', { text: h })))),
         el('tbody', {}, rows.slice(0, 300).map((c) => { const dd = c.next_renew_due ? dayDiff(c.next_renew_due, today) : null; const m = miss(c); const st = el('span', { className: 'pill', text: c.run_status || '—' }); st.style.setProperty('--c', RUNC[c.run_status] || '#71717A');
-          return el('tr', { className: 'click', onclick: () => openCompanyFromToday(c.id) }, [el('td', {}, el('b', { text: c.name })), el('td', {}, st), el('td', { className: 'sub', text: c.service_type || '—' }), el('td', { className: 'sub', text: c.manager_owner_name || c.sales_owner_name || '미배정' }),
+          return el('tr', { className: 'click', onclick: () => openCompanyPanel(c.id) }, [el('td', {}, el('b', { text: c.name })), el('td', {}, st), el('td', { className: 'sub', text: c.service_type || '—' }), el('td', { className: 'sub', text: c.manager_owner_name || c.sales_owner_name || '미배정' }),
             el('td', { className: 'sub', text: c.last_paid_at || '—' }), el('td', { className: dd != null && dd < 0 ? 'err' : 'sub', text: c.next_renew_due ? `${c.next_renew_due}${dd < 0 ? ` (${-dd}일 지남)` : dd <= 30 ? ` (D-${dd})` : ''}` : '—' }),
             el('td', {}, m.length ? el('span', { className: 'cg-miss', text: m.join(' · ') }) : el('span', { className: 'sub', text: '—' })), el('td', {}, el('button', { className: 'btn sm ghost', type: 'button', text: '열기' }))]); })),
       ])) : el('div', { className: 'cs-empty cs-char' }, [el('img', { src: '/assets/brand/muyi-char-idea.webp', alt: '' }), '이 그룹에 해당하는 업체가 없습니다.']),
@@ -69,7 +69,7 @@
       const open = S.secOpen?.[key]; const n = items.length;
       const more = n > 5 ? el('button', { className: 'cs-more', type: 'button', text: open ? '접기' : `${n - 5}곳 더 보기`, onclick: () => { S.secOpen = { ...S.secOpen, [key]: !open }; paintSide(); } }) : null;
       return el('div', { className: 'card cs-card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: title }), el('span', { className: 'n', text: n })]),
-        ...(n ? [el('div', { className: 'cs-list' + (open ? ' open' : '') }, (open ? items : items.slice(0, 5)).map(([c, sub, cls]) => el('button', { type: 'button', className: 'cs-line', onclick: () => openCompanyFromToday(c.id) }, [el('b', { text: c.name }), el('small', { className: cls || '', text: sub }), el('span', { className: 'go', text: '›' })]))), more] : [el('div', { className: 'cs-empty', text: emptyT })]).filter(Boolean)]);
+        ...(n ? [el('div', { className: 'cs-list' + (open ? ' open' : '') }, (open ? items : items.slice(0, 5)).map(([c, sub, cls]) => el('button', { type: 'button', className: 'cs-line', onclick: () => openCompanyPanel(c.id) }, [el('b', { text: c.name }), el('small', { className: cls || '', text: sub }), el('span', { className: 'go', text: '›' })]))), more] : [el('div', { className: 'cs-empty', text: emptyT })]).filter(Boolean)]);
     };
     const byCo = (list, fmt) => { const m = new Map(); list.forEach((x) => { const k = x.co.id; if (!m.has(k)) m.set(k, { co: x.co, xs: [] }); m.get(k).xs.push(x); }); return [...m.values()].map(({ co, xs }) => [co, fmt(xs)]); };
     const low = A.low, empty = A.empty, stale = A.stale;

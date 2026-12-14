@@ -109,9 +109,14 @@
 .dr-grid textarea.fi{min-height:70px}
 .dr-empty{color:var(--t3);font-size:12px;padding:12px;border:1px dashed var(--line);border-radius:var(--r);text-align:center}
 .dr-tbl{width:100%;border-collapse:collapse;font-size:12px}
-.dr-tbl th{text-align:left;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
-.dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:top}
-.dr-tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dr-tbl th{text-align:center;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+.dr-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-2);color:var(--t2);vertical-align:middle;text-align:center}
+.dr-tbl td.num{font-variant-numeric:tabular-nums}
+.dr-tbl th:not(.l),.dr-tbl td:not(.l){width:1%;white-space:nowrap;padding-left:12px;padding-right:12px}
+.dr-tbl.fit{width:auto}
+.dr-tbl.fit th,.dr-tbl.fit td{width:auto}
+@media(max-width:640px){.dr-tbl:not(.wk-tbl) th,.dr-tbl:not(.wk-tbl) td{width:auto;white-space:normal;padding-left:6px;padding-right:6px}}
+.dr-tbl th.l,.dr-tbl td.l{text-align:left}
 .dr-tbl tr:last-child td{border-bottom:0}
 .dr-note{white-space:pre-wrap;word-break:break-word;font-size:13px;color:var(--t1);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
 .dr-ev{display:grid;gap:8px}
@@ -156,6 +161,17 @@
 .rd-url{height:28px;font-size:12px;min-width:160px}
 .dr-tbl tr.late td{color:var(--red)}
 .dr-tbl a{color:var(--accent);font-weight:600}
+.wk-scroll{overflow-x:auto}
+.wk-tbl td,.wk-tbl th{white-space:nowrap}
+.wk-pill{position:relative;display:inline-flex;align-items:center;--c:var(--t4)}
+.wk-pill::before{content:'';position:absolute;left:8px;width:6px;height:6px;border-radius:50%;background:var(--c);pointer-events:none}
+.wk-sel{height:24px;border:1px solid var(--line);border-radius:999px;padding:0 10px 0 19px;font:inherit;font-size:12px;font-weight:700;background:var(--surface);color:var(--t4);cursor:pointer;appearance:none;-webkit-appearance:none}
+.wk-sel.on{color:var(--c);border-color:color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 10%,var(--surface))}
+.wk-sel option{color:var(--t1);background:var(--surface)}
+.wk-due{cursor:text;padding:2px 4px;border-radius:5px;user-select:none}
+.wk-due:hover{background:var(--surface-2)}
+.wk-due.none{color:var(--t4)}
+.wk-date{height:26px;font-size:12px;padding:0 4px}
 .dr-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
 .dr-si{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;display:grid;gap:1px;min-width:0}
 .dr-si small{font-size:11px;color:var(--t3)}
@@ -513,7 +529,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const co = c.data, client = co.stage === '결제';
     if (co.lead_source === 'expo' && !EVENTS.length) await loadEvents();
     // 가망 업체는 정보·기록만 (계약·체험단·가이드라인은 결제 후)
-    const [ct, dl, wk, rd, hd, gl, ev, dc, cd] = await Promise.all(client ? [
+    const [ct, dl, wk, rd, hd, gl, ev, dc, cd, sd] = await Promise.all(client ? [
       sb.from('contracts').select('*').eq('company_id', id).order('paid_at', { ascending: false }),
       sb.from('deliverables').select('*').eq('company_id', id).order('created_at'),
       sb.from('work_logs').select('*').eq('company_id', id).order('scheduled_on', { ascending: false }),
@@ -523,9 +539,10 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       sb.from('company_events').select('*').eq('company_id', id).order('created_at'),
       sb.from('documents').select('id,kind,title,created_at').eq('company_id', id),
       sb.rpc('masked_cards', { p_company: id }),
-    ] : [null, null, null, null, null, null, sb.from('company_events').select('*').eq('company_id', id).order('created_at'), null, null]);
+      sb.from('crm_settings').select('value').eq('key', 'side:' + id).maybeSingle(), // 캘린더 사이드 탭 상태(작업 기록 '상태'와 같은 값)
+    ] : [null, null, null, null, null, null, sb.from('company_events').select('*').eq('company_id', id).order('created_at'), null, null, null]);
     const d = (x) => x?.data || [];
-    const D = { ct: d(ct), dl: d(dl), wk: d(wk), rd: d(rd), hd: d(hd), gl: d(gl), ev: d(ev), dc: d(dc), cd: d(cd) };
+    const D = { ct: d(ct), dl: d(dl), wk: d(wk), rd: d(rd), hd: d(hd), gl: d(gl), ev: d(ev), dc: d(dc), cd: d(cd), sd: sd?.data?.value && typeof sd.data.value === 'object' ? sd.data.value : {} };
     const body = el('div', { className: 'dr-b' });
     const TABS = client ? [['info', '정보·기록'], ['contract', '계약·실행'], ['camp', '체험단'], ['docs', '가이드라인·서류']] : [['info', '정보·기록']];
     const tabsEl = el('div', { className: 'dr-tabs' });
@@ -559,7 +576,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     );
     const SECTIONS = client ? {
       info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
-      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(D.wk), holdsView(D.hd)],
+      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(co, D, () => show('contract')), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: '서류 · 카드' }), el('div', { className: 'dr-empty', text: '사업자등록증·계약서 텍스트화, 카드 정보(대표만)는 다음 단계에서 추가됩니다.' })])],
     } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
@@ -586,9 +603,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const sumItem = (k, v, cls = '') => el('div', { className: 'dr-si ' + cls }, [el('small', { text: k }), el('b', { text: v })]);
 
   const sec = (title, kids) => el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: title }), ...[].concat(kids)]);
-  const table = (head, rows, numCols = []) => rows.length ? el('table', { className: 'dr-tbl' }, [
-    el('thead', {}, el('tr', {}, head.map((h) => el('th', { text: h })))),
-    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => el('td', { className: numCols.includes(i) ? 'num' : '' }, v instanceof Node ? v : String(v ?? '—'))))))]) : el('div', { className: 'dr-empty', text: '기록이 없습니다.' });
+  const table = (head, rows, numCols = [], leftCols = []) => rows.length ? el('table', { className: leftCols.length ? 'dr-tbl' : 'dr-tbl fit' }, [
+    el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { className: leftCols.includes(i) ? 'l' : '', text: h })))),
+    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((v, i) => el('td', { className: [numCols.includes(i) && 'num', leftCols.includes(i) && 'l'].filter(Boolean).join(' ') }, v instanceof Node ? v : String(v ?? '—'))))))]) : el('div', { className: 'dr-empty', text: '기록이 없습니다.' });
 
   // 네이버 플레이스 URL → 업체명·주소·전화·업종
   async function naverLookup(url) {
@@ -757,19 +774,77 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   function contractsView(cts) {
     return sec(`계약 이력 ${cts.length}건`, table(['구분', '결제일', '금액', '기간', '재계약 예정', '결제·세금계산서', '메모'],
       cts.map((c) => [c.kind || '—', day(c.paid_at), won(c.amount_won), c.period_text || (c.period_months ? c.period_months + '개월' : '—'), day(c.renew_due),
-        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2]));
+        [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2], [6]));
   }
   function deliverablesView(dls) {
-    return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '요청', '완료', '잔여', '진행'],
+    return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '완료', '잔여', '진행'],
       dls.map((d) => { const p = Number(d.planned) || 0, dn = Number(d.done) || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = p ? Math.min(100, dn / p * 100) + '%' : '0';
-        return [d.item, d.planned ?? '—', d.requested ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3, 4]));
+        return [d.item, d.planned ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3], [4]));
   }
-  function worksView(wks) {
-    return sec(`작업 기록 ${wks.length}건`, table(['일정', '작업', '수량', '실행사', '상태', '완료일'],
-      wks.slice(0, 50).map((w) => [day(w.scheduled_on), w.title || w.item || '—', w.qty || '—', w.vendor || '—', w.status || '—', day(w.done_on)])));
+  // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 요청 수량/계약 수량(수량 수정은 늘어난 만큼) · 실행사
+  //   상태 = 캘린더 사이드 탭 상태(crm_settings 'side:<업체id>', 고치면 사이드 탭도 바뀜 — 사이드 칸이 없는 종류는 기록 상태 그대로)
+  //   실행일 = scheduled_on · 완료 예정일 = done_on(더블클릭으로 고침)
+  const SIDE_KIND = [['영수증', /영수증/], ['기자단', /기자단/], ['SEO', /seo/i], ['SA', /(^|\s)SA\b/i], ['인스타', /인스타/]];
+  const SIDE_ST = ['보유', '요청', '완료', '잔여'], SIDE_C = { 보유: '#71717A', 요청: '#D97706', 완료: '#16A34A', 잔여: '#2563EB' };
+  const workKind = (w) => { const t = String(w.item || w.title || ''); const k = SIDE_KIND.find(([, re]) => re.test(t)); return k ? { k: k[0], side: true } : { k: t.replace(/\s*\d+\s*차.*$/, '').trim() || '기타', side: false }; };
+  function worksView(co, D, redraw) {
+    const wks = D.wk, num = (v) => Number(v) || 0;
+    // 종류별: 계약 수량(최근 계약 줄) · 오래된 기록부터 차수 · 요청 수량
+    const last = D.ct[0], cur = D.dl.filter((x) => !last || x.contract_id === last.id || !x.contract_id);
+    const plan = {}; cur.forEach((x) => { const { k } = workKind(x); plan[k] = (plan[k] || 0) + num(x.planned); });
+    const info = new Map(), run = {};
+    [...wks].sort((a, b) => String(a.scheduled_on || '').localeCompare(String(b.scheduled_on || '')) || String(a.created_at || '').localeCompare(String(b.created_at || ''))).forEach((w) => {
+      const { k, side } = workKind(w), r = (run[k] ||= { n: 0, done: 0, plan: plan[k] || 0 }); r.n++;
+      const m = String(w.qty ?? '').match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+      let qty = w.qty || '—';
+      if (m && w.status === '수량 수정') { const req = +m[1] - r.done; r.done = +m[1]; r.plan = +m[2]; qty = `${req}/${r.plan}`; }
+      else if (/^\s*\d+\s*$/.test(String(w.qty ?? '')) && r.plan) { r.done += +w.qty; qty = `${+w.qty}/${r.plan}`; }
+      info.set(w, { k, side, n: r.n, qty });
+    });
+    const stSel = (k) => {
+      const v = D.sd[k] || '';
+      const s = el('select', { className: 'wk-sel', title: `${k} 상태 · 캘린더 사이드 탭과 같은 값` }, [el('option', { value: '', text: '—' }), ...SIDE_ST.map((x) => el('option', { value: x, text: x, selected: x === v }))]);
+      const wrap = el('span', { className: 'wk-pill' }, s);
+      s.classList.toggle('on', !!v); wrap.style.setProperty('--c', SIDE_C[v] || 'var(--t4)');
+      s.onchange = async () => {
+        s.disabled = true;
+        const { data: row } = await sb.from('crm_settings').select('value').eq('key', 'side:' + co.id).maybeSingle();
+        const val = { ...(row?.value && typeof row.value === 'object' ? row.value : {}) };
+        if (s.value) val[k] = s.value; else delete val[k];
+        const { error } = await sb.from('crm_settings').upsert({ key: 'side:' + co.id, value: val, updated_at: new Date().toISOString(), updated_by: me });
+        if (error) toast('상태 저장 실패: ' + error.message); else { D.sd = val; toast(`${k} 상태 ${s.value || '—'} 저장`); }
+        redraw();
+      };
+      return wrap;
+    };
+    const dueEl = (w) => {
+      const t = el('span', { className: 'wk-due' + (w.done_on ? '' : ' none'), text: w.done_on ? day(w.done_on) : '—', title: '더블클릭해서 완료 예정일 고치기' });
+      t.ondblclick = () => {
+        const inp = el('input', { type: 'date', className: 'wk-date', value: w.done_on ? String(w.done_on).slice(0, 10) : '' });
+        let fin = false;
+        const save = async () => {
+          if (fin) return; fin = true;
+          const nv = inp.value || null;
+          if (nv === (w.done_on ? String(w.done_on).slice(0, 10) : null)) { inp.replaceWith(t); return; }
+          inp.disabled = true;
+          const { error } = await sb.from('work_logs').update({ done_on: nv }).eq('id', w.id);
+          if (error) { toast('완료 예정일 저장 실패: ' + error.message); inp.replaceWith(t); return; }
+          w.done_on = nv; toast('완료 예정일 저장'); redraw();
+        };
+        inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } if (e.key === 'Escape') { fin = true; inp.replaceWith(t); } };
+        inp.onblur = save;
+        t.replaceWith(inp); inp.focus();
+      };
+      return t;
+    };
+    const tb = table(['작업', '수량', '실행사', '상태', '실행일', '완료 예정일'],
+      wks.slice(0, 50).map((w) => { const f = info.get(w);
+        return [`${f.k}-${f.n}차`, f.qty, w.vendor || '—', f.side ? stSel(f.k) : (w.status || '—'), day(w.scheduled_on), dueEl(w)]; }), [1]);
+    if (tb.tagName === 'TABLE') tb.classList.add('wk-tbl');
+    return sec(`작업 기록 ${wks.length}건`, el('div', { className: 'wk-scroll' }, tb));
   }
   function holdsView(hds) {
-    return hds.length ? sec(`홀딩 ${hds.length}건`, table(['시작일', '진행 회차', '총 회차', '사유'], hds.map((h) => [day(h.started_at), h.progress || '—', h.total_rounds || '—', h.reason || '—']))) : null;
+    return hds.length ? sec(`홀딩 ${hds.length}건`, table(['시작일', '진행 회차', '총 회차', '사유'], hds.map((h) => [day(h.started_at), h.progress || '—', h.total_rounds || '—', h.reason || '—']), [1, 2], [3])) : null;
   }
   // ── 체험단 회차 · 명단 ──
   // 명단 붙여넣기: 옥미정 명단.txt 형식(----------7---------- 몇 팀 : 5팀 / 리뷰기간 : 4주 / 리뷰노트 마감일 ~ 8월 22일 + 블로거 블록)을 그대로 받는다
@@ -869,14 +944,14 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
           el('span', { className: 'rd-post' + (late ? ' bad' : ''), text: ppl.length ? `포스팅 ${posted}/${ppl.length}` : '명단 없음' }),
         ]);
         if (openRound !== r.id) return row;
-        const tbl = ppl.length ? el('table', { className: 'dr-tbl' }, [el('thead', {}, el('tr', {}, ['닉네임', '이름', '연락처', '블로그', '포스팅 링크', ''].map((h) => el('th', { text: h })))),
+        const tbl = ppl.length ? el('table', { className: 'dr-tbl' }, [el('thead', {}, el('tr', {}, ['닉네임', '이름', '연락처', '블로그', '포스팅 링크', ''].map((h, i) => el('th', { className: i === 4 ? 'l' : '', text: h })))),
           el('tbody', {}, ppl.map((p) => {
             const inp = el('input', { className: 'fi rd-url', value: p.post_url || '', placeholder: '포스팅 링크 붙여넣기' });
             inp.onchange = async () => { const v = inp.value.trim() || null; const { error } = await sb.from('roster').update({ post_url: v }).eq('id', p.id); if (error) { toast('저장 실패'); return; } p.post_url = v; toast(v ? '포스팅 확인됨' : '링크 삭제'); draw(); };
             return el('tr', { className: !p.post_url && r.deadline && r.deadline < today ? 'late' : '' }, [
               el('td', { text: p.nickname || '—' }), el('td', { text: p.name || '—' }), el('td', { text: p.phone || '—' }),
               el('td', {}, p.blog_url ? el('a', { href: p.blog_url, target: '_blank', rel: 'noopener', text: '블로그' }) : '—'),
-              el('td', {}, inp),
+              el('td', { className: 'l' }, inp),
               el('td', {}, p.post_url ? el('a', { href: p.post_url, target: '_blank', rel: 'noopener', text: '열기' }) : el('span', { className: 'sub', text: r.deadline && r.deadline < today ? '마감 지남' : '대기' }))]);
           }))]) : el('div', { className: 'dr-empty', text: '명단이 없습니다. [명단 붙여넣기]로 블로거 정보를 넣으세요.' });
         const setState = (s) => async () => {
@@ -1099,15 +1174,22 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
           owner_name: owner ? admins[owner] : null, memo: [F.price.value !== '정상' ? F.price.value : '', F.memo.value.trim()].filter(Boolean).join(' / ') || null,
         }).select().single();
         if (e1) throw new Error('계약 저장 실패: ' + e1.message);
-        const rows = [...items.entries()].map(([item, q]) => ({ company_id: co.id, contract_id: ct.id, item, planned: q === '' ? null : Number(q), done: 0 }));
+        // 재계약(2026-12-10~): 예전 계약에서 남은 사이드 수량(체험단 제외)은 새 줄에 더해 한 줄로 보이게 — 예전 줄은 한 만큼으로 닫음(남은 0)
+        const carry = renew ? ((await sb.from('deliverables').select('id,item,planned,done').eq('company_id', co.id).neq('contract_id', ct.id)).data || [])
+          .filter((d) => d.item !== '체험단' && Number(d.planned) > Number(d.done || 0)) : [];
+        const left = {}; carry.forEach((d) => { left[d.item] = (left[d.item] || 0) + Number(d.planned) - Number(d.done || 0); });
+        const rows = [...items.entries()].map(([item, q]) => ({ company_id: co.id, contract_id: ct.id, item, planned: q === '' && !left[item] ? null : (Number(q) || 0) + (left[item] || 0), done: 0 }));
+        Object.keys(left).filter((k) => !items.has(k)).forEach((item) => rows.push({ company_id: co.id, contract_id: ct.id, item, planned: left[item], done: 0 }));
         if (rows.length) { const { error } = await sb.from('deliverables').insert(rows); if (error) throw new Error('진행 항목 저장 실패: ' + error.message); }
+        for (const d of carry) await sb.from('deliverables').update({ planned: Number(d.done || 0) }).eq('id', d.id);
+        const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
         if (!cash && cardDigits) { const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: ct.id, card_company: F.cardCo.value.trim() || null, card_number: F.cardNo.value.trim(), expiry: F.cardExp.value.trim() || null, installments: F.cardInst.value.trim() || null }); if (error) throw new Error('카드 저장 실패: ' + error.message); }
         const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
         if (owner) { patch.sales_owner = owner; patch.sales_owner_name = admins[owner]; }
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
         if (e2) throw new Error('업체 저장 실패: ' + e2.message);
-        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
+        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
         sb.functions.invoke('crm-notify', { body: { type: 'payment', contract_id: ct.id } }).then(({ error }) => { if (error) toast('카카오워크 알림 실패 — 담당자에게 직접 알려주세요'); });
         layer.remove(); toast(`${renew ? '재계약' : '결제'} 등록됨`); reload(); open(co.id, 'info');
       } catch (e) { err.textContent = e.message; saveBtn.disabled = false; saveBtn.textContent = renew ? '재계약 등록' : '결제 등록'; }
