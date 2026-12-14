@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=11');
+        await loadScript('/assets/crm-settle.js?v=12');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -59,7 +59,7 @@ module.exports = [
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=11'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=12'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
       assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');
@@ -117,13 +117,14 @@ module.exports = [
       await p.locator('.st-modal input[placeholder="프리랜서 이름"]').fill('김프리');
       await p.locator('.st-modal input[placeholder^="세전 금액"]').fill('500000');
       assert.ok((await p.locator('.st-pcalc').innerText()).includes('483,500'), '500,000 → 실지급 483,500');
-      await p.screenshot({ path: `${dirs}/payout-freelance-modal.png` });
+      assert.equal(await p.locator('.st-modal label:has-text("결제방식")').count(), 0, '지급 입력엔 결제방식 칸 없음');
       await p.locator('.pm-f .btn.primary').click();
       await p.waitForFunction(() => !document.querySelector('.pm-layer'));
       let w = await p.evaluate(() => window.__writes || []);
       const a = w.find((x) => x.table === 'ledger' && x.op === 'insert');
       assert.ok(a, '원장 insert');
       assert.equal(a.payload.payout_type, 'freelance'); assert.equal(a.payload.kind, '지급'); assert.equal(a.payload.supply_won, 500000);
+      assert.equal(a.payload.pay_method, '법인 현금'); assert.equal(await p.locator('.st-modal').count(), 0);
       assert.equal(a.payload.withhold_won, 16500); assert.equal(a.payload.net_won, 483500); assert.equal(a.payload.amount_won, null);
       // 줄 추가 → 하청 (부가세 자동)
       await p.getByRole('button', { name: '+ 줄 추가' }).click();
@@ -137,7 +138,7 @@ module.exports = [
       await p.waitForFunction(() => !document.querySelector('.pm-layer'));
       w = await p.evaluate(() => window.__writes || []);
       const b = w.filter((x) => x.table === 'ledger' && x.op === 'insert')[1];
-      assert.equal(b.payload.payout_type, 'subcontract'); assert.equal(b.payload.vat_won, 100000); assert.equal(b.payload.net_won, 1100000); assert.equal(b.payload.tax_invoice, '미처리');
+      assert.equal(b.payload.payout_type, 'subcontract'); assert.equal(b.payload.pay_method, '법인 현금'); assert.equal(b.payload.vat_won, 100000); assert.equal(b.payload.net_won, 1100000); assert.equal(b.payload.tax_invoice, '미처리');
       // 월 정산 요약에는 지급 줄이 섞이지 않음
       assert.deepEqual(p.errors, []); await p.context().close();
     },

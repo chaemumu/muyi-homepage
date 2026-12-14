@@ -360,7 +360,6 @@
       item: fi({ value: r.item || '', placeholder: '촬영 / 편집 / 디자인…' }),
       supply: fi({ inputMode: 'numeric', value: fmt(r.supply_won), placeholder: type === 'freelance' ? '세전 금액 (3.3% 떼기 전)' : '공급가액 (부가세 별도)' }),
       vat: fi({ inputMode: 'numeric', value: fmt(r.vat_won), placeholder: '자동 (10%)' }),
-      pay_method: fi({}, 'select', [el('option', { value: '', text: '선택' }), ...PAY_METHODS.map((v) => el('option', { value: v, text: v, selected: v === normPay(r.pay_method) }))]),
       tax_invoice: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.tax_invoice) }))),
       checked: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.checked) }))),
       memo: fi({ rows: 2, value: r.memo || '' }, 'textarea'),
@@ -394,7 +393,7 @@
       if (!(f.supply > 0)) { err.textContent = '금액을 입력하세요'; return; }
       const row = { paid_on: F.paid_on.value, settle_month: F.settle_month.value || F.paid_on.value.slice(0, 7), kind: '지급', payout_type: type, company_name: F.company_name.value.trim(), item: F.item.value.trim() || null,
         supply_won: f.supply, withhold_won: f.withhold, vat_won: f.vat, net_won: f.net, amount_won: null, exec_won: null, incentive_rate: null, incentive_fixed_won: null,
-        pay_method: F.pay_method.value || null, tax_invoice: type === 'subcontract' ? F.tax_invoice.value : null, checked: F.checked.value, memo: F.memo.value.trim() || null };
+        pay_method: '법인 현금', tax_invoice: type === 'subcontract' ? F.tax_invoice.value : null, checked: F.checked.value, memo: F.memo.value.trim() || null };
       const { error } = isNew ? await sb.from('ledger').insert({ ...row, created_by: me }) : await sb.from('ledger').update(row).eq('id', r.id);
       if (error) { err.textContent = '저장 실패: ' + error.message; return; }
       layer.remove(); toast('저장됨'); draw();
@@ -409,8 +408,8 @@
       typeBar,
       el('div', { className: 'dr-grid' }, [lab('지급일', F.paid_on), lab('정산 월', F.settle_month), lab(type === 'freelance' ? '프리랜서 (지급 대상)' : '하청 업체 (지급 대상)', F.company_name), lab('품목', F.item),
         lab(type === 'freelance' ? '세전 금액 (원)' : '공급가액 (부가세 별도, 원)', F.supply), ...(type === 'subcontract' ? [lab('부가세 (자동 10%, 고칠 수 있음)', F.vat)] : []),
-        preview, lab('결제방식', F.pay_method), ...(type === 'subcontract' ? [lab('세금계산서 수취', F.tax_invoice)] : []), lab('지급 확인', F.checked), lab('특이사항', F.memo, true)]),
-      el('div', { className: 'hint', text: type === 'freelance' ? '입력 금액을 세전(총액)으로 보고 원천세 3.3%(소득세 3% + 지방세 0.3%, 각 10원 절사)를 뺀 실지급액을 계산합니다.' : '입력 금액을 공급가액으로 보고 부가세 10%를 더한 합계를 계산합니다. 세금계산서 수취 대상.' }), err,
+        preview, ...(type === 'subcontract' ? [lab('세금계산서 수취', F.tax_invoice)] : []), lab('지급 확인', F.checked), lab('특이사항', F.memo, true)]),
+      el('div', { className: 'hint', text: '결제방식: 법인 현금이체로 자동 처리됩니다. ' + (type === 'freelance' ? '입력 금액을 세전(총액)으로 보고 원천세 3.3%(소득세 3% + 지방세 0.3%, 각 10원 절사)를 뺀 실지급액을 계산합니다.' : '입력 금액을 공급가액으로 보고 부가세 10%를 더한 합계를 계산합니다. 세금계산서 수취 대상.') }), err,
     ], [del, el('span', { className: 'ml-auto' }), el('button', { className: 'btn lg ghost', type: 'button', text: '취소', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '저장', onclick: save })].filter(Boolean));
   }
 
@@ -428,7 +427,7 @@
         td(r.paid_on.slice(5).replace('-', '/'), 'k'), el('td', { className: 'k' }, el('span', { className: 'st-tag pt-' + r.payout_type, text: PAYOUT_SHORT[r.payout_type] })),
         el('td', { className: 'co' }, [r.company_name || '—', r.item && el('small', { text: r.item })].filter(Boolean)),
         ntd(r.supply_won), r.payout_type === 'freelance' ? ntd(-(r.withhold_won || 0)) : td('—', 'num sub'), r.payout_type === 'subcontract' ? ntd(r.vat_won || 0) : td('—', 'num sub'), el('td', { className: 'num' }, el('b', { text: won(r.net_won) })),
-        payCell(r), r.payout_type === 'subcontract' ? toggleCell(r, 'tax_invoice', '세금계산서') : td('해당 없음', 'sub'), toggleCell(r, 'checked', '지급'), td(r.memo, 'sub memo'), editCell(r),
+        td('법인 현금이체', 'k sub'), r.payout_type === 'subcontract' ? toggleCell(r, 'tax_invoice', '세금계산서') : td('해당 없음', 'sub'), toggleCell(r, 'checked', '지급'), td(r.memo, 'sub memo'), editCell(r),
       ])) : [el('tr', {}, el('td', { colSpan: 12, className: 'empty', text: '이 달 용역·하청 지급이 없습니다. [+ 줄 추가]에서 지급 유형을 고르세요.' }))]),
       rows.length ? el('tfoot', {}, el('tr', {}, [el('td', { colSpan: 3, text: `합계 ${rows.length}건` }), ntd(sum('supply_won')), ntd(-sum('withhold_won')), ntd(sum('vat_won')), el('td', { className: 'num', text: won(sum('net_won')) }), el('td', { colSpan: 2 }), el('td', { className: 'sub', text: `미처리 ${unpaid}` }), td(''), td('')])) : null,
     ].filter(Boolean));
