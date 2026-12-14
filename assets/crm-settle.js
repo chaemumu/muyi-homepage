@@ -6,6 +6,9 @@
 //   인센 = 고정 인센이 있으면 그 값, 없으면 (원금 − 실행원금) × 인센율
 //   월 정산(예: 김동환): 4대보험 처리분 = 가입 보수(100만원) 고정, 3.3% 처리분 = 인센 합계 − 100만원 (음수면 그대로 −표기)
 //   원천세 = 소득세 3% + 지방소득세 0.3% (각 10원 미만 절사), 3.3% 처리분이 음수면 0
+//   지급(용역·하청, ledger.payout_type): 매출·인센 집계와 분리. 입력 금액 = 세전(공급가액)
+//     freelance 개인 프리랜서 용역: 원천세 = 3.3% (위 규칙), 실지급 = 금액 − 원천세
+//     subcontract 회사 하청: 부가세 = 금액 × 10%(반올림), 합계(실지급) = 금액 + 부가세, 세금계산서 대상
 (function () {
   const won = (n) => (n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString());
   const signed = (n) => (n > 0 ? '' : n < 0 ? '−' : '') + Math.abs(Math.round(n || 0)).toLocaleString();
@@ -14,6 +17,16 @@
   const execBase = (r) => (r.exec_won || 0) / 1.1;
   const incentive = (r) => r.incentive_fixed_won != null ? Number(r.incentive_fixed_won) : Math.round((base(r) - execBase(r)) * (Number(r.incentive_rate) || 0));
   const tax33 = (x) => x > 0 ? Math.floor(x * 0.03 / 10) * 10 + Math.floor(x * 0.003 / 10) * 10 : 0;
+  const PAYOUTS = { freelance: '개인 프리랜서 용역 (3.3%)', subcontract: '회사 하청 (부가세 10%)' };
+  const PAYOUT_SHORT = { freelance: '용역 3.3%', subcontract: '하청 VAT' };
+  const vat10 = (x) => (x > 0 ? Math.round(x * 0.1) : 0);
+  // 지급 계산: 세전 금액 → 원천세 / 부가세 / 실지급액
+  const payoutCalc = (type, supply, vatOverride) => {
+    const s = Number(supply) || 0;
+    if (type === 'freelance') { const w = tax33(s); return { supply: s, withhold: w, vat: 0, net: s - w }; }
+    const v = vatOverride != null ? Number(vatOverride) : vat10(s);
+    return { supply: s, withhold: 0, vat: v, net: s + v };
+  };
   const ym = (d) => d.slice(0, 7);
   const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const keyOf = (name) => String(name || '').trim().replace(/\s+/g, '').replace(/[()（）\[\]·.,'"]/g, '').toLowerCase();
@@ -71,6 +84,15 @@
 .pm-sel{height:26px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px;color:var(--t1);cursor:pointer}
 .pm-sel.empty{color:var(--t3);border-style:dashed}
 .st-tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:8px;background:var(--muted);color:var(--t2);margin-left:4px}
+.st-type{display:grid;gap:4px}
+.st-type .st-seg{display:flex}
+.st-type .st-seg button{flex:1;min-width:0;height:38px;padding:0 10px;font-size:13px}
+.st-pcalc{display:grid;gap:2px;padding:8px 0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2);font-variant-numeric:tabular-nums}
+.st-pcalc{grid-column:1/-1}
+.st-pkpi{padding:12px 14px 0}
+@media (max-width:900px){.st-type .st-seg{flex-direction:column}}
+.st-tag.pt-freelance{background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent);margin-left:0}
+.st-tag.pt-subcontract{background:color-mix(in srgb,var(--amber) 14%,var(--surface));color:var(--amber);margin-left:0}
 .st-tag.neg{background:color-mix(in srgb,var(--red) 12%,var(--surface));color:var(--red)}
 .st-calc{display:grid;gap:2px;font-variant-numeric:tabular-nums}
 .st-line{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:8px 14px;font-size:14px}
@@ -151,8 +173,13 @@
     } catch (e) { body.replaceChildren(el('div', { className: 'err', text: '불러오기 실패: ' + e.message })); }
   }
 
+  async function loadPayouts() {
+    const { data, error } = await sb.from('ledger').select('*').eq('settle_month', S.month).not('payout_type', 'is', null).order('paid_on').order('created_at');
+    if (error) throw error;
+    return data || [];
+  }
   async function loadRows(filter) {
-    let q = sb.from('ledger').select('*').eq('settle_month', S.month).order('paid_on').order('created_at');
+    let q = sb.from('ledger').select('*').eq('settle_month', S.month).is('payout_type', null).order('paid_on').order('created_at');
     if (filter) q = filter(q);
     const { data, error } = await q;
     if (error) throw error;
@@ -188,7 +215,8 @@
 
   // ── 매출 원장 ──
   async function ledgerView() {
-    const rows = S.rows = await loadRows();
+    const [rows, payouts] = await Promise.all([loadRows(), loadPayouts()]);
+    S.rows = rows;
     const sum = (f) => rows.reduce((s, r) => s + (f(r) || 0), 0);
     const tAmt = sum((r) => r.amount_won), tBase = sum(base), tExec = sum((r) => r.exec_won), tExecB = sum(execBase), tInc = sum(incentive);
     const profit = tBase - tExecB - tInc;
@@ -233,6 +261,7 @@
         el('button', { className: 'btn ghost', type: 'button', text: '엑셀 가져오기 (영업사원 결제건)', onclick: importModal }),
       ]),
       el('div', { className: 'card' }, el('div', { className: 'tbl-wrap' }, tbl)),
+      payoutSection(payouts),
     ].filter(Boolean);
   }
 
@@ -257,6 +286,7 @@
   const fi = (props, tag = 'input', kids) => el(tag, { className: 'fi', ...props }, kids || []);
 
   async function rowModal(r) {
+    if (r?.payout_type) return payoutModal(r, r.payout_type);
     if (!S.people.length) await loadPeople();
     const isNew = !r; r = r || { paid_on: todayKst(), settle_month: S.month, kind: '결제', in_revenue: true, in_promo: true };
     const F = {
@@ -308,13 +338,117 @@
       const { error } = await sb.from('ledger').delete().eq('id', r.id); if (error) { toast('삭제 실패: ' + error.message); return; }
       layer.remove(); toast('삭제됨'); draw();
     } }) : null;
+    // 새 줄: 지급 유형 선택 (일반 결제 / 개인 프리랜서 용역 / 회사 하청)
+    const typeSel = isNew ? el('div', { className: 'st-type' }, [el('span', { className: 'lbl', text: '유형' }), el('div', { className: 'st-seg' }, [['', '매출 · 결제'], ['freelance', '용역 지급 (3.3%)'], ['subcontract', '하청 지급 (부가세)']].map(([k, t]) => el('button', { type: 'button', className: k === '' ? 'on' : '', text: t, onclick: () => { if (!k) return; const keep = { paid_on: F.paid_on.value, settle_month: F.settle_month.value }; layer.remove(); payoutModal(null, k, keep); } })))]) : null;
     const layer = modal(isNew ? '원장 줄 추가' : `${r.company_name || '원장'} 수정`, [
+      typeSel,
       owners,
       el('div', { className: 'dr-grid' }, [lab('결제일', F.paid_on), lab('정산 월', F.settle_month), lab('영업사원', F.owner_name), lab('구분', F.kind), lab('업체', F.company_name), lab('품목', F.item),
         lab('결제금액 (VAT 포함)', F.amount_won), lab('실행비 (VAT 포함)', el('div', { className: 'nv-line' }, [F.exec_won, calcBtn])), lab('인센율 (%)', F.rate), lab('고정 인센 (있으면 율 대신)', F.fixed),
         lab('결제방식', F.pay_method), lab('세금계산서', F.tax_invoice), lab('입금확인', F.checked), lab('특이사항', F.memo, true)]),
       preview, r.contract_id ? el('div', { className: 'hint', text: 'CRM 결제 등록에서 온 줄입니다 (결제금액·결제일은 계약을 고치면 함께 바뀜).' }) : null, err,
     ].filter(Boolean), [del, el('span', { className: 'ml-auto' }), el('button', { className: 'btn lg ghost', type: 'button', text: '취소', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '저장', onclick: save })].filter(Boolean));
+  }
+
+  // ── 지급 줄 (용역 3.3% · 하청 부가세) 추가/수정 ──
+  function payoutModal(r, type, seed) {
+    const isNew = !r; r = r || { paid_on: seed?.paid_on || todayKst(), settle_month: seed?.settle_month || S.month, kind: '지급' };
+    const fmt = (n) => (n != null && n !== '' ? Math.round(n).toLocaleString() : '');
+    const F = {
+      paid_on: fi({ type: 'date', value: r.paid_on || '' }), settle_month: fi({ type: 'month', value: r.settle_month || '' }),
+      company_name: fi({ value: r.company_name || '', placeholder: type === 'freelance' ? '프리랜서 이름' : '하청 업체명' }),
+      item: fi({ value: r.item || '', placeholder: '촬영 / 편집 / 디자인…' }),
+      supply: fi({ inputMode: 'numeric', value: fmt(r.supply_won), placeholder: type === 'freelance' ? '세전 금액 (3.3% 떼기 전)' : '공급가액 (부가세 별도)' }),
+      vat: fi({ inputMode: 'numeric', value: fmt(r.vat_won), placeholder: '자동 (10%)' }),
+      pay_method: fi({}, 'select', [el('option', { value: '', text: '선택' }), ...PAY_METHODS.map((v) => el('option', { value: v, text: v, selected: v === normPay(r.pay_method) }))]),
+      tax_invoice: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.tax_invoice) }))),
+      checked: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.checked) }))),
+      memo: fi({ rows: 2, value: r.memo || '' }, 'textarea'),
+    };
+    let vatTouched = !isNew && type === 'subcontract' && r.vat_won != null && Math.round(r.vat_won) !== vat10(r.supply_won);
+    F.vat.addEventListener('input', () => { vatTouched = F.vat.value.trim() !== ''; });
+    const figs = () => payoutCalc(type, num(F.supply.value), type === 'subcontract' && vatTouched ? num(F.vat.value) : null);
+    const preview = el('div', { className: 'st-pcalc' });
+    const paint = () => {
+      const f = figs();
+      if (type === 'subcontract' && !vatTouched) F.vat.value = f.supply ? f.vat.toLocaleString() : '';
+      preview.replaceChildren(...(type === 'freelance' ? [
+        el('div', { className: 'st-line' }, [el('span', { text: '세전 금액' }), el('b', { text: won(f.supply) })]),
+        el('div', { className: 'st-line sub' }, [el('span', { text: '소득세 3%' }), el('span', { text: '−' + won(Math.floor(f.supply * 0.03 / 10) * 10) })]),
+        el('div', { className: 'st-line sub' }, [el('span', { text: '지방소득세 0.3%' }), el('span', { text: '−' + won(Math.floor(f.supply * 0.003 / 10) * 10) })]),
+        el('div', { className: 'st-line total' }, [el('span', { text: '실지급액 (송금할 금액)' }), el('b', { text: won(f.net) })]),
+      ] : [
+        el('div', { className: 'st-line' }, [el('span', { text: '공급가액' }), el('b', { text: won(f.supply) })]),
+        el('div', { className: 'st-line sub' }, [el('span', { text: '부가세 10%' }), el('span', { text: '+' + won(f.vat) })]),
+        el('div', { className: 'st-line total' }, [el('span', { text: '합계 (세금계산서 금액)' }), el('b', { text: won(f.net) })]),
+      ]));
+    };
+    F.supply.addEventListener('blur', () => { const n = num(F.supply.value); if (n != null) F.supply.value = n.toLocaleString(); });
+    F.supply.addEventListener('input', paint); F.vat.addEventListener('input', paint); paint();
+    const err = el('div', { className: 'err' });
+    const save = async () => {
+      err.textContent = '';
+      const f = figs();
+      if (!F.paid_on.value) { err.textContent = '지급일을 입력하세요'; return; }
+      if (!F.company_name.value.trim()) { err.textContent = type === 'freelance' ? '프리랜서 이름을 입력하세요' : '하청 업체명을 입력하세요'; return; }
+      if (!(f.supply > 0)) { err.textContent = '금액을 입력하세요'; return; }
+      const row = { paid_on: F.paid_on.value, settle_month: F.settle_month.value || F.paid_on.value.slice(0, 7), kind: '지급', payout_type: type, company_name: F.company_name.value.trim(), item: F.item.value.trim() || null,
+        supply_won: f.supply, withhold_won: f.withhold, vat_won: f.vat, net_won: f.net, amount_won: null, exec_won: null, incentive_rate: null, incentive_fixed_won: null,
+        pay_method: F.pay_method.value || null, tax_invoice: type === 'subcontract' ? F.tax_invoice.value : null, checked: F.checked.value, memo: F.memo.value.trim() || null };
+      const { error } = isNew ? await sb.from('ledger').insert({ ...row, created_by: me }) : await sb.from('ledger').update(row).eq('id', r.id);
+      if (error) { err.textContent = '저장 실패: ' + error.message; return; }
+      layer.remove(); toast('저장됨'); draw();
+    };
+    const del = !isNew ? el('button', { className: 'btn lg ghost', type: 'button', text: '삭제', onclick: async () => {
+      if (!confirm('이 지급 줄을 삭제할까요?')) return;
+      const { error } = await sb.from('ledger').delete().eq('id', r.id); if (error) { toast('삭제 실패: ' + error.message); return; }
+      layer.remove(); toast('삭제됨'); draw();
+    } }) : null;
+    const typeBar = isNew ? el('div', { className: 'st-type' }, [el('span', { className: 'lbl', text: '유형' }), el('div', { className: 'st-seg' }, [['', '매출 · 결제'], ['freelance', '용역 지급 (3.3%)'], ['subcontract', '하청 지급 (부가세)']].map(([k, t]) => el('button', { type: 'button', className: k === type ? 'on' : '', text: t, onclick: () => { if (k === type) return; const keep = { paid_on: F.paid_on.value, settle_month: F.settle_month.value }; layer.remove(); if (k) payoutModal(null, k, keep); else rowModal(null); } })))]) : el('div', { className: 'st-tag', text: PAYOUTS[type] });
+    const layer = modal(isNew ? '원장 줄 추가 · 지급' : `${r.company_name || '지급'} 수정`, [
+      typeBar,
+      el('div', { className: 'dr-grid' }, [lab('지급일', F.paid_on), lab('정산 월', F.settle_month), lab(type === 'freelance' ? '프리랜서 (지급 대상)' : '하청 업체 (지급 대상)', F.company_name), lab('품목', F.item),
+        lab(type === 'freelance' ? '세전 금액 (원)' : '공급가액 (부가세 별도, 원)', F.supply), ...(type === 'subcontract' ? [lab('부가세 (자동 10%, 고칠 수 있음)', F.vat)] : []),
+        preview, lab('결제방식', F.pay_method), ...(type === 'subcontract' ? [lab('세금계산서 수취', F.tax_invoice)] : []), lab('지급 확인', F.checked), lab('특이사항', F.memo, true)]),
+      el('div', { className: 'hint', text: type === 'freelance' ? '입력 금액을 세전(총액)으로 보고 원천세 3.3%(소득세 3% + 지방세 0.3%, 각 10원 절사)를 뺀 실지급액을 계산합니다.' : '입력 금액을 공급가액으로 보고 부가세 10%를 더한 합계를 계산합니다. 세금계산서 수취 대상.' }), err,
+    ], [del, el('span', { className: 'ml-auto' }), el('button', { className: 'btn lg ghost', type: 'button', text: '취소', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '저장', onclick: save })].filter(Boolean));
+  }
+
+  // ── 지급 내역 (용역·하청): 유형 필터 + 합계(원천세·부가세) ──
+  function payoutSection(all) {
+    const f = S.pf || '';
+    const rows = f ? all.filter((r) => r.payout_type === f) : all;
+    const sum = (k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const cnt = (t) => all.filter((r) => r.payout_type === t).length;
+    const chips = el('div', { className: 'co-filters' }, [['', `전체 ${all.length}`], ['freelance', `용역 3.3% ${cnt('freelance')}`], ['subcontract', `하청 VAT ${cnt('subcontract')}`]].map(([k, t]) => el('button', { type: 'button', className: 'chip' + (k === f ? ' on' : ''), text: t, onclick: () => { S.pf = k; draw(); } })));
+    const unpaid = rows.filter((r) => !isDone(r.checked)).length;
+    const tbl = el('table', { className: 'tbl st-tbl' }, [
+      el('thead', {}, el('tr', {}, [th('지급일'), th('유형'), th('지급 대상 · 품목'), th('세전/공급가액', 1), th('원천세 3.3%', 1), th('부가세', 1), th('실지급 · 합계', 1), th('결제방식'), th('세금계산서'), th('지급확인'), th('특이사항'), th('')])),
+      el('tbody', {}, rows.length ? rows.map((r) => el('tr', { className: 'click', onclick: () => payoutModal(r, r.payout_type) }, [
+        td(r.paid_on.slice(5).replace('-', '/'), 'k'), el('td', { className: 'k' }, el('span', { className: 'st-tag pt-' + r.payout_type, text: PAYOUT_SHORT[r.payout_type] })),
+        el('td', { className: 'co' }, [r.company_name || '—', r.item && el('small', { text: r.item })].filter(Boolean)),
+        ntd(r.supply_won), r.payout_type === 'freelance' ? ntd(-(r.withhold_won || 0)) : td('—', 'num sub'), r.payout_type === 'subcontract' ? ntd(r.vat_won || 0) : td('—', 'num sub'), el('td', { className: 'num' }, el('b', { text: won(r.net_won) })),
+        payCell(r), r.payout_type === 'subcontract' ? toggleCell(r, 'tax_invoice', '세금계산서') : td('해당 없음', 'sub'), toggleCell(r, 'checked', '지급'), td(r.memo, 'sub memo'), editCell(r),
+      ])) : [el('tr', {}, el('td', { colSpan: 12, className: 'empty', text: '이 달 용역·하청 지급이 없습니다. [+ 줄 추가]에서 지급 유형을 고르세요.' }))]),
+      rows.length ? el('tfoot', {}, el('tr', {}, [el('td', { colSpan: 3, text: `합계 ${rows.length}건` }), ntd(sum('supply_won')), ntd(-sum('withhold_won')), ntd(sum('vat_won')), el('td', { className: 'num', text: won(sum('net_won')) }), el('td', { colSpan: 2 }), el('td', { className: 'sub', text: `미처리 ${unpaid}` }), td(''), td('')])) : null,
+    ].filter(Boolean));
+    return el('div', { className: 'card' }, [
+      el('div', { className: 'st-head' }, [el('h3', { text: '지급 내역 (용역 · 하청)' }), el('button', { className: 'btn sm', type: 'button', text: '지급 CSV', onclick: () => payoutCsv(rows) })]),
+      el('div', { className: 'kpi-row st-kpi st-pkpi' }, [
+        kpi('세전·공급가액 합계', won(sum('supply_won')), `${rows.length}건`),
+        kpi('원천세 합계 (3.3%)', won(sum('withhold_won')), '소득세 + 지방세 · 신고·납부 대상'),
+        kpi('부가세 합계', won(sum('vat_won')), '하청 세금계산서 매입세액'),
+        kpi('실지급 · 합계', won(sum('net_won')), '송금액 + 하청 합계'),
+      ]),
+      chips, el('div', { className: 'tbl-wrap' }, tbl),
+    ]);
+  }
+  function payoutCsv(rows) {
+    const H = ['정산월', '지급일', '유형', '지급 대상', '품목', '세전/공급가액', '원천세(3.3%)', '부가세', '실지급/합계', '결제방식', '세금계산서', '지급확인', '특이사항'];
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [H.map(q).join(','), ...rows.map((r) => [r.settle_month, r.paid_on, PAYOUTS[r.payout_type], r.company_name, r.item, r.supply_won, r.withhold_won, r.vat_won, r.net_won, normPay(r.pay_method), r.payout_type === 'subcontract' ? doneVal(r.tax_invoice) : '', doneVal(r.checked), r.memo].map(q).join(','))];
+    const a = el('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })), download: `지급내역_${S.month}.csv` });
+    document.body.append(a); a.click(); a.remove();
   }
 
   // ── 월 정산: 담당자 탭 (전체 + 정산 대상) ──
@@ -764,5 +898,5 @@
     return { rows, warn, sheets };
   }
 
-  window.CRM_SETTLE = { mount, calc: { incentive, tax33 }, tax: { parseTaxXml, matchLedger } }; // calc = 테스트용 (tests/cases/settle.js)
+  window.CRM_SETTLE = { mount, calc: { incentive, tax33, payoutCalc }, tax: { parseTaxXml, matchLedger } }; // calc = 테스트용 (tests/cases/settle.js)
 })();
