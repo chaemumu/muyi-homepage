@@ -295,10 +295,12 @@
 .ca-prog{height:4px;border-radius:2px;background:var(--muted);overflow:hidden}
 .ca-prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
 .ca-pick{display:grid;gap:6px}
-.ca-st{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px}
+.ca-st{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap}
 .ca-st.ok{background:color-mix(in srgb,#10B981 15%,var(--surface));color:#047857}
 .ca-st.no{background:color-mix(in srgb,#E11D48 12%,var(--surface));color:#BE123C}
 .ca-st.off{background:var(--muted);color:var(--t3)}
+.ca-st.skip{background:color-mix(in srgb,#64748B 18%,var(--surface));color:var(--t2)}
+.ca-st.no,.ca-st.skip{cursor:pointer;user-select:none}
 .ca-empty{display:grid;justify-items:center;gap:8px;padding:28px 16px;text-align:center}
 .ca-empty img{width:120px;height:auto}
 .ca-empty b{font-size:16px}
@@ -835,10 +837,11 @@ textarea.ca-g.sm{min-height:100px}
     // 이 회차(모집일)에 저장된 명단만 보여준다. 북마크 명단이 다른 모집일에 붙어 있으면 [북마크 명단 불러오기]로 직접 고름 (자동으로 가까운 것 불러오던 기능 삭제 — 다른 회차 명단이 뜨던 원인)
     let round = xr || rd.data, moved = null;
     const today = todayKst();
-    const [ros, exQ, lbQ] = await Promise.all([
+    const [ros, exQ, lbQ, nsQ] = await Promise.all([
       round ? sb.from('roster').select('*').eq('round_id', round.id).order('created_at').then((r) => r.data || []) : Promise.resolve([]),
       sb.from('companies').select('address,camp_round_done,camp_round_cycle,camp_info,phone,store_phone').eq('id', co.id).maybeSingle(),
       sb.from('camp_tasks').select('label,target').eq('company_id', co.id).eq('cycle_on', cycle).eq('step', '모집').maybeSingle(),
+      sb.from('crm_settings').select('value').eq('key', 'camp_noshow').maybeSingle(),
     ]);
     const lbNo = /^\d+$/.test(lbQ.data?.label || '') ? +lbQ.data.label : null;
     const ex = exQ.data || {};
@@ -875,6 +878,21 @@ textarea.ca-g.sm{min-height:100px}
       return el('span', { className: 'ca-hist' + (bad ? ' bad' : ''), text, title: `다른 회차·업체 체험단 이력 (블로그 아이디 기준)\n선정 ${h.picked} · 작성 ${h.posted} · 미작성 ${h.missed} · 취소 ${h.cancelled}${h.open ? ' · 진행 중 ' + h.open : ''}${recent.length ? '\n' + recent.join('\n') : ''}` });
     };
     const complete = (r) => !!(r.done || r.post); // 완료 = 체크했거나 글 링크가 있음
+    // 미체험 (2026-12-15~): 기간 안에 체험을 못 한 블로거 — ⑤ '미완료'를 두 번 클릭해 전환. 재촉 문자·미완료 수에서 빠짐
+    //   저장: crm_settings 'camp_noshow' = { 회차(rounds) id: [블로그 아이디 또는 번호] } — 명단을 다시 저장해도(행 id가 바뀌어도) 유지
+    let NS = nsQ?.data?.value && typeof nsQ.data.value === 'object' ? nsQ.data.value : {};
+    const curRid = () => (S.view ? S.view.row?.id : round?.id) || null;
+    const nsKey = (r) => ((blogId(r.blog) || r.phone || r.name || '') + '').toLowerCase();
+    const noShow = (r) => !r.off && !complete(r) && !!curRid() && (NS[curRid()] || []).includes(nsKey(r));
+    const setNoShow = async (r, on) => {
+      const rid = curRid(), k = nsKey(r); if (!rid || !k) { toast('명단을 먼저 저장하세요 (명단 탭)'); return false; }
+      const { data } = await sb.from('crm_settings').select('value').eq('key', 'camp_noshow').maybeSingle(); // 저장 직전에 다시 읽어 다른 사람 표시를 덮지 않음
+      const cur = data?.value && typeof data.value === 'object' ? data.value : {};
+      const set = new Set(cur[rid] || []); if (on) set.add(k); else set.delete(k);
+      if (set.size) cur[rid] = [...set]; else delete cur[rid];
+      const { error } = await sb.from('crm_settings').upsert({ key: 'camp_noshow', value: cur, updated_at: new Date().toISOString() });
+      if (error) { toast('저장 실패: ' + error.message); return false; } NS = cur; return true;
+    };
     const phonesOf = (list) => list.map((r) => r.phone).filter(Boolean).join(', ');
     const chip = (k, t) => { const s = el('span', {}, [el('i'), t]); s.style.setProperty('--c', STEP_C[k]); return s; };
     const opts = (from, sel, fmt) => Array.from({ length: Math.max(21, (sel || 0) + 1) - from }, (_, i) => el('option', { value: from + i, text: fmt(from + i), selected: from + i === sel }));
@@ -1466,8 +1484,8 @@ textarea.ca-g.sm{min-height:100px}
       if (error) { toast('저장 실패: ' + error.message); return false; } return true;
     };
     const paintCheck = () => {
-      const l = live(), n = l.filter(complete).length;
-      const cn = S.rows.length - l.length; ckSum.textContent = S.rows.length ? `완료 ${n} / ${l.length}명${l.length - n ? ` · 미완료 ${l.length - n}명` : ' · 전원 완료 🎉'}${cn ? ` · 취소 ${cn}명` : ''}` : '명단 없음';
+      const l = live(), n = l.filter(complete).length, ns = l.filter(noShow).length;
+      const cn = S.rows.length - l.length; ckSum.textContent = S.rows.length ? `완료 ${n} / ${l.length}명${l.length - n - ns ? ` · 미완료 ${l.length - n - ns}명` : ns ? '' : ' · 전원 완료 🎉'}${ns ? ` · 미체험 ${ns}명` : ''}${cn ? ` · 취소 ${cn}명` : ''}` : '명단 없음';
       ckBody.replaceChildren(...S.rows.map((r, i) => {
         const cb = el('input', { type: 'checkbox', checked: complete(r), disabled: r.off || !r.id, title: '완료 체크' });
         cb.onchange = async () => {
@@ -1480,8 +1498,10 @@ textarea.ca-g.sm{min-height:100px}
         // 확인 체크 (2026-12-01~): 글을 열어 보고 직접 체크 — 단순 확인용(완료·재촉과 무관), roster.checked 바로 저장 · 북마크 합치기에서도 유지
         const ok = el('input', { type: 'checkbox', checked: !!r.chk, disabled: !r.id, title: '확인 체크 (단순 확인용)' });
         ok.onchange = async () => { if (await putRow(r, { checked: ok.checked })) r.chk = ok.checked; else ok.checked = !!r.chk; };
-        const st = r.off ? ['취소', 'off'] : complete(r) ? ['완료', 'ok'] : ['미완료', 'no'];
-        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, el('span', { className: 'ca-st ' + st[1], text: st[0] })), el('td', {}, [r.nickname || '', dupB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
+        const st = r.off ? ['취소', 'off'] : complete(r) ? ['완료', 'ok'] : noShow(r) ? ['미체험', 'skip'] : ['미완료', 'no'];
+        const badge = el('span', { className: 'ca-st ' + st[1], text: st[0] });
+        if (st[1] === 'no' || st[1] === 'skip') { badge.title = st[1] === 'no' ? '두 번 클릭 = 미체험 (기간 안에 체험 못 함 · 재촉 문자에서 빠짐)' : '두 번 클릭 = 미완료로 되돌리기'; badge.ondblclick = async () => { if (await setNoShow(r, st[1] === 'no')) { paintCheck(); paintRem(); } }; }
+        return el('tr', { className: r.off ? 'off' : '' }, [el('td', {}, cb), el('td', { className: 'num', text: i + 1 }), el('td', {}, badge), el('td', {}, [r.nickname || '', dupB(r)].filter(Boolean)), el('td', { text: r.name }), el('td', { className: 'cphone', text: r.phone }),
           el('td', { className: 'note' }, lk), el('td', {}, r.post ? el('a', { href: r.post, target: '_blank', rel: 'noopener', text: '글 보기' }) : r.blog ? el('a', { href: r.blog, target: '_blank', rel: 'noopener', text: '블로그' }) : ''), el('td', { className: 'ca-ok' }, ok)]);
       }));
       reportT.value = reportTxt(); paintKw(); // 노출 현황은 직접 입력하므로 다시 그릴 때 덮지 않음
@@ -1502,7 +1522,7 @@ textarea.ca-g.sm{min-height:100px}
         el('div', { className: 'ca-col' }, [el('div', { className: 'ca-sec' }, [el('b', { text: '노출 현황' }), el('button', { className: 'btn sm ghost', type: 'button', text: '다시 만들기', onclick: () => { rankT.value = rankTxt(); } }), el('button', { className: 'btn sm', type: 'button', text: '복사', onclick: () => copy(rankT.value, '노출 현황') })]), rankT]),
       ]),
     ]);
-    foots.check = [el('span', { className: 'ca-hint', text: '체크·링크는 바로 저장 · 미완료 = ⑥ 재촉 문자 대상' }), el('span', { className: 'sp' }), el('button', { className: 'btn', type: 'button', text: '미완료 번호 복사', onclick: copyRest }), el('button', { className: 'btn primary', type: 'button', text: '완료 보고 복사', onclick: () => copy(reportT.value, '완료 보고') })];
+    foots.check = [el('span', { className: 'ca-hint', text: '체크·링크는 바로 저장 · 미완료 = ⑥ 재촉 문자 대상 · 미완료 두 번 클릭 = 미체험' }), el('span', { className: 'sp' }), el('button', { className: 'btn', type: 'button', text: '미완료 번호 복사', onclick: copyRest }), el('button', { className: 'btn primary', type: 'button', text: '완료 보고 복사', onclick: () => copy(reportT.value, '완료 보고') })];
 
     // ⑥ 재촉 문자: 기간 · 업체(직접 입력 + 자동 완성) → 문구 복사 (발송은 알리고 연동 후). 번호 = ⑤ 체크리스트 미완료
     const REM = [[7, '일주일 전'], [6, '6일 전'], [5, '5일 전'], [4, '4일 전'], [3, '3일 전'], [2, '2일 전'], [1, '내일 (1일 전)'], [0, '당일']];
@@ -1520,7 +1540,7 @@ textarea.ca-g.sm{min-height:100px}
     };
     const rOut = el('textarea', { className: 'fi ca-msg' });
     const rWho = el('div', { className: 'ca-hint' });
-    const notPosted = () => live().filter((r) => !complete(r) && r.phone);
+    const notPosted = () => live().filter((r) => !complete(r) && !noShow(r) && r.phone);
     const other = () => (rCo.value.trim() || co.name) !== co.name;
     const paintRem = () => { rOut.value = remindTxt(); const n = notPosted().length; rWho.textContent = other() ? '다른 업체를 적으면 문구만 바뀝니다 (번호는 그 업체 상세에서)' : S.rows.length ? `${co.name} 미완료 블로거 ${n}명 (⑤ 명단 체크리스트 기준) · 마감 ${mdw(p.deadline)}${left >= 0 ? ` (D-${left})` : ' (지남)'}` : '명단이 없어 보낼 번호가 없습니다 (명단 탭에서 저장)'; if (panels.check) paintCheck(); };
     rPer.onchange = paintRem; rCo.oninput = paintRem;

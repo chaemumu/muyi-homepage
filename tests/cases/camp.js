@@ -208,6 +208,33 @@ module.exports = [
     },
   },
   {
+    name: '⑤ 체크리스트: 미완료 두 번 클릭 = 미체험 (재촉 문자·미완료 수에서 빠짐, crm_settings camp_noshow) · 다시 두 번 = 미완료',
+    async run({ browser, base }) {
+      const D = JSON.parse(JSON.stringify(DATA));
+      D.roster.push({ id: 'p4', round_id: 'r1', nickname: '블로거D', name: '최라', phone: '010-7777-8888', blog_url: 'https://blog.naver.com/ddd' });
+      D.crm_settings = [{ key: 'camp_noshow', value: { r1: ['ddd'], other: ['zzz'] } }];
+      const p = await adminPage(browser, base, { data: D, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '체크리스트'); await p.waitForTimeout(300);
+      const st = () => p.$$eval('.ca-panel:not([hidden]) .ca-tbl tbody .ca-st', (l) => l.map((x) => x.textContent));
+      assert.deepEqual(await st(), ['미완료', '미완료', '미체험'], '저장된 미체험 표시');
+      assert.match(await p.locator('.ca-panel:not([hidden]) .ca-cnt').textContent(), /완료 0 \/ 3명 · 미완료 2명 · 미체험 1명/);
+      await p.locator('.ca-panel:not([hidden]) .ca-tbl tbody .ca-st').first().dblclick(); await p.waitForTimeout(500);
+      assert.deepEqual(await st(), ['미체험', '미완료', '미체험']);
+      let up = (await writes(p, 'crm_settings')).filter((w) => w.op === 'upsert' && w.payload.key === 'camp_noshow');
+      assert.equal(up.length, 1); assert.deepEqual(up[0].payload.value, { r1: ['ddd', 'aaa'], other: ['zzz'] }, '다른 회차 표시는 그대로');
+      assert.equal((await writes(p, 'roster')).length, 0, '명단 행은 안 건드림');
+      // ⑥ 재촉 문자 대상에서 빠짐 → 미완료 1명 (블로거B)
+      await tab(p, '재촉'); await p.waitForTimeout(200);
+      assert.match(await p.locator('.ca-panel:not([hidden]) .ca-hint').first().textContent(), /미완료 블로거 1명/);
+      await tab(p, '체크리스트'); await p.waitForTimeout(200);
+      await p.locator('.ca-panel:not([hidden]) .ca-tbl tbody .ca-st').first().dblclick(); await p.waitForTimeout(500);
+      up = (await writes(p, 'crm_settings')).filter((w) => w.op === 'upsert' && w.payload.key === 'camp_noshow');
+      assert.deepEqual(up[up.length - 1].payload.value.r1, ['ddd'], '다시 두 번 = 미완료');
+      assert.deepEqual(await st(), ['미완료', '미완료', '미체험']);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '⑤ 체크리스트: 키워드 없으면 노출 현황 기본 문구 · 모바일은 세로',
     async run({ browser, base }) {
       const data = { ...DATA, companies: [{ ...DATA.companies[0], camp_info: { price: '', must: '', opt: '' } }] };
