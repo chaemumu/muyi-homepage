@@ -7,7 +7,7 @@ const data = () => ({
   admins: [{ user_id: M, name: '대표', email: 'a@muyi.co.kr', role: 'master' }],
   companies: [
     { id: 'c1', name: 'A식당', stage: '결제', run_status: '진행 중', phone: null, store_phone: null, address: null, service_type: '체험단 패키지', sales_owner: null, sales_owner_name: null, manager_owner: M, manager_owner_name: '대표' },
-    { id: 'c2', name: 'B카페', stage: '결제', run_status: '진행 중', phone: '010-1111-2222', address: '서울', service_type: '체험단 패키지', sales_owner: M, sales_owner_name: '대표', manager_owner: M, manager_owner_name: '대표' },
+    { id: 'c2', name: 'B카페', stage: '결제', run_status: '진행 중', phone: '010-1111-2222', address: '서울', service_type: '체험단 패키지', customer_type: 'B2C', sales_owner: M, sales_owner_name: '대표', manager_owner: M, manager_owner_name: '대표' },
     { id: 'c3', name: 'C종료', stage: '결제', run_status: '계약종료', phone: null },
   ],
   contracts: [{ id: 'k1', company_id: 'c1', paid_at: null }, { id: 'k2', company_id: 'c2', paid_at: '2026-11-05' }],
