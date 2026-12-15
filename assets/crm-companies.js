@@ -8,8 +8,13 @@
   const monthAdd = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + Number(n || 0)); return ymdLocal(x); };
   const STAGE_COLOR = { 가망: '#71717A', 결정업체: 'var(--accent)', 결제: '#16A34A', 뿌러짐: '#A1A1AA' };
   const RUN_COLOR = { '진행 중': '#16A34A', 홀딩: '#D97706', 계약종료: '#A1A1AA', 환불: '#DC2626', 양도: '#71717A' };
-  const SVC = ['체험단 패키지', '프로젝트', 'ETC'];
-  const SVC_COLOR = { '체험단 패키지': 'var(--accent)', 프로젝트: '#7C3AED', ETC: '#71717A' };
+  // 서비스 구분(무슨 일) × 고객 유형(누구). 저장값 '체험단 패키지'는 달력 규칙이 쓰므로 그대로 두고 화면에서만 '체험단'으로 보임
+  const SVC = ['체험단 패키지', '광고 운영', '프로젝트'];
+  const SVC_COLOR = { '체험단 패키지': 'var(--accent)', '광고 운영': '#0891B2', 프로젝트: '#7C3AED', ETC: '#71717A' };
+  const svcName = (v) => (v === '체험단 패키지' ? '체험단' : v || '');
+  const CT = ['B2C', 'B2B', 'B2G'];
+  const CT_HINT = { B2C: '소상공인 매장', B2B: '기업', B2G: '공공기관' };
+  const CT_COLOR = { B2C: '#16A34A', B2B: '#2563EB', B2G: '#B45309' };
   const ENDED = ['계약종료', '환불', '양도'];
   const FOUNDER = ['예비창업자', '기창업자', 'B2B 제안'];
   // 가망: 출처 탭 / 계약: 구분(세그먼트) × 상태 탭
@@ -28,7 +33,7 @@
         ['archived', '보관함 (뿌러짐)', '#71717A', (q) => q.eq('archived', true)],
       ] },
     clients: { title: '계약 업체', noun: '계약', base: (q) => q.eq('stage', '결제'),
-      segs: [ALL, ...SVC.map((v) => [v, v, SVC_COLOR[v], (q) => q.eq('service_type', v)])],
+      segs: [ALL, ...SVC.map((v) => [v, svcName(v), SVC_COLOR[v], (q) => q.eq('service_type', v)])],
       tabs: [
         ['진행 중', '진행 중', RUN_COLOR['진행 중'], (q) => q.eq('run_status', '진행 중')],
         ['홀딩', '홀딩', RUN_COLOR.홀딩, (q) => q.eq('run_status', '홀딩')],
@@ -301,7 +306,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const M = MODES[mode];
     let savedSort = null, savedTab = null, savedSeg = null; try { savedSort = localStorage.getItem('crm-sort-' + mode); savedTab = localStorage.getItem('crm-tab2-' + mode); savedSeg = localStorage.getItem('crm-seg-' + mode); } catch {}
     const sorts = SORTS[mode];
-    state = { box, mode, seg: M.segs.some(([k]) => k === savedSeg) ? savedSeg : M.segs[0][0], tab: M.tabs.some(([k]) => k === savedTab) ? savedTab : M.tabs[0][0], q: '', owner: '', review: false, phoneOnly: false, archived: false, event: '',
+    state = { box, mode, seg: M.segs.some(([k]) => k === savedSeg) ? savedSeg : M.segs[0][0], tab: M.tabs.some(([k]) => k === savedTab) ? savedTab : M.tabs[0][0], q: '', owner: '', review: false, phoneOnly: false, archived: false, event: '', ct: '',
       rows: [], offset: 0, done: false, openId: null, counts: {}, segCounts: {},
       sort: sorts.some(([k]) => k === savedSort) ? savedSort : sorts[0][0] };
     const sortSel = el('select', { className: 'fi', title: '정렬', onchange: (e) => { state.sort = e.target.value; try { localStorage.setItem('crm-sort-' + mode, state.sort); } catch {} reload(); } },
@@ -310,6 +315,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const ownerSel = el('select', { className: 'fi', title: '담당', onchange: (e) => { state.owner = e.target.value; reload(); } }, [
       el('option', { value: '', text: '모든 담당' }), el('option', { value: 'me', text: '내 담당' }), el('option', { value: 'none', text: '미배정' }),
       ...Object.entries(admins).filter(([id]) => id !== me).map(([id, n]) => el('option', { value: id, text: n }))]);
+    const ctSel = el('select', { className: 'fi', title: '고객 유형', onchange: (e) => { state.ct = e.target.value; reload(); } }, [
+      el('option', { value: '', text: '모든 고객 유형' }), ...CT.map((v) => el('option', { value: v, text: `${v} · ${CT_HINT[v]}` })), el('option', { value: 'none', text: '유형 미지정' })]);
     const chip = (label, key) => el('button', { className: 'chip', type: 'button', text: label, onclick: (e) => { state[key] = !state[key]; e.target.classList.toggle('on', state[key]); reload(); } });
     state.segEl = el('div', { className: 'co-seg' });
     state.tabsEl = el('div', { className: 'tabs' });
@@ -321,7 +328,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     state.addBtn = el('button', { className: 'btn primary', type: 'button', text: mode === 'leads' ? '+ 가망 등록' : '+ 계약 업체 등록', onclick: () => mode === 'leads' ? leadModal(['expo', 'project'].includes(state.seg) ? state.seg : 'store') : clientModal(state.seg !== 'all' ? state.seg : null) });
     state.smsBtn = el('button', { className: 'btn', type: 'button', text: '문자 보내기', title: '지금 목록(필터 적용)에서 휴대폰 번호가 있는 업체에게 문자', onclick: () => smsOpen({ title: '지금 목록', load: async () => { const { data } = await withEvent(tabFilter(query('id,name,phone,store_phone'))).limit(2000); return (data || []).map((r) => ({ company_id: r.id, name: r.name, phone: r.phone || r.store_phone })); } }) });
     state.reviewChip = chip('⚠ 확인 필요', 'review'); state.reviewChip.classList.add('warn');
-    const filters = [ownerSel, chip('전화번호 있음', 'phoneOnly'), state.reviewChip, el('span', { className: 'ml-auto' }), sortSel];
+    const filters = [ownerSel, mode === 'clients' ? ctSel : null, chip('전화번호 있음', 'phoneOnly'), state.reviewChip, el('span', { className: 'ml-auto' }), sortSel].filter(Boolean);
     box.replaceChildren(
       el('header', { className: 'topbar' }, [el('h1', { text: M.title }), state.descEl, el('label', { className: 'search' }, [el('span', { innerHTML: '<svg class="i"><use href="#i-search"/></svg>' }).firstChild, search]), state.smsBtn, state.addBtn].filter(Boolean)),
       el('div', { className: 'pg' }, [
@@ -344,6 +351,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const nm = (id) => `"${String(admins[id] || '').replace(/"/g, '')}"`;
     if (state.owner === 'me' || (state.owner && state.owner !== 'none')) { const id = state.owner === 'me' ? me : state.owner; q = q.or(`sales_owner.eq.${id},manager_owner.eq.${id},sales_owner_name.eq.${nm(id)},manager_owner_name.eq.${nm(id)}`); }
     else if (state.owner === 'none') { q = q.is('sales_owner_name', null); if (state.mode === 'clients') q = q.is('manager_owner_name', null); }
+    if (state.mode === 'clients' && state.ct) q = state.ct === 'none' ? q.is('customer_type', null) : q.eq('customer_type', state.ct);
     if (state.review) q = q.eq('needs_review', true);
     if (state.phoneOnly) q = q.or('phone.not.is.null,store_phone.not.is.null');
     const s = esc(state.q);
@@ -355,8 +363,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
 
   function columns() {
     if (state.mode === 'clients') return state.review
-      ? ['업체', '확인할 내용', '구분', '상태', '영업 담당', '재계약 예정', '']
-      : ['업체', '지역', '연락처', '영업 담당', '상태', '최근 결제', '재계약 예정', '총 결제액'];
+      ? ['업체', '확인할 내용', '구분', '고객 유형', '상태', '영업 담당', '재계약 예정', '']
+      : ['업체', '구분', '유형', '지역', '연락처', '영업 담당', '상태', '최근 결제', '재계약 예정', '총 결제액'];
     return state.seg === 'expo' ? ['업체', '행사', '연락처', '영업 담당', '창업 상태', '메모'] : ['업체', '지역', '연락처', '영업 담당', '업종', '메모'];
   }
 
@@ -371,7 +379,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     else state.listEl.replaceChildren(...Array.from({ length: 8 }, () => el('tr', {}, cols.map((_, i) => el('td', {}, el('span', { className: 'skel', style: `width:${[70, 50, 60, 40, 46, 52, 48, 40][i]}%` }))))));
     paintNav(); // 이전 건수로 바로 그림 → 누른 탭이 즉시 반응
     if (state.addBtn) state.addBtn.textContent = state.mode === 'leads' ? (state.seg === 'expo' ? '+ 현장 상담' : state.seg === 'project' ? '+ 프로젝트 의뢰' : '+ 가망 등록') : '+ 계약 업체 등록';
-    const key = JSON.stringify([state.mode, state.seg, state.tab, state.q, state.owner, state.review, state.phoneOnly]);
+    const key = JSON.stringify([state.mode, state.seg, state.tab, state.q, state.owner, state.ct, state.review, state.phoneOnly]);
     const hit = countCache.get(key);
     const counts = hit && Date.now() - hit.at < 30000 ? Promise.resolve(hit.v) : Promise.all([
       Promise.all(M.segs.map(([k]) => { const keep = state.seg; state.seg = k; const q = tabFilter(query('id', { count: 'exact', head: true })); state.seg = keep; return q; })),
@@ -414,7 +422,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   async function more(tok = state.tok) {
     state.moreEl.replaceChildren();
     const [, , asc] = SORTS[state.mode].find(([k]) => k === state.sort);
-    let q = withEvent(tabFilter(query('id,name,brand,address,phone,store_phone,category,sales_owner,sales_owner_name,manager_owner_name,stage,run_status,service_type,lead_source,notes,needs_review,review_reason,tags,expo_event_id,founder_status,last_paid_at,next_renew_due,total_paid_won,archived')))
+    let q = withEvent(tabFilter(query('id,name,brand,address,phone,store_phone,category,sales_owner,sales_owner_name,manager_owner_name,stage,run_status,service_type,customer_type,lead_source,notes,needs_review,review_reason,tags,expo_event_id,founder_status,last_paid_at,next_renew_due,total_paid_won,archived')))
       .order(state.sort, { ascending: asc, nullsFirst: false });
     if (state.sort !== 'name') q = q.order('name');
     const { data, error } = await q.range(state.offset, state.offset + PAGE - 1);
@@ -435,9 +443,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const phone = el('td', { text: fmtPhone(r.phone || r.store_phone) || '—' });
       const memo = el('td', { className: 'sub memo', text: (r.notes || '').replace(/\s+/g, ' ') || '—' });
       let cells;
-      if (state.mode === 'clients' && state.review) cells = [name, el('td', { className: 'rv-why', text: r.review_reason || '—' }), svcCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), ownerCell(r), sub(day(r.next_renew_due)),
+      if (state.mode === 'clients' && state.review) cells = [name, el('td', { className: 'rv-why', text: r.review_reason || '—' }), svcCell(r), ctCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), ownerCell(r), sub(day(r.next_renew_due)),
         el('td', {}, el('button', { className: 'btn sm', type: 'button', text: '확인 완료', onclick: (e) => { e.stopPropagation(); resolveReview(r); } }))];
-      else if (state.mode === 'clients') cells = [name, sub(regionOf(r.address)), phone, ownerCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), sub(day(r.last_paid_at)),
+      else if (state.mode === 'clients') cells = [name, sub(svcName(r.service_type)), sub(r.customer_type), sub(regionOf(r.address)), phone, ownerCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), sub(day(r.last_paid_at)),
         el('td', { className: r.next_renew_due && r.next_renew_due >= today && r.next_renew_due <= addDaysIso(30) ? 'err' : 'sub', text: day(r.next_renew_due) }), sub(won(r.total_paid_won))];
       else if (state.seg === 'expo') cells = [name, sub(evById(r.expo_event_id) ? evLabel(evById(r.expo_event_id)) : '행사 미지정'), phone, ownerCell(r), sub(r.founder_status), memo];
       else cells = [name, sub(regionOf(r.address)), phone, ownerCell(r), sub(r.category), memo];
@@ -446,16 +454,22 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   // 확인 필요 → 담당자가 구분·상태를 정한 뒤 확인 완료
   async function resolveReview(r) {
-    if (r.stage === '결제' && !r.service_type) { toast('구분(체험단 패키지·프로젝트·ETC)을 먼저 골라주세요'); return; }
-    if (await quickUpdate(r, { needs_review: false, review_reason: null }, `확인 완료${r.review_reason ? ' (' + r.review_reason + ')' : ''} → ${[r.service_type, r.run_status].filter(Boolean).join(' · ')}`)) {
+    if (r.stage === '결제' && (!r.service_type || !r.customer_type)) { toast('구분(체험단·광고 운영·프로젝트)과 고객 유형(B2C·B2B·B2G)을 먼저 골라주세요'); return; }
+    if (await quickUpdate(r, { needs_review: false, review_reason: null }, `확인 완료${r.review_reason ? ' (' + r.review_reason + ')' : ''} → ${[svcName(r.service_type), r.customer_type, r.run_status].filter(Boolean).join(' · ')}`)) {
       if (state.openId === r.id) open(r.id, state.tabNow || 'info');
       reload();
     }
   }
   function svcCell(r) {
-    const sel = el('select', { className: 'cell-sel', title: '구분 변경', onclick: (e) => e.stopPropagation() }, [el('option', { value: '', text: '구분 선택' }), ...SVC.map((v) => el('option', { value: v, text: v, selected: v === r.service_type }))]);
+    const sel = el('select', { className: 'cell-sel', title: '구분 변경', onclick: (e) => e.stopPropagation() }, [el('option', { value: '', text: '구분 선택' }), ...SVC.map((v) => el('option', { value: v, text: svcName(v), selected: v === r.service_type }))]);
     sel.style.setProperty('--c', SVC_COLOR[r.service_type] || 'var(--amber)');
     sel.onchange = async () => { const v = sel.value || null, cur = r.service_type; if (await quickUpdate(r, { service_type: v }, `구분: ${cur || '—'} → ${v || '—'}`)) sel.style.setProperty('--c', SVC_COLOR[v] || 'var(--amber)'); else sel.value = cur || ''; };
+    return el('td', {}, sel);
+  }
+  function ctCell(r) {
+    const sel = el('select', { className: 'cell-sel', title: '고객 유형 변경', onclick: (e) => e.stopPropagation() }, [el('option', { value: '', text: '유형 선택' }), ...CT.map((v) => el('option', { value: v, text: v, selected: v === r.customer_type }))]);
+    sel.style.setProperty('--c', CT_COLOR[r.customer_type] || 'var(--amber)');
+    sel.onchange = async () => { const v = sel.value || null, cur = r.customer_type; if (await quickUpdate(r, { customer_type: v }, `고객 유형: ${cur || '—'} → ${v || '—'}`)) { r.customer_type = v; sel.style.setProperty('--c', CT_COLOR[v] || 'var(--amber)'); } else sel.value = cur || ''; };
     return el('td', {}, sel);
   }
   const addDaysIso = (n) => dayAdd(todayKst(), n);
@@ -666,7 +680,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     async function save() {
       const patch = {};
       TEXT.forEach((k) => { if (!F[k]) return; let v = F[k].value.trim() || null; if (v && (k === 'phone' || k === 'store_phone')) v = fmtPhone(v); if ((co[k] ?? null) !== v) patch[k] = v; });
-      ['service_type', 'run_status', 'expo_event_id', 'founder_status'].forEach((k) => { if (!F[k]) return; const v = F[k].value || null; if ((co[k] ?? null) !== v) patch[k] = v; });
+      ['service_type', 'customer_type', 'run_status', 'expo_event_id', 'founder_status'].forEach((k) => { if (!F[k]) return; const v = F[k].value || null; if ((co[k] ?? null) !== v) patch[k] = v; });
       ['sales_owner', 'manager_owner'].forEach((k) => {
         if (!F[k]) return; const v = F[k].value || null; if ((co[k] ?? null) === v) return;
         patch[k] = v; const nk = k + '_name'; if (v) patch[nk] = admins[v]; else if (co[k]) patch[nk] = null; // 계정→미배정으로 바꾸면 이름도 비움
@@ -691,7 +705,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const evOpts = EVENTS.map((e) => [e.id, evLabel(e)]);
     const fields = client ? [
       input('name', '업체명'), input('brand', '브랜드'),
-      select('service_type', '구분', SVC.map((v) => [v, v]), '구분 선택'), (() => { const x = select('run_status', '계약 상태', ['진행 중', '홀딩', ...ENDED].map((v) => [v, v])); return x; })(),
+      select('service_type', '구분', SVC.map((v) => [v, svcName(v)]), '구분 선택'), select('customer_type', '고객 유형', CT.map((v) => [v, `${v} · ${CT_HINT[v]}`]), '유형 선택'), (() => { const x = select('run_status', '계약 상태', ['진행 중', '홀딩', ...ENDED].map((v) => [v, v])); return x; })(),
       ownerSel('sales_owner', 'sales_owner_name', '영업 담당'), ownerSel('manager_owner', 'manager_owner_name', '관리 담당'),
       input('phone', '대표 연락처'), input('store_phone', '매장 연락처'),
       input('rep_name', '대표자'), input('rep_note', '대표 특징'),
@@ -719,7 +733,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   // 변경 이력: 정보 수정 때 '칸: 이전 → 새 값'을 기록 (company_events.body 여러 줄) → 업체 상세 [변경 이력]에서 타임라인으로 봄
   const CHG_LBL = { name: '업체명', brand: '브랜드', phone: '대표 연락처', store_phone: '매장 연락처', email: '이메일', address: '주소', map_url: '네이버 링크', rep_name: '대표자', rep_note: '대표 특징', category: '업종', notes: '특이사항', wish: '희망 업종·지역',
-    service_type: '구분', run_status: '계약 상태', expo_event_id: '행사', founder_status: '창업 상태', sales_owner: '영업 담당', manager_owner: '관리 담당' };
+    service_type: '구분', customer_type: '고객 유형', run_status: '계약 상태', expo_event_id: '행사', founder_status: '창업 상태', sales_owner: '영업 담당', manager_owner: '관리 담당' };
   const chgVal = (k, v) => { if (v == null || v === '') return '(비어 있음)'; if (k === 'sales_owner' || k === 'manager_owner') return admins[v] || '(계정 없음)'; if (k === 'expo_event_id') return evLabel(evById(v)); const t = String(v).replace(/\s+/g, ' '); return t.length > 40 ? t.slice(0, 40) + '…' : t; };
   function changeBody(co, patch) {
     const lines = Object.keys(patch).filter((k) => CHG_LBL[k]).map((k) => `${CHG_LBL[k]}: ${chgVal(k, co[k])} → ${chgVal(k, patch[k])}`);
@@ -1098,7 +1112,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       phone: f('input', { type: 'tel', value: co.phone || '', placeholder: '010-0000-0000' }), email: f('input', { value: co.email || '', placeholder: '없으면 비워두세요' }),
       amount: f('input', { inputMode: 'numeric', placeholder: '1,584,000' }), price: f('select', {}, ['정상', '할인', '프로모션', '서비스'].map((v) => el('option', { value: v, text: v }))),
       product: f('input', { placeholder: '예: 체험단 패키지 15개월 (블15)' }),
-      svc: f('select', {}, SVC.map((v) => el('option', { value: v, text: v, selected: v === (co.service_type || '체험단 패키지') }))),
+      svc: f('select', {}, SVC.map((v) => el('option', { value: v, text: svcName(v), selected: v === (co.service_type || '체험단 패키지') }))),
       method: f('select', {}, ['개인 카드', '개인 현금', '법인 카드', '법인 현금'].map((v) => el('option', { value: v, text: v }))),
       tax: f('select', {}, ['발행 필요', '발행 완료', '해당 없음'].map((v) => el('option', { value: v, text: v }))),
       cardCo: f('input', { placeholder: '예: 신한' }), cardNo: f('input', { inputMode: 'numeric', placeholder: '0000-0000-0000-0000', autocomplete: 'off' }),
@@ -1170,7 +1184,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         for (const d of carry) await sb.from('deliverables').update({ planned: Number(d.done || 0) }).eq('id', d.id);
         const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
         if (!cash && cardDigits) { const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: ct.id, card_company: F.cardCo.value.trim() || null, card_number: F.cardNo.value.trim(), expiry: F.cardExp.value.trim() || null, installments: F.cardInst.value.trim() || null }); if (error) throw new Error('카드 저장 실패: ' + error.message); }
-        const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
+        const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, ...(co.customer_type ? {} : { customer_type: 'B2C' }), archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
         if (owner) { patch.sales_owner = owner; patch.sales_owner_name = admins[owner]; }
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
@@ -1222,7 +1236,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     F.category = { get value() { return cat.value || ''; }, set value(v) { cat.set(v); }, classList: { add() {} }, dispatchEvent() {} };
     let founder = '', svc = keep.svc || '체험단 패키지';
     const fsBox = el('div', { className: 'fs-btns' }, FOUNDER.map((v) => el('button', { type: 'button', className: 'chip', text: v, onclick: () => { founder = founder === v ? '' : v; [...fsBox.children].forEach((b) => b.classList.toggle('on', b.textContent === founder)); } })));
-    const svcBox = el('div', { className: 'fs-btns' }, SVC.map((v) => el('button', { type: 'button', className: 'chip' + (v === svc ? ' on' : ''), text: v, onclick: () => { svc = v; [...svcBox.children].forEach((b) => b.classList.toggle('on', b.textContent === svc)); } })));
+    let ctype = keep.ct || 'B2C';
+    const ctBox = el('div', { className: 'fs-btns' }, CT.map((v) => el('button', { type: 'button', className: 'chip' + (v === ctype ? ' on' : ''), text: v, title: CT_HINT[v], onclick: () => { ctype = v; [...ctBox.children].forEach((b) => b.classList.toggle('on', b.textContent === ctype)); } })));
+    const svcBox = el('div', { className: 'fs-btns' }, SVC.map((v) => el('button', { type: 'button', className: 'chip' + (v === svc ? ' on' : ''), text: svcName(v), onclick: () => { svc = v; [...svcBox.children].forEach((b) => b.classList.toggle('on', b.textContent === svcName(svc))); } })));
     const nv = naverButton(() => F.map_url.value, F, () => {}, { autoApply: true });
     F.map_url.addEventListener('paste', () => setTimeout(() => /naver/i.test(F.map_url.value) && nv.btn.click(), 0));
     const dup = el('div', { className: 'hint' });
@@ -1245,6 +1261,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const body = [
       kindBar,
       client ? el('div', {}, [req('구분'), svcBox]) : null,
+      client ? el('div', {}, [req('고객 유형'), ctBox]) : null,
       expo ? el('div', { className: 'dr-grid' }, [L('행사', F.event), ownerL, L('성함', F.rep_name), L('연락처', F.phone, { req: true })]) : null,
       expo ? el('div', {}, [el('span', { className: 'lbl', text: '창업 상태' }), fsBox]) : null,
       expo ? el('div', { className: 'dr-grid' }, [L('업체명', F.name), L('희망 업종·지역', F.wish)]) : null,
@@ -1279,7 +1296,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         rep_name: v('rep_name'), phone: fmtPhone(v('phone')), store_phone: fmtPhone(v('store_phone')), map_url: v('map_url'), address: v('address'), category: cat.value, notes: v('notes'),
         sales_owner: owner, sales_owner_name: owner ? admins[owner] : null };
       if (expo) Object.assign(row, { expo_event_id: F.event.value || null, founder_status: founder || null, wish: v('wish') });
-      if (client) Object.assign(row, { service_type: svc, run_status: '진행 중', manager_owner: F.manager.value || null, manager_owner_name: F.manager.value ? admins[F.manager.value] : null });
+      if (client) Object.assign(row, { service_type: svc, customer_type: ctype, run_status: '진행 중', manager_owner: F.manager.value || null, manager_owner_name: F.manager.value ? admins[F.manager.value] : null });
       saveBtn.disabled = nextBtn.disabled = true;
       const { data, error } = await sb.from('companies').insert(row).select('id').single();
       saveBtn.disabled = nextBtn.disabled = false;

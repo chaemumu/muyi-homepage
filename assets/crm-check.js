@@ -32,7 +32,9 @@
   if (!document.getElementById('ck-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'ck-css', textContent: css }));
 
   const ENDED = ['계약종료', '환불', '양도'];
-  const SVC = ['체험단 패키지', '프로젝트', 'ETC'];
+  const SVC = ['체험단 패키지', '광고 운영', '프로젝트'];
+  const svcName = (v) => (v === '체험단 패키지' ? '체험단' : v);
+  const CT = ['B2C', 'B2B', 'B2G'];
   // [키, 이름, 누락 판정(회사, 결제일 있음 집합), 적용 범위]
   const CHECKS = {
     clients: [
@@ -42,6 +44,7 @@
       ['phone', '연락처', (c) => !c.phone && !c.store_phone],
       ['address', '주소', (c) => !c.address],
       ['svc', '구분', (c) => !c.service_type],
+      ['ct', '고객 유형', (c) => !c.customer_type],
     ],
     leads: [
       ['sales', '영업 담당', (c) => !c.sales_owner && !c.sales_owner_name],
@@ -50,7 +53,7 @@
       ['category', '업종', (c) => !c.category],
     ],
   };
-  const COLS = 'id,name,address,phone,store_phone,category,service_type,run_status,stage,sales_owner,sales_owner_name,manager_owner,manager_owner_name,last_paid_at,archived';
+  const COLS = 'id,name,address,phone,store_phone,category,service_type,customer_type,run_status,stage,sales_owner,sales_owner_name,manager_owner,manager_owner_name,last_paid_at,archived';
   let S = null;
 
   async function fetchAll(build) {
@@ -119,11 +122,22 @@
 
   function svcCell(c) {
     const td = el('td'); td.setAttribute('data-l', '구분');
-    const sel = el('select', { className: 'fi' }, [el('option', { value: '', text: '선택' }), ...SVC.map((v) => el('option', { value: v, text: v, selected: v === c.service_type }))]);
+    const sel = el('select', { className: 'fi' }, [el('option', { value: '', text: '선택' }), ...SVC.map((v) => el('option', { value: v, text: svcName(v), selected: v === c.service_type }))]);
     mark(td, !!c.service_type);
     sel.addEventListener('change', async () => {
       if (!sel.value) { sel.value = c.service_type || ''; return; }
-      if (await save(c, { service_type: sel.value }, `구분 → ${sel.value}`)) { mark(td, true); refreshCounts(); } else sel.value = c.service_type || '';
+      if (await save(c, { service_type: sel.value }, `구분 → ${svcName(sel.value)}`)) { mark(td, true); refreshCounts(); } else sel.value = c.service_type || '';
+    });
+    td.append(sel); return td;
+  }
+
+  function ctCell(c) {
+    const td = el('td'); td.setAttribute('data-l', '고객 유형');
+    const sel = el('select', { className: 'fi' }, [el('option', { value: '', text: '선택' }), ...CT.map((v) => el('option', { value: v, text: v, selected: v === c.customer_type }))]);
+    mark(td, !!c.customer_type);
+    sel.addEventListener('change', async () => {
+      if (!sel.value) { sel.value = c.customer_type || ''; return; }
+      if (await save(c, { customer_type: sel.value }, `고객 유형 → ${sel.value}`)) { mark(td, true); refreshCounts(); } else sel.value = c.customer_type || '';
     });
     td.append(sel); return td;
   }
@@ -160,7 +174,7 @@
       el('span', { className: 'ck-sub', text: [c.run_status, c.category].filter(Boolean).join(' · ') }));
     const cells = clients
       ? [name, paidCell(c), ownerCell(c, 'sales_owner', 'sales_owner_name', '영업 담당'), ownerCell(c, 'manager_owner', 'manager_owner_name', '관리 담당'),
-        textCell(c, 'phone', '연락처', { tel: true }), textCell(c, 'address', '주소', { addr: true }), svcCell(c)]
+        textCell(c, 'phone', '연락처', { tel: true }), textCell(c, 'address', '주소', { addr: true }), svcCell(c), ctCell(c)]
       : [name, ownerCell(c, 'sales_owner', 'sales_owner_name', '영업 담당'), textCell(c, 'phone', '연락처', { tel: true }), textCell(c, 'address', '주소', { addr: true }), catCell(c)];
     return el('tr', {}, cells);
   }
@@ -181,7 +195,7 @@
     S.miss = new Map(S.rows.map((c) => [c.id, missOf(c)]));
     const list = visible();
     const clients = S.scope === 'clients';
-    const heads = clients ? ['업체', '결제일', '영업 담당', '관리 담당', '연락처', '주소', '구분'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
+    const heads = clients ? ['업체', '결제일', '영업 담당', '관리 담당', '연락처', '주소', '구분', '고객 유형'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
     const body = list.length
       ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
       : el('div', { className: 'ck-empty card', text: '🎉 이 항목은 누락된 업체가 없습니다' });
