@@ -308,6 +308,44 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 탭: 완료는 단계와 따로(✓편집) · 칸 클릭 = 그날 끝나는 콘텐츠 완료/해제 · 업로드 완료 → 업로드 표시',
+    async run({ browser, base }) {
+      const it = (id, title, status, s, e, channel = '유튜브') => ({ id, title, channel, status, starts_on: ym + s, ends_on: ym + e });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        content_items: [it('k1', '편집 끝난 영상', '편집', '05', '06'), it('k2', '오늘 끝 카드', '기획', '10', '12', '인스타'), it('k3', '긴 작업', '촬영', '11', '14'), it('k4', '올린 글', '업로드 완료', '15', '15')],
+        crm_settings: [{ key: 'content_done', value: { k1: ym + '06' } }],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      const bar = (t) => p.locator('.ct-grid .ct-bar', { hasText: t }).first();
+      assert.equal((await bar('편집 끝난 영상').locator('.st').innerText()).trim(), '✓편집');
+      assert.ok(await bar('편집 끝난 영상').evaluate((b) => b.classList.contains('done')), '완료 = 흐리게');
+      assert.equal((await bar('올린 글').locator('.st').innerText()).trim(), '업로드');
+      assert.ok(!(await bar('올린 글').evaluate((b) => b.classList.contains('done'))), '업로드 단계는 완료가 아님');
+      const stat = await p.$$eval('.ct-stat div', (ds) => ds.map((d) => d.querySelector('small').innerText + d.querySelector('b').innerText));
+      assert.deepEqual(stat, ['기획1', '촬영1', '편집0', '업로드1', '보류0', '완료1']);
+      const side = await p.$$eval('.cs-list .cs-line b', (bs) => bs.map((b) => b.innerText));
+      assert.ok(!side.includes('편집 끝난 영상') && side.includes('올린 글'), JSON.stringify(side));
+      // 12일 칸 빈 곳 클릭 → 12일 끝나는 '오늘 끝 카드'만 완료 (11~14 '긴 작업'은 아님)
+      const cell = p.locator('.ct-day[data-d="' + ym + '12"]');
+      await cell.click({ position: { x: 6, y: 6 } }); await p.waitForTimeout(900);
+      const up = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert' && x.payload.key === 'content_done');
+      assert.equal(up.length, 1, JSON.stringify(await writes(p, 'crm_settings')));
+      assert.deepEqual(up[0].payload.value, { k1: ym + '06', k2: ym + '12' });
+      assert.ok((await writes(p, 'cal_marks')).length >= 1, '칸 색 저장은 그대로');
+      // 콘텐츠 창: 단계 칩 '업로드' · [✓ 완료] 켜짐
+      await bar('편집 끝난 영상').click(); await p.waitForTimeout(400);
+      const chips = await p.$$eval('.ct-pm .fs-btns .chip', (bs) => bs.map((b) => b.innerText));
+      assert.ok(chips.includes('업로드') && !chips.includes('업로드 완료'), JSON.stringify(chips));
+      assert.ok(await p.locator('.ct-pm .ct-ok.on').count(), '완료 체크 켜져 있음');
+      await p.locator('.ct-pm .ct-ok').click(); await p.locator('.ct-pm button', { hasText: '저장' }).click(); await p.waitForTimeout(800);
+      const up2 = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert' && x.payload.key === 'content_done');
+      assert.ok(up2.length >= 2 && !('k1' in up2[up2.length - 1].payload.value), JSON.stringify(up2.map((x) => x.payload.value)));
+      assert.equal((await writes(p, 'content_items')).find((x) => x.op === 'update').payload.status, '편집', '단계는 그대로');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 칩 끌기: 저장값 없는 다음 달 칩(지금 회차 표시)을 끌어도 회차·모|완 그대로 → 옮긴 뒤에도 모든 달 같은 표시',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-01T10:00:00+09:00', data: {

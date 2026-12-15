@@ -123,10 +123,13 @@
 .ct-bar .st{flex:none;font-size:10px;font-weight:800;opacity:.85}
 .ct-bar .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-bar.list{width:100%;height:34px;margin:0 0 6px;font-size:13px;cursor:pointer}
-.ct-stat{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
+.ct-stat{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
 .ct-stat div{display:grid;justify-items:center}
 .ct-stat b{font-size:18px}
 .ct-stat small{font-size:10.5px;color:var(--t3)}
+.ct-stat .ok b{color:var(--green)}
+.ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
 .ct-pm{width:min(560px,100%)!important}
 .ct-pm .pm-f .sp{flex:1}
 .ct-pm .fs-btns .chip.on{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface))}
@@ -489,10 +492,10 @@
         '모집일 미설정 업체 · 단계 간격은 위 [⚙ 설정]',
       ]),
       sec('무이 콘텐츠 달력 (자체 마케팅 제작)', [
-        '칸 빈 곳 두 번 = 그날 콘텐츠 등록 창 · 여러 날을 끌어서 고르면 기간 등록 · 한 번 = 완료 표시',
+        '칸 빈 곳 두 번 = 그날 콘텐츠 등록 창 · 여러 날을 끌어서 고르면 기간 등록 · 한 번 = 색 칠하기 + 그날 끝나는 콘텐츠 완료(다시 누르면 해제)',
         '막대를 끌어 다른 날짜에 놓으면 기간 그대로 옮겨지고, 누르면 수정·삭제',
         `채널: ${CH.map(([k]) => k).join(' · ')} — 위 채널 탭을 누르면 그 채널만`,
-        `진행 상태: ${CST.join(' → ')} (업로드 완료는 흐리게·취소선)`,
+        `진행 단계: ${CST.map((s) => (s === '업로드 완료' ? '업로드' : s)).join(' → ')} · 완료는 단계와 따로 체크(✓, 흐리게·취소선) — 콘텐츠 창 [✓ 완료] 또는 칸 색`,
       ]),
       sec('계약 (재계약) 달력', [
         '칩 앞 글자: D-n(재계약까지 남은 날) · 지남 · 홀딩 · 종료/환불(취소선)',
@@ -667,7 +670,7 @@
     if (dl.childElementCount !== S.sugg.list.length) dl.replaceChildren(...S.sugg.list.slice(0, 3000).map((v) => el('option', { value: v })));
   }
   // add(text): 업체명이면 그 업체 일정으로 등록 + 상세 열기 → true, 아니면 false(메모로 남김) · onDbl: 두 번 클릭을 직접 처리(콘텐츠 등록 창)
-  function markCell(cell, { cal, cat, day, color, marks, add, onDbl }) {
+  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, onFill }) {
     const key = `${cat}|${day}`; let cur = marks.get(key);
     cell.classList.add('mk'); cell.style.setProperty('--mk', color);
     const notes = el('div', { className: 'mk-notes' });
@@ -677,7 +680,7 @@
       cell.title = cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
       notes.replaceChildren(...(cur?.notes || []).map((t, i) => el('button', { type: 'button', className: 'mk-note', text: t, title: '직접 적은 메모 — 누르면 수정·삭제', onclick: (x) => { x.stopPropagation(); editNote(i); } })));
     };
-    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); };
+    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); if (onFill && 'filled' in patch) onFill(!!cur?.filled); }; // onFill: 콘텐츠 탭 — 색 = 완료 체크
     const editNote = (i) => { const v = prompt('메모 수정 (비우면 삭제)', cur.notes[i]); if (v === null) return; const n = [...cur.notes]; if (v.trim()) n[i] = v.trim(); else n.splice(i, 1); put({ notes: n }); };
     const input = () => {
       if (notes.querySelector('.mk-in')) return;
@@ -1003,7 +1006,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=52');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=5', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=6', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=4', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=4', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=3', 'recruit');
