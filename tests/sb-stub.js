@@ -15,7 +15,7 @@
     const filt = [];
     const res = () => {
       if (op !== 'select') {
-        window.__writes.push({ table, op, payload, filt: Object.fromEntries(filt.filter((f) => f[0] === 'eq').map((f) => [f[1], f[2]])) });
+        window.__writes.push({ table, op, payload, filt: Object.fromEntries(filt.filter((f) => f[0] === 'eq' || f[0] === 'in').map((f) => [f[1], f[2]])) });
         const row = Array.isArray(payload) ? payload.map((p) => ({ id: 'new' + (++nid), ...p })) : { id: 'new' + (++nid), ...(payload || {}) };
         return { data: single ? (Array.isArray(row) ? row[0] : row) : [].concat(row), error: null };
       }

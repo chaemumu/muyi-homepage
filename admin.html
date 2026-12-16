@@ -1173,7 +1173,7 @@ document.addEventListener('focusout', (e) => { const x = e.target; if (x.matches
 async function addrSearch(input) {
   try { await loadScript('https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'); } catch { toast('주소 검색을 불러오지 못했습니다 — 직접 입력해주세요'); return; }
   const box = el('div', { className: 'addr-box' });
-  const L = el('div', { className: 'pm-layer addr-layer', onclick: (e) => { if (e.target === L) L.remove(); } }, el('div', { className: 'pm addr-pm' }, [
+  const L = el('div', { className: 'pm-layer addr-layer' }, el('div', { className: 'pm addr-pm' }, [
     el('div', { className: 'pm-h' }, [el('h3', { text: '주소 검색' }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => L.remove() })]), box]));
   document.body.append(L);
   new window.daum.Postcode({
@@ -1252,12 +1252,12 @@ function showPage(p, { push = true } = {}) {
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
-    loadScript('/assets/crm-companies.js?v=26').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
+    loadScript('/assets/crm-companies.js?v=28').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=87').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
+  if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=91').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
-    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=12'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
+    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=13'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'import' && !$('importBody').childElementCount) {
     $('importBody').replaceChildren(skelList());
@@ -1265,9 +1265,9 @@ function showPage(p, { push = true } = {}) {
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=1').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
-  if (p === 'ai') loadScript('/assets/crm-ai.js?v=1').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
+  if (p === 'ai') loadScript('/assets/crm-ai.js?v=2').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=5').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
-  if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=4').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
+  if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=5').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page], .ib-switch .tab[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
 $('homeLink').onclick = (e) => { e.preventDefault(); showPage('calendar'); };
@@ -1294,7 +1294,7 @@ function openFromToday(id) {
 }
 // 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose
 function openCompanyPanel(id, onClose) {
-  loadScript('/assets/crm-companies.js?v=26').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
+  loadScript('/assets/crm-companies.js?v=28').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
     .catch(() => toast('업체 화면을 불러오지 못했습니다'));
 }
 function openCompanyFromToday(id) { history.pushState(null, '', '#co-' + id); routeFromHash(); }
