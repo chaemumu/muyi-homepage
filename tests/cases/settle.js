@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=12');
+        await loadScript('/assets/crm-settle.js?v=13');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -59,7 +59,7 @@ module.exports = [
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=12'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=13'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
       assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');

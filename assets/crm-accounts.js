@@ -42,7 +42,7 @@
   const genPw = () => { const A = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(10)); return Array.from(r, (x) => A[x % A.length]).join(''); };
 
   function modal(title, kids, foot) {
-    const L = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === L) L.remove(); } },
+    const L = el('div', { className: 'pm-layer' },
       el('div', { className: 'ac-pm' }, [el('div', { className: 'ac-h', text: title }), el('div', { className: 'ac-b' }, kids), el('div', { className: 'ac-f' }, foot)]));
     const esc = (e) => { if (e.key === 'Escape') { L.remove(); document.removeEventListener('keydown', esc); } };
     document.addEventListener('keydown', esc);

@@ -553,7 +553,7 @@
     const ros = round ? await campLib().then(() => window.CRM_CAMP.rosterOf(e.co.id, round)) : []; // 발표 창과 같은 명단(텍스트 명단 포함)
     const done = (ros || []).filter((r) => r.post_url && !r.cancelled && r.phone);
     if (!done.length) { toast(round ? '글을 이미 올린 블로거가 없어 따로 보낼 안내가 없습니다' : '저장된 명단이 없어 안내 대상을 찾지 못했습니다 (명단 변환에서 명단 저장)'); return; }
-    await loadScript('/assets/crm-sms.js?v=5');
+    await loadScript('/assets/crm-sms.js?v=6');
     window.CRM_SMS.open({ title: `${e.co.name} 연장 안내 · 이미 등록한 블로거 ${done.length}명`, ad: false,
       text: `안녕하세요, 무이(MUYI)입니다.\n${e.co.name} 체험단 리뷰 마감 연장 안내를 받으셨다면, 이미 리뷰를 등록해주셔서 해당되지 않습니다.\n참여해주셔서 감사합니다 :)`,
       load: async () => done.map((r) => ({ company_id: e.co.id, name: r.nickname || r.name, phone: r.phone })) });
@@ -631,7 +631,7 @@
 
   // ── 체험단 ──
   function popup(title, kids, foot) {
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) close(); } }, el('div', { className: 'pm cal-pm' }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm cal-pm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: title }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => close() })]),
       el('div', { className: 'pm-b' }, kids), foot ? el('div', { className: 'pm-f' }, foot) : null,
     ].filter(Boolean)));
