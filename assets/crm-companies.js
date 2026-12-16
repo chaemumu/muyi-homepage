@@ -1189,6 +1189,16 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
         if (e2) throw new Error('업체 저장 실패: ' + e2.message);
+        // 체험단 회차 넘김 (2026-12-16~): 재계약(또는 체험단을 했던 업체의 새 결제)이면 선재계약 자동 등록 = 다음 계약 회차 + 결제일
+        //  → 캘린더가 지금 계약 회차를 다 쓴 다음 모집부터 새 계약 1회차로 셈(applyPreRenew). 계약 회차 0(영구 지점)은 제외
+        const nq = Number(items.get('체험단')) || 0;
+        if (nq > 0 && F.svc.value === '체험단 패키지') {
+          const { data: cc } = await sb.from('companies').select('recruit_days,camp_round_total,camp_memo').eq('id', co.id).maybeSingle();
+          if (cc && cc.camp_round_total !== 0 && (renew || (cc.recruit_days || []).length)) {
+            const line = `${F.paid.value.slice(5).replace('-', '/')} 선재계약 +${nq}회 (${renew ? '재계약' : '결제'} 등록 자동 — 지금 계약 회차를 다 쓰면 1회차부터)`;
+            await sb.from('companies').update({ camp_renew_next: nq, camp_renew_next_on: F.paid.value, camp_memo: [String(cc.camp_memo || '').trim(), line].filter(Boolean).join('\n'), camp_memo_at: new Date().toISOString(), camp_memo_by: me }).eq('id', co.id);
+          }
+        }
         await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
         sb.functions.invoke('crm-notify', { body: { type: 'payment', contract_id: ct.id } }).then(({ error }) => { if (error) toast('카카오워크 알림 실패 — 담당자에게 직접 알려주세요'); });
         layer.remove(); toast(`${renew ? '재계약' : '결제'} 등록됨`); reload(); open(co.id, 'info');

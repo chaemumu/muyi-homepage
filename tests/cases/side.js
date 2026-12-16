@@ -98,6 +98,8 @@ module.exports.push({
     assert.equal(by['체험단'], 12, '체험단 = 이번 계약 회차(12개월)만, 이월 안 함');
     const up = w.filter((x) => x.op === 'update').map((x) => [x.filt.id, x.payload.planned]).sort();
     assert.deepEqual(up, [['d1', 20], ['d4', 1]], '예전 줄은 한 만큼으로 닫음');
+    const pre = await p.evaluate(() => window.__writes.find((x) => x.table === 'companies' && x.payload.camp_renew_next != null));
+    assert.ok(pre && pre.payload.camp_renew_next === 12 && pre.payload.camp_renew_next_on === pre.payload.camp_renew_next_on.slice(0, 10) && /선재계약 \+12회/.test(pre.payload.camp_memo), '재계약 등록 = 선재계약 자동(체험단 회차 + 결제일)');
     const ev = await p.evaluate(() => window.__writes.find((x) => x.table === 'company_events')?.payload.body);
     assert.match(ev, /이월 영수증 리뷰 10, 블로그 상위노출 3/);
     assert.deepEqual(p.errors, []); await p.context().close();
