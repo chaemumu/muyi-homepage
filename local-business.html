@@ -2002,26 +2002,6 @@ if(HAS_IO){
   document.querySelectorAll('.cnt').forEach(function(el){cntIo.observe(el);});
 }
 
-/* ══════════ 2-B. 진단 예시 슬라이더 — 광고비 새는 비율(28%) ══════════ */
-(function(){
-  var LEAK_RATE=0.28;
-  var slider=document.getElementById('diagBudget');
-  var budgetOut=document.getElementById('diagBudgetOut');
-  var leakNum=document.getElementById('diagLeakNum');
-  if(!slider||!budgetOut||!leakNum)return;
-  function update(){
-    var budget=parseInt(slider.value,10);
-    var leak=Math.round(budget*LEAK_RATE);
-    budgetOut.textContent=budget;
-    leakNum.textContent=fmtCounter(leak,0);
-    leakNum._done=true; /* 스크롤 진입 애니메이션이 이후에 값을 덮어쓰지 않도록 */
-    var pct=(budget-slider.min)/(slider.max-slider.min)*100;
-    slider.style.setProperty('--pct',pct+'%');
-  }
-  slider.addEventListener('input',update);
-  update();
-})();
-
 /* ══════════ 3. 진단 막대 — 레벨 라벨 + 스크롤 진입 시 채움 ══════════ */
 var LEVEL_TAGS=['위험','주의','보통','양호','우수'];
 document.querySelectorAll('.dbar').forEach(function(bar){
