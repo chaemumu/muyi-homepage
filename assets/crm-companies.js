@@ -475,7 +475,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const addDaysIso = (n) => dayAdd(todayKst(), n);
 
   // ── 상세 패널 ──
-  const smsOpen = (o) => loadScript('/assets/crm-sms.js?v=5').then(() => window.CRM_SMS.open(o)).catch(() => toast('문자 화면을 불러오지 못했습니다'));
+  const smsOpen = (o) => loadScript('/assets/crm-sms.js?v=6').then(() => window.CRM_SMS.open(o)).catch(() => toast('문자 화면을 불러오지 못했습니다'));
   let drawer = null;
   // 저장 안 한 변경이 있으면 닫기·이동 전에 확인
   function guard() { if (state?.dirty && !confirm('저장하지 않은 변경 내용이 있습니다. 버리고 이동할까요?')) return false; if (state) state.dirty = false; return true; }
@@ -1141,7 +1141,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     F.method.onchange = syncMethod; syncMethod();
     const err = el('div', { className: 'err' });
     const saveBtn = el('button', { className: 'btn primary lg', type: 'button', text: renew ? '재계약 등록' : '결제 등록', onclick: save });
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) layer.remove(); } }, el('div', { className: 'pm' }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: `${renew ? '재계약' : '결제'} 등록 · ${co.name}` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, [
         sec('결제양식', el('div', { className: 'dr-grid' }, [lab('결제 담당 (가망 제공자)', F.owner), lab('관리 담당 (인수받을 사람)', F.manager),
@@ -1197,7 +1197,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   // ── 가망 등록 / 현장 상담 (휴대폰에서도 빠르게) ──
   function layerOf(title, bodyKids, footKids) {
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) layer.remove(); } }, el('div', { className: 'pm sm' }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm sm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: title }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, bodyKids),
       el('div', { className: 'pm-f' }, footKids),

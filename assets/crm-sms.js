@@ -46,7 +46,7 @@
   }
 
   async function open({ title, load, text: preset, ad: adDefault = true }) {
-    const L = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === L) close(); } });
+    const L = el('div', { className: 'pm-layer' });
     const onKey = (e) => { if (e.key === 'Escape' && document.body.lastElementChild === L) close(); };
     const close = () => { document.removeEventListener('keydown', onKey); L.remove(); };
     document.addEventListener('keydown', onKey);

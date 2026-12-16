@@ -1,11 +1,11 @@
 {
   "assets/crm-accounts.js": {
-    "v": 4,
-    "hash": "9462cd22f45443e4"
+    "v": 5,
+    "hash": "604936a886e0bbde"
   },
   "assets/crm-ai.js": {
-    "v": 1,
-    "hash": "d52436b42f4610cb"
+    "v": 2,
+    "hash": "f02776faefd84af9"
   },
   "assets/crm-cal-content.js": {
     "v": 6,
@@ -24,8 +24,8 @@
     "hash": "43268394aba89a2c"
   },
   "assets/crm-calendar.js": {
-    "v": 89,
-    "hash": "f460da6c4626a06a"
+    "v": 90,
+    "hash": "cd6f1228c39cefbd"
   },
   "assets/crm-camp.js": {
     "v": 53,
@@ -36,8 +36,8 @@
     "hash": "1ba819a15558cf46"
   },
   "assets/crm-companies.js": {
-    "v": 26,
-    "hash": "c545cb2ca3b3c7c6"
+    "v": 27,
+    "hash": "45ce6f0c764bf933"
   },
   "assets/crm-import.js": {
     "v": 3,
@@ -52,12 +52,12 @@
     "hash": "d8bf6a7ab6c6ae98"
   },
   "assets/crm-settle.js": {
-    "v": 12,
-    "hash": "08a57dff9d0627c5"
+    "v": 13,
+    "hash": "2072cfdad5e38f34"
   },
   "assets/crm-sms.js": {
-    "v": 5,
-    "hash": "cc2f7e90ccf930a5"
+    "v": 6,
+    "hash": "d342fe94edf8b56a"
   },
   "assets/lp.css": {
     "v": 1,

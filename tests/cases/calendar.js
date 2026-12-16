@@ -99,6 +99,22 @@ module.exports = [
     },
   },
   {
+    name: '팝업 바깥(어두운 배경)을 눌러도 안 닫힘 · ✕·Esc로만 닫힘',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [{ id: 'o1', name: '팝업 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5] }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      await p.locator('.cc', { hasText: '팝업 지점' }).locator('.cc-n').first().click(); await p.waitForSelector('.pm-layer');
+      await p.mouse.click(5, 5); await p.waitForTimeout(300);
+      assert.equal(await p.locator('.pm-layer').count(), 1, '바깥 클릭으로 안 닫힘');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      assert.equal(await p.locator('.pm-layer').count(), 0, 'Esc로 닫힘');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 팀 수: 고르면 업체 기본으로도 저장 → 다음 달에도 유지 · 기본 없으면 지난달 값 표시',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], ...extra });

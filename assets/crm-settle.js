@@ -275,7 +275,7 @@
 
   // ── 모달 공통 ──
   function modal(title, kids, foot, wide) {
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) layer.remove(); } }, el('div', { className: 'pm st-modal' + (wide ? ' wide' : '') }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm st-modal' + (wide ? ' wide' : '') }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: title }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, kids), el('div', { className: 'pm-f' }, foot),
     ]));

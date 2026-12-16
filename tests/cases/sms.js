@@ -11,7 +11,7 @@ const TARGETS = [
   { name: '거부', phone: '010-2222-3333' }, { name: '유선', phone: '02-123-4567' }, { name: '가게B', phone: '010-4444-5555' },
 ];
 async function openSms(p) {
-  await p.evaluate(async (t) => { await loadScript('/assets/crm-sms.js?v=5'); window.CRM_SMS.open({ title: '테스트', load: async () => t }); }, TARGETS);
+  await p.evaluate(async (t) => { await loadScript('/assets/crm-sms.js?v=6'); window.CRM_SMS.open({ title: '테스트', load: async () => t }); }, TARGETS);
   await p.waitForSelector('.sm-bubble'); await p.waitForTimeout(200);
   return p.evaluate(() => ({ preview: document.querySelector('.sm-bubble').textContent, warn: document.querySelector('.sm-warn').hidden ? '' : document.querySelector('.sm-warn').innerText, send: document.querySelector('.sm-col .btn.primary.lg'), kpi: [...document.querySelectorAll('.sm-kpi b')].map((b) => b.textContent) }))
     .then(async (r) => ({ ...r, send: await p.$eval('.sm-col .btn.primary.lg', (b) => ({ disabled: b.disabled, text: b.textContent })) }));
