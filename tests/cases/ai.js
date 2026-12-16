@@ -62,23 +62,23 @@ module.exports = [
     },
   },
   {
-    name: '질문 편집: 1,000개까지 저장(중복 제거), 1,001개는 막음',
+    name: '질문 편집: 100개까지 저장(중복 제거), 101개는 막음',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: { ai_visibility: rowsFor('claude', 2), crm_settings: [{ key: 'ai_vis_questions', value: [] }] } });
       await openAi(p);
       await p.click('#aiTest button:has-text("질문 편집")');
       await p.waitForSelector('.ai-ta');
       const lines = (n) => Array.from({ length: n }, (_, i) => `업종 | 질문 ${i}`).join('\n');
-      await p.fill('.ai-ta', lines(1001));
+      await p.fill('.ai-ta', lines(101));
       await p.click('.ai-f .btn.primary');
       await p.waitForTimeout(200);
       const qw = async () => (await writes(p, 'crm_settings')).filter((w) => w.payload?.key === 'ai_vis_questions');
       assert.equal((await qw()).length, 0);
-      await p.fill('.ai-ta', lines(1000) + '\n업종 | 질문 5');
+      await p.fill('.ai-ta', lines(100) + '\n업종 | 질문 5');
       await p.click('.ai-f .btn.primary');
       await p.waitForTimeout(300);
       const w = await qw();
-      assert.equal(w.length, 1); assert.equal(w[0].payload.value.length, 1000);
+      assert.equal(w.length, 1); assert.equal(w[0].payload.value.length, 100);
       await p.context().close();
     },
   },

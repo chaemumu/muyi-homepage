@@ -38,7 +38,7 @@
   const ok = (rows) => rows.filter((r) => !r.error);
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
   const wk = (d) => d.slice(5).replace('-', '/') + ' 주';
-  const MAX_Q = 1000;
+  const MAX_Q = 100; // 비용 최소화(2026-12-16): 노출도 체크는 핵심 질문만
   // 1,000줄 상한 → range로 이어 읽기 (order 필수)
   async function fetchAll(make) {
     const out = [];
