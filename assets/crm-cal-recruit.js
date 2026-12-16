@@ -1,7 +1,7 @@
 // ── 캘린더 체험단 탭 팝업: 모집 팝업(recruitPopup) · 재계약/홀딩 보드(holdBoard) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
 // crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
 (window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).recruit = function (C) {
-  const { S, addMemo, applyPreRenew, campLib, clearLater, draw, editDays, findCo, md, mdw, openDetail, popup, preQ, renewRed, saveDays, suggestList, toggle } = C;
+  const { S, addMemo, applyPreRenew, campLib, clearLater, draw, editDays, findCo, md, mdw, openDetail, popup, preQ, renewNear, saveDays, suggestList, toggle } = C;
   // 모집 삭제: 이번 회차만(camp_tasks 모집 skipped, 직접 추가한 회차는 행 삭제) 또는 매월 그 날짜 규칙까지
   async function delRecruit(e, P) {
     const day = +e.cycle.slice(8), dim = new Date(+e.cycle.slice(0, 4), +e.cycle.slice(5, 7), 0).getDate();
@@ -61,13 +61,22 @@
       if (error) { toast('저장 실패: ' + error.message); return; }
       e.co.camp_round_total = v; e.total = v || null; e.perm = v === 0; e.totalAuto = false; [...tSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); P.mark(); toast(`${e.co.name} 계약 ${v === 0 ? '영구' : v ? v + '회차' : '자동'}`);
     };
-    // 모집 팀 수 (이번 회차): camp_tasks 모집 target · 그 회차 rounds.teams도 같이 (명단 탭 '모집 팀') · 비우면 업체 기본(camp_teams)
+    // 모집 팀 수: 고르면 이번 회차(camp_tasks 모집 target·rounds.teams) + 업체 기본(companies.camp_teams)에 같이 저장 → 다음 달에도 유지 (2026-12-16~)
+    //  이번 회차에 따로 정한 값이 없으면 업체 기본 · 업체 기본도 없으면 예전 달에 고른 마지막 값을 기본으로 보여 줌
     const nT = e.task?.target ?? null;
-    const mSel = el('select', { className: 'fi rc-sel rc-teams', title: '이번 회차 모집 팀 수' }, [el('option', { value: '', text: e.co.camp_teams ? `${e.co.camp_teams}팀 ·기본` : '모집 팀 —' }), ...Array.from({ length: Math.max(30, nT || 0) }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}팀 모집`, selected: nT === i + 1 }))]);
+    const dOpt = el('option', { value: '', text: e.co.camp_teams ? `${e.co.camp_teams}팀 모집 ·기본` : '모집 팀 —' });
+    const mSel = el('select', { className: 'fi rc-sel rc-teams', title: '모집 팀 수 (고르면 다음 달에도 유지)' }, [dOpt, ...Array.from({ length: Math.max(30, nT || 0) }, (_, i) => el('option', { value: String(i + 1), text: `${i + 1}팀 모집`, selected: nT === i + 1 }))]);
+    if (!nT && !e.co.camp_teams) sb.from('camp_tasks').select('target,cycle_on').eq('company_id', e.co.id).eq('step', '모집').not('target', 'is', null).order('cycle_on', { ascending: false }).limit(1).then(({ data }) => { const t = data?.[0]?.target; if (t && !e.co.camp_teams) dOpt.text = `${t}팀 모집 ·기본`; }).catch(() => {});
     mSel.onchange = async () => {
       const v = mSel.value ? +mSel.value : null;
       if (!(await save({ target: v }, v ? `${v}팀 모집` : '모집 팀 기본', true))) return;
-      if (v) await sb.from('rounds').update({ teams: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
+      if (v) {
+        await sb.from('rounds').update({ teams: v }).eq('company_id', e.co.id).eq('cycle_on', e.cycle);
+        if (e.co.camp_teams !== v) {
+          const { error } = await sb.from('companies').update({ camp_teams: v }).eq('id', e.co.id);
+          if (!error) { [e.co, ...(S.coAll || []).filter((c) => c.id === e.co.id && c !== e.co)].forEach((c) => { c.camp_teams = v; }); dOpt.text = `${v}팀 모집 ·기본`; }
+        }
+      }
     };
     const ph = el('div', { className: 'rc-seg', role: 'group' });
     const paintPh = () => ph.replaceChildren(...[['모', '모집 중'], ['완', '모집 완료']].map(([k, t]) => el('button', { type: 'button', className: (k === '모' ? 'mo' : 'wan') + ((e.cur || e.task)?.phase === k ? ' on' : ''), title: t + ' · 다시 누르면 해제', onclick: async () => { const v = (e.cur || e.task)?.phase === k ? null : k; if (await save({ phase: v }, v ? t : '진행 해제')) { e.rnoAuto = false; [...rSel.options].forEach((o) => { o.text = o.text.replace(' ·자동', ''); }); paintPh(); } } }, [k, el('span', { text: t })])));
@@ -109,11 +118,18 @@
     P.layer.querySelector('.pm').classList.add('rc-pm');
     P.layer.querySelector('.pm-f').classList.add('rc-f');
     // 블로거 가이드 보기(읽기 전용, 버전 선택) + 업체 메모
-    const ack = renewRed(e) ? el('button', { className: 'btn sm rc-ack', type: 'button', text: '확인 완료', title: `계약 ${e.total}회차 중 ${e.rno}회차 — 재계약 확인했으면 눌러서 빨간 표시 끄기`, onclick: async () => {
-      const { error } = await sb.from('companies').update({ camp_renew_ack: e.total }).eq('id', e.co.id);
-      if (error) { toast('저장 실패: ' + error.message); return; }
-      e.co.camp_renew_ack = e.total; (S.coAll || []).forEach((c) => { if (c.id === e.co.id) c.camp_renew_ack = e.total; }); ack.dataset.gone = '1'; ack.remove(); P.mark(); toast(`${e.co.name} 재계약 확인 완료`);
-    } }) : null;
+    // [확인 완료] 켜기/끄기 (2026-12-16~): 누르면 빨간 표시·재계약 임박에서 빠짐 · 다시 누르면 되살림 (companies.camp_renew_ack)
+    const ack = renewNear(e) ? el('button', { className: 'btn sm rc-ack', type: 'button' }) : null;
+    const paintAck = () => { const on = e.co.camp_renew_ack === e.total; ack.classList.toggle('on', on); ack.textContent = on ? '✓ 확인 완료' : '확인 완료'; ack.title = on ? '재계약 확인함 · 다시 누르면 빨간 표시·재계약 임박으로 되돌림' : `계약 ${e.total}회차 중 ${e.rno}회차 — 재계약 확인했으면 눌러서 빨간 표시 끄기`; };
+    if (ack) {
+      paintAck();
+      ack.onclick = async () => {
+        const on = e.co.camp_renew_ack === e.total, v = on ? null : e.total;
+        const { error } = await sb.from('companies').update({ camp_renew_ack: v }).eq('id', e.co.id);
+        if (error) { toast('저장 실패: ' + error.message); return; }
+        [e.co, ...(S.coAll || []).filter((c) => c.id === e.co.id && c !== e.co)].forEach((c) => { c.camp_renew_ack = v; }); paintAck(); P.mark(); toast(`${e.co.name} 재계약 ${on ? '확인 취소' : '확인 완료'}`);
+      };
+    }
     // 가이드 머리 오른쪽: [확인 완료] [선재계약] [가이드 복사]
     campLib().then(async () => { gBox.append(await window.CRM_CAMP.guideView(e.co, { before: el('span', { className: 'rc-acts' }, [ack, pre].filter(Boolean)) })); window.CRM_CAMP.memoSide(P.layer, e.co); }).catch(() => {});
   }

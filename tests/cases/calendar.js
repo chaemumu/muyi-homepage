@@ -56,7 +56,40 @@ module.exports = [
       assert.deepEqual(order.slice(-3), ['확인 완료', '선재계약', '가이드 복사']);
       await p.click('.rc-ack'); await p.waitForTimeout(400);
       assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === 10 && w.filt.id === 'c1'));
-      assert.equal(await p.$('.rc-ack'), null);
+      assert.equal(await p.textContent('.rc-ack'), '✓ 확인 완료', '누른 뒤에도 버튼 유지(켜짐)');
+      // 다시 누르면 확인 취소 → 빨간 표시·재계약 임박으로 되돌림
+      await p.click('.rc-ack'); await p.waitForTimeout(400);
+      assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === null && w.filt.id === 'c1'), '확인 취소 저장');
+      assert.equal(await p.textContent('.rc-ack'), '확인 완료');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      // 이미 확인한 지점도 팝업에 [✓ 확인 완료]가 보여 되살릴 수 있음
+      await p.locator('.cc', { hasText: '확인한 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.rc-ack.on');
+      await p.click('.rc-ack.on'); await p.waitForTimeout(400);
+      assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === null && w.filt.id === 'c3'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '모집 팀 수: 고르면 업체 기본으로도 저장 → 다음 달에도 유지 · 기본 없으면 지난달 값 표시',
+    async run({ browser, base }) {
+      const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], ...extra });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [co('t1', '팀 지점'), co('t2', '기본 지점', { camp_teams: 7 })],
+        camp_tasks: [{ company_id: 't1', cycle_on: '2020-01-05', step: '모집', due_on: '2020-01-05', target: 6 }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      await p.locator('.cc', { hasText: '팀 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.rc-teams'); await p.waitForTimeout(400);
+      assert.equal(await p.$eval('.rc-teams', (s) => s.options[s.selectedIndex].text), '6팀 모집 ·기본', '예전 달 값이 기본으로 보임');
+      await p.selectOption('.rc-teams', '4'); await p.waitForTimeout(400);
+      assert.ok((await writes(p, 'camp_tasks')).some((x) => x.payload.company_id === 't1' && x.payload.target === 4));
+      assert.ok((await writes(p, 'companies')).some((x) => x.op === 'update' && x.filt.id === 't1' && x.payload.camp_teams === 4), '업체 기본 저장');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      await p.locator('.cc', { hasText: '기본 지점' }).locator('.cc-n').first().click();
+      await p.waitForSelector('.rc-teams');
+      assert.equal(await p.$eval('.rc-teams', (s) => s.options[s.selectedIndex].text), '7팀 모집 ·기본');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
