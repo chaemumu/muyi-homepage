@@ -361,13 +361,18 @@
     return [...cs].filter((x) => x && x <= dl && !skip.has(x)).sort().pop() || dl;
   };
   // ── 체험단 일정 만들기: [from, to] 사이에 날짜가 걸리는 단계 (모집·발표·마감은 모집일에서, 2차마감은 마감 인원 부족 시 저장된 행) ──
+  const CO_COLS = 'id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type,run_status';
   async function campEvents(from, to) {
     const cfg = await loadCfg();
     const maxOff = Math.max(cfg.off.발표 || 0, (cfg.off.마감 || 0) + (cfg.off['2차마감'] || 0), 0);
-    const [co, tk] = await Promise.all([
-      sb.from('companies').select('id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type').eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
+    const [co0, perm, tk, rc] = await Promise.all([
+      sb.from('companies').select(CO_COLS).eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
+      // 영구 지점(계약 회차 0, 용강림·가야국수) = 계약과 관계없음 → 계약 상태·단계와 상관없이 매월 모집 유지 (2026-12-16~, 상태가 '계약종료'로 바뀌면 통째로 사라지던 문제)
+      sb.from('companies').select(CO_COLS).eq('camp_round_total', 0).limit(500),
       sb.from('camp_tasks').select('*').gte('cycle_on', addDays(from, -maxOff - 31)).lte('cycle_on', to).limit(5000),
+      sb.from('rounds').select('company_id,cycle_on').not('cycle_on', 'is', null).gte('cycle_on', addDays(from, -maxOff - 31)).lte('cycle_on', to).limit(5000),
     ]);
+    const co = { data: [...(co0.data || []), ...(perm.data || []).filter((c) => c.camp_round_total === 0 && !(co0.data || []).some((x) => x.id === c.id))] };
     const tasks = new Map((tk.data || []).map((t) => [`${t.company_id}|${t.cycle_on}|${t.step}`, t]));
     const camp = (co.data || []).filter((c) => (c.recruit_days || []).length);
     const byId = new Map((co.data || []).map((c) => [c.id, c]));
@@ -394,16 +399,25 @@
         if (!ann && !aOff && cycle >= cfg.start && cycle <= to) pending.push({ co: c, cycle, step: '발표', due: null, recruit: tM?.due_on || cycle, task: tA, done: false });
       }
     }
-    // 달력에서 두 번 클릭해 직접 추가한 회차 (매월 모집일과 다른 날·모집일 없는 업체): camp_tasks 행만으로 일정
+    // 계약 종료·홀딩 업체(2026-12-16~): 매월 모집은 안 만들고, 달력에 직접 추가한 회차(보상 회차 등)만 표시 — 그 업체 정보를 따로 불러옴
+    //  지난 기록은 계약 상태·매월 모집일과 상관없이 그대로 보임: 저장된 일정(camp_tasks) + 명단 저장된 회차(rounds.cycle_on) (지난 데이터는 안 고침)
+    const ended = [...new Set([...(tk.data || []).filter((t) => !t.skipped), ...(rc.data || [])].map((t) => t.company_id).filter((id) => !byId.has(id)))];
+    for (let i = 0; i < ended.length; i += 150) {
+      const { data } = await sb.from('companies').select(CO_COLS).in('id', ended.slice(i, i + 150)).eq('stage', '결제');
+      (data || []).forEach((c) => { c._ended = true; byId.set(c.id, c); });
+    }
+    // 달력에서 두 번 클릭해 직접 추가한 회차 (매월 모집일과 다른 날·모집일 없는 업체·계약 종료 업체): camp_tasks 행만으로 일정
     const adhoc = new Map();
     const skip = new Set((tk.data || []).filter((t) => t.skipped).map((t) => `${t.company_id}|${t.cycle_on}`));
     (tk.data || []).filter((t) => ['모집', '발표', '마감'].includes(t.step) && byId.has(t.company_id) && !gen.has(`${t.company_id}|${t.cycle_on}`) && !skip.has(`${t.company_id}|${t.cycle_on}`))
       .forEach((t) => { const k = `${t.company_id}|${t.cycle_on}`; if (!adhoc.has(k)) adhoc.set(k, {}); adhoc.get(k)[t.step] = t; });
+    (rc.data || []).filter((r) => byId.has(r.company_id) && !gen.has(`${r.company_id}|${r.cycle_on}`) && !skip.has(`${r.company_id}|${r.cycle_on}`)) // 명단만 있는 회차(모집일을 바꾸거나 없앤 뒤의 지난 회차)
+      .forEach((r) => { const k = `${r.company_id}|${r.cycle_on}`; if (!adhoc.has(k)) adhoc.set(k, {}); adhoc.get(k).r = true; });
     adhoc.forEach((g, k) => {
       const c = byId.get(k.split('|')[0]), cycle = k.split('|')[1];
       const aOff = !!g.발표?.skipped, ann = aOff ? null : g.발표?.due_on || null, dl = g.마감?.skipped ? null : g.마감?.due_on || (ann ? addDays(ann, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)) : null);
       const push = (step, due, t) => { if (due && due >= from && due <= to) ev.push({ co: c, cycle, step, due, task: t, rec: g.모집, done: !!t?.done_at, ann, dl, adhoc: true }); };
-      if (g.모집) push('모집', g.모집.due_on || cycle, g.모집);
+      if (g.모집 || g.r) push('모집', g.모집?.due_on || cycle, g.모집);
       push('발표', ann, g.발표); push('마감', dl, g.마감);
     });
     // 2차마감: 마감에서 인원이 모자라면 생긴 행
@@ -711,8 +725,16 @@
   async function addCamp(step, name, d) {
     const cfg = await loadCfg();
     if (!S.coAll) await campEvents(d, d);
-    const co = findCo(name, S.coAll);
-    if (!co) { toast(`'${name}' — 진행 중인 체험단 업체에서 찾지 못해 메모로 남겼습니다 (업체명 확인)`); return false; } // 업체가 아니면 메모로
+    let co = findCo(name, S.coAll);
+    if (!co) { // 계약 종료·홀딩 업체도 보상 회차 등으로 등록 가능 (2026-12-16~, 매월 모집은 안 생기고 이 회차만)
+      const { data } = await sb.from('companies').select(CO_COLS).eq('stage', '결제').limit(3000);
+      const f = findCo(name, (data || []).filter((c) => c.run_status !== '진행 중'));
+      if (f) {
+        if (!confirm(`${f.name}은(는) '${f.run_status || '진행 중 아님'}' 업체입니다.\n보상 회차 등으로 ${md(d)} ${step} 일정을 추가할까요?\n(매월 모집은 생기지 않고 이 회차만 달력에 표시)`)) return true;
+        f._ended = true; co = f;
+      }
+    }
+    if (!co) { toast(`'${name}' — 계약 업체에서 찾지 못해 메모로 남겼습니다 (업체명 확인)`); return false; } // 업체가 아니면 메모로
     const { ev } = await campEvents(addDays(d, -90), addDays(d, 60));
     const cycles = [...new Set(ev.filter((e) => e.co.id === co.id).map((e) => e.cycle))].filter((c) => c <= d).sort();
     const cycle = step === '모집' ? d : (cycles[cycles.length - 1] || d);
@@ -867,7 +889,7 @@
 
   // 재계약 임박 (2026-11-27~): 계약 회차 − 진행 회차 ≤ 1 → 모집 칩 회차 빨간색 · 모집 팝업 [확인 완료]로 끔(companies.camp_renew_ack = 그 계약 회차)
   //  해당 지점은 재계약 · 홀딩 칸 가운데 '재계약 임박' 칸에 표시 (저장 안 함, 확인 완료하면 빠짐)
-  const renewNear = (e) => e.step === '모집' && !!e.rno && !!e.total && e.total - e.rno <= 1 && (e.renewed || !preQ(e.co)); // 선재계약 있으면 표시 안 함
+  const renewNear = (e) => e.step === '모집' && !e.co._ended && !!e.rno && !!e.total && e.total - e.rno <= 1 && (e.renewed || !preQ(e.co)); // 선재계약 있으면 표시 안 함
   const renewRed = (e) => renewNear(e) && e.co.camp_renew_ack !== e.total;
   // 재계약 임박 칸: 업체마다 오늘까지 가장 최근 모집 회차 기준 (오늘 업무·다른 달을 봐도 같은 목록)
   async function renewSoon(today) {
@@ -968,7 +990,7 @@
       const phs = !e.extra && ((e.cur ? e.cur.phase : ownRec(e)?.phase) || '');
       const red = !e.extra && renewRed({ ...e, step: '모집' });
       if (!e.extra && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (red ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${red ? ' · 재계약 임박 (모집 팝업 [확인 완료]로 끄기)' : ''}${e.step !== '모집' ? ' — 모집 달력과 같음' : ''}` }));
-      b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name, title: `${e.step} · ${e.co.name}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
+      b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name + (e.co._ended ? ' (종료)' : ''), title: `${e.step} · ${e.co.name}${e.co._ended ? ` · ${e.co.run_status || '계약 종료'} (보상 회차 등 직접 추가한 회차)` : ''}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
       if (!e.extra) b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'camp', e, label: e.co.name }, b.closest('.pm-layer')); b.classList.add('dragging'); }); // 추가 명단 마감은 끌어 옮기지 않음(회차 마감이 움직이지 않게)
       b.addEventListener('dragend', () => { b.classList.remove('dragging'); endDrag(b.closest('.pm-layer')); });
       return b;

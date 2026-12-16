@@ -115,6 +115,45 @@ module.exports = [
     },
   },
   {
+    name: '계약 종료 업체: 매월 모집은 안 생김 · 직접 추가한 회차(보상 회차)만 (종료) 표시 · 재계약 임박 제외 · 두 번 클릭으로 추가(확인)',
+    async run({ browser, base }) {
+      const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [co('e1', '보상 지점', { run_status: '계약종료' }), co('e2', '끝난 지점', { run_status: '계약종료' })],
+        camp_tasks: [{ company_id: 'e1', cycle_on: ym + '08', step: '모집', due_on: ym + '08', label: '10' }],
+      } });
+      p.on('dialog', (d) => d.accept());
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const chips = await p.$$eval('.cc', (cs) => cs.map((c) => ({ t: c.innerText.replace(/\n/g, ' '), red: !!c.querySelector('.cc-lb.renew') })));
+      assert.equal(chips.length, 1, JSON.stringify(chips)); assert.match(chips[0].t, /보상 지점 \(종료\)/); assert.equal(chips[0].red, false, '계약 종료 = 재계약 임박 아님');
+      assert.equal(await p.locator('.hb-soon .hb-row').count(), 0);
+      // 계약 종료 업체 이름으로 두 번 클릭 추가 → 확인 → 그날 모집 회차 저장
+      await p.locator(`.cal-day[data-d="${ym}12"]`).dblclick({ position: { x: 20, y: 60 } });
+      await p.fill('.mk-in', '끝난 지점'); await p.press('.mk-in', 'Enter'); await p.waitForTimeout(800);
+      assert.ok((await writes(p, 'camp_tasks')).some((w) => w.payload.company_id === 'e2' && w.payload.cycle_on === ym + '12' && w.payload.step === '모집'), '계약 종료 업체도 모집 추가');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '영구 지점 = 계약 상태와 무관하게 매월 모집 유지 · 지난 회차는 매월 모집일이 없어져도 그대로 (명단·일정 저장분)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [
+          { id: 'y', name: '영구 지점', stage: '결제', run_status: '계약종료', service_type: '체험단 패키지', recruit_days: [4], camp_round_total: 0 },
+          { id: 'n', name: '모집일 없앤 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [], camp_round_total: 10 },
+        ],
+        rounds: [{ id: 'r1', company_id: 'n', cycle_on: ym + '08', recruit_on: ym + '08', round_no: 3, state: '진행' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const chips = await p.$$eval('.cc', (cs) => cs.map((c) => c.closest('.cal-day')?.dataset.d + ' ' + c.innerText.replace(/\n/g, ' ')));
+      assert.ok(chips.some((t) => t.startsWith(ym + '04') && t.includes('영구 지점') && !/종료/.test(t)), JSON.stringify(chips));
+      assert.ok(chips.some((t) => t.startsWith(ym + '08') && t.includes('모집일 없앤 지점')), '명단 있는 지난 회차는 그대로 ' + JSON.stringify(chips));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 팀 수: 고르면 업체 기본으로도 저장 → 다음 달에도 유지 · 기본 없으면 지난달 값 표시',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], ...extra });
