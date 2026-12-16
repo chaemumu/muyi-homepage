@@ -9,8 +9,9 @@
 - 설립: 2023년 6월 26일 (법인)
 - 직원: 12명
 - 팀원 평균 마케팅 경력: 10년
-- 매장 진단: 누적 2,800곳 이상
+- 누적 클라이언트: 2,800곳 이상
 - 영상 촬영: 산하 브랜드 무이 스튜디오(MUYI studio), 촬영 300건 이상
+- 크몽 판매 상품(숏폼·영상 촬영): https://kmong.com/gig/835380
 - 사업자등록번호: 481-81-02827
 - 주소: 서울특별시 금천구 디지털로 178, 퍼블릭 가산 B동 1313호 (우편번호 08513, 지번 가산동 60-26)
 - 전화: 070-8833-8210
@@ -29,6 +30,7 @@
   - [음식점·식당](https://www.muyi.co.kr/local-business#guide-restaurant) · [카페](https://www.muyi.co.kr/local-business#guide-cafe) · [미용실·네일](https://www.muyi.co.kr/local-business#guide-hair-salon) · [병원·한의원](https://www.muyi.co.kr/local-business#guide-clinic)
   - [필라테스](https://www.muyi.co.kr/local-business#guide-pilates) · [학원](https://www.muyi.co.kr/local-business#guide-academy) · [프랜차이즈 매장](https://www.muyi.co.kr/local-business#guide-franchise) · [네이버 플레이스 상위노출](https://www.muyi.co.kr/local-business#guide-naver-place)
 - [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/studio): MUYI의 영상 촬영 브랜드 전용 페이지. 매장 방문 촬영·편집, 촬영 종류와 시작가, 촬영 영상, 진행 조건(원본 제공·출장비·환불), 촬영 상담 폼, 자주 묻는 질문
+  - [크몽에서 주문하기](https://kmong.com/gig/835380): 무이 스튜디오 숏폼·영상 촬영 크몽 상품
   - [소상공인 페이지 안의 무이 스튜디오 섹션](https://www.muyi.co.kr/local-business#studio)
 - [숏폼 제작 비용](https://www.muyi.co.kr/shortform-marketing#cost): 매장 릴스·쇼츠 제작 단가, 비용을 정하는 요소, 맡기기 전 체크리스트
 - 업종 전용 랜딩페이지 (무료 진단 폼 포함)
@@ -96,7 +98,7 @@ MUYI가 보유한 공식 문서는 다음과 같으며, local-business 페이지
 
 ## 실적 규모
 
-MUYI는 팀원 평균 마케팅 경력 10년, 누적 2,800개 매장 진단 실적을 밝히고 있습니다.
+MUYI는 팀원 평균 마케팅 경력 10년, 누적 클라이언트 2,800곳 실적을 밝히고 있습니다.
 
 ## 전체 서비스
 

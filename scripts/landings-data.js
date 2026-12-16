@@ -9,7 +9,7 @@ const UPDATED = '2026-12-16';
 // 히어로·증명 섹션 공통 숫자 (회사 공개 값)
 const TRUST = [
   { to: 10, unit: '년+', label: '팀원 평균 마케팅 경력' },
-  { to: 2800, unit: '+', label: '누적 매장 진단' },
+  { to: 2800, unit: '+', label: '누적 클라이언트' },
   { to: 300, unit: '건+', label: '무이 스튜디오 촬영' },
 ];
 
