@@ -15,7 +15,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 //   ④ 실행 시간이 길면(110초) 남은 질문을 자기 자신에게 넘겨 이어서 실행 (Free 플랜 백그라운드 150초 제한)
 // v5(2026-12-08) CORS: 브라우저([지금 실행])의 OPTIONS 사전 요청이 405로 막혀 실행이 안 되던 문제 수정 — OPTIONS 204 + 모든 응답에 CORS 헤더
 // v6(2026-12-16) 건너뛴 이유가 안 보이던 문제(11/30~ 3개 엔진 모두 크레딧·한도로 조용히 건너뜀):
-//   ① 엔진별 마지막 실행 상태를 crm_settings 'ai_vis_status'에 기록 {engine: {week, at, state, reason, ok, fails, total}} → 화면·주간 리포트에 표시
+//   ① 엔진별 마지막 실행 상태를 crm_settings 'ai_vis_status:<engine>'에 기록 {week, at, state, reason, ok, fails, total} → 화면·주간 리포트에 표시
 //   ② 주간 리포트는 결과가 없어도 '건너뜀: 크레딧 부족' 같은 상태를 보냄
 //   ③ 질문 1,000개까지 — 건너뛰는 판단·이어서 실행은 그대로, fallbacks는 지원 모델(opus·sonnet·fable)에만
 const KW = 'https://api.kakaowork.com/v1';
@@ -139,11 +139,10 @@ async function clearFailedWeek(sb: any, week: string, engine: string) {
   if (data?.length && data.every((r: any) => r.error)) await sb.from('ai_visibility').delete().eq('run_week', week).eq('engine', engine);
 }
 
-// 엔진별 마지막 실행 상태 (화면 타일·주간 리포트용). 같은 행을 엔진들이 동시에 고치므로 읽고 그 엔진 칸만 바꿔 씀
+// 엔진별 마지막 실행 상태 (화면 타일·주간 리포트용). 엔진마다 행을 따로 둠(ai_vis_status:<engine>) — [전체] 실행 때 동시에 써도 서로 덮어쓰지 않게
 async function setStatus(sb: any, engine: string, st: Record<string, unknown>) {
-  const { data } = await sb.from('crm_settings').select('value').eq('key', 'ai_vis_status').maybeSingle();
-  const value = { ...(data?.value || {}), [engine]: { ...st, at: new Date().toISOString() } };
-  const { error } = await sb.from('crm_settings').upsert({ key: 'ai_vis_status', value, updated_at: new Date().toISOString() });
+  const value = { ...st, at: new Date().toISOString() };
+  const { error } = await sb.from('crm_settings').upsert({ key: `ai_vis_status:${engine}`, value, updated_at: new Date().toISOString() });
   if (error) console.error('AI_VIS_STATUS', engine, error.message);
 }
 // API 오류 → 사람이 읽을 이유
@@ -237,8 +236,8 @@ async function report(sb: any) {
     rows.push(...(data || []));
     if (!data || data.length < 1000) break;
   }
-  const { data: stRow } = await sb.from('crm_settings').select('value').eq('key', 'ai_vis_status').maybeSingle();
-  const status = stRow?.value || {};
+  const { data: stRows } = await sb.from('crm_settings').select('key,value').in('key', ['openai', 'gemini', 'claude'].map((e) => `ai_vis_status:${e}`));
+  const status: any = Object.fromEntries((stRows || []).map((r: any) => [r.key.split(':')[1], r.value]));
   const skippedNow = ['openai', 'gemini', 'claude'].filter((e) => status[e]?.week === week && status[e]?.state === 'skipped');
   if (!rows.some((r: any) => r.run_week === week) && !skippedNow.length) return 'no data this week';
   const lines: string[] = [];

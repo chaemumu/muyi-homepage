@@ -2,7 +2,7 @@
 // 데이터: ai_visibility (Edge Function `ai-visibility`가 매주 월 07:30~07:50 KST 저장, 08:10 카카오워크 요약)
 // 질문: crm_settings 'ai_vis_questions' [{g,q}] · 모델·언급 규칙: 'ai_vis_config'
 // 화면: window.CRM_AI.mount(container). admin.html의 sb·el·toast 사용
-// 엔진 상태: crm_settings 'ai_vis_status' (함수가 기록 — 건너뜀·실패 이유를 타일에 표시). 질문 최대 1,000개 → 목록은 가벼운 칸만 1,000줄씩 이어 읽고 답변 원문은 줄을 누를 때 읽음
+// 엔진 상태: crm_settings 'ai_vis_status:<engine>' (함수가 기록 — 건너뜀·실패 이유를 타일에 표시). 질문 최대 1,000개 → 목록은 가벼운 칸만 1,000줄씩 이어 읽고 답변 원문은 줄을 누를 때 읽음
 (function () {
   const css = `
 .ai-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -127,9 +127,9 @@
     try {
       const [r, st] = await Promise.all([
         fetchAll(() => sb.from('ai_visibility').select('id,run_week,engine,model,q_group,question,mentioned,rank,error').gte('run_week', since)),
-        sb.from('crm_settings').select('value').eq('key', 'ai_vis_status').maybeSingle(),
+        sb.from('crm_settings').select('key,value').in('key', ENG.map(([k]) => `ai_vis_status:${k}`)),
       ]);
-      rows = r; status = st?.data?.value || {};
+      rows = r; status = Object.fromEntries((st?.data || []).map((x) => [x.key.split(':')[1], x.value]));
     } catch (e) { box.replaceChildren(el('div', { className: 'hint', text: '불러오지 못했습니다: ' + (e.message || e) })); return; }
     const weeks = [...new Set(rows.map((r) => r.run_week))].sort().reverse();
     const reload = () => mount(box);

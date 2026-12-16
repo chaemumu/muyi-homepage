@@ -23,7 +23,7 @@ module.exports = [
         openai: { week: WEEK, state: 'skipped', reason: '크레딧·결제 한도 없음 — 충전 필요', at: '2026-12-16T05:00:00Z' },
         gemini: { week: WEEK, state: 'ok', ok: 20, fails: 0, total: 20, at: '2026-12-16T05:00:00Z' },
       };
-      const p = await adminPage(browser, base, { data: { ai_visibility: rowsFor('gemini', 20), crm_settings: [{ key: 'ai_vis_status', value: status }] } });
+      const p = await adminPage(browser, base, { data: { ai_visibility: rowsFor('gemini', 20), crm_settings: Object.entries(status).map(([k, value]) => ({ key: `ai_vis_status:${k}`, value })) } });
       await openAi(p);
       const r = await p.evaluate(() => ({ warn: document.querySelector('#aiTest .ai-warn')?.innerText || '', tiles: [...document.querySelectorAll('#aiTest .ai-tile')].slice(0, 3).map((t) => t.innerText) }));
       assert.match(r.warn, /Claude: 실행 못 함 · 크레딧/);
@@ -37,7 +37,7 @@ module.exports = [
   {
     name: '결과가 전혀 없어도 건너뜀 이유가 보임',
     async run({ browser, base }) {
-      const p = await adminPage(browser, base, { data: { ai_visibility: [], crm_settings: [{ key: 'ai_vis_status', value: { claude: { week: WEEK, state: 'skipped', reason: '크레딧·결제 한도 없음 — 충전 필요', at: '2026-12-16T05:00:00Z' } } }] } });
+      const p = await adminPage(browser, base, { data: { ai_visibility: [], crm_settings: [{ key: 'ai_vis_status:claude', value: { week: WEEK, state: 'skipped', reason: '크레딧·결제 한도 없음 — 충전 필요', at: '2026-12-16T05:00:00Z' } }] } });
       await openAi(p);
       const t = await p.$eval('#aiTest', (b) => b.innerText);
       assert.match(t, /Claude: 실행 못 함/); assert.match(t, /아직 결과가 없습니다/);
