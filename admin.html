@@ -122,6 +122,10 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .tab.on .n{background:var(--t1);color:var(--surface)}
 .tab .dot{width:7px;height:7px;border-radius:50%;background:var(--c)}
 
+/* 임시: 문의함 안 누락 점검 탭 (DB 정리 끝나면 삭제) */
+.ib-switch{padding:0 24px;margin:0;background:var(--surface)}
+@media (max-width:700px){.ib-switch{padding:0 12px}}
+
 /* 필터 줄 */
 .filters{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px dashed var(--line-strong);border-radius:14px;background:transparent;color:var(--t2);font-weight:500;font-size:12px}
@@ -493,7 +497,6 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="leads"><svg class="i"><use href="#i-store"/></svg>가망 업체</button>
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
       <div class="nav-sec">관리</div>
-      <button class="mi" data-page="check"><svg class="i"><use href="#i-check"/></svg>누락 점검</button>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
       <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
@@ -518,6 +521,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         <button class="btn" id="csv"><svg class="i"><use href="#i-dl"/></svg>CSV</button>
         <button class="btn primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>문의 등록</button>
       </header>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab on" data-page="inbox">문의</button><button class="tab" data-page="check">누락 점검</button></nav>
       <div class="pg">
         <form class="add-form" id="addForm" hidden>
           <input class="fi" name="name" placeholder="이름 또는 업체명" required>
@@ -576,6 +580,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 
     <div id="pg-check" hidden>
       <header class="topbar"><h1>누락 점검</h1><span class="count">결제일·담당자·연락처·주소가 빈 업체만 모아 바로 입력</span></header>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab" data-page="inbox">문의</button><button class="tab on" data-page="check">누락 점검</button></nav>
       <div class="pg stack" id="checkBody"></div>
     </div>
 
@@ -1069,7 +1074,7 @@ $('q').oninput = (e) => { filter.q = e.target.value; render(); };
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '누락 점검'], ['perf', '광고 성과']];
+const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1240,7 +1245,7 @@ function showPage(p, { push = true } = {}) {
   if (p !== 'calendar') window.CRM_COMPANIES?.closeOverlay?.(); // 캘린더 위에 연 업체 패널은 다른 화면으로 가면 닫음
   page = p;
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
-  document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === p));
+  document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
     loadScript('/assets/crm-companies.js?v=26').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
@@ -1260,7 +1265,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'check') loadScript('/assets/crm-check.js?v=2').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=4').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
-document.querySelectorAll('.mi[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
+document.querySelectorAll('.mi[data-page], .ib-switch .tab[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
 $('homeLink').onclick = (e) => { e.preventDefault(); showPage('calendar'); };
 async function routeFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));

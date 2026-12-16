@@ -19,6 +19,12 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: data(), hash: '#check' });
       await p.waitForSelector('.ck-tbl tbody tr');
+      assert.equal(await p.locator('.mi[data-page=check]').count(), 0, '사이드바 단독 메뉴 없음');
+      assert.equal(await p.locator('.mi.active').getAttribute('data-page'), 'inbox', '문의함 메뉴가 활성');
+      await p.click('#pg-check .ib-switch .tab[data-page=inbox]');
+      assert.equal(await p.locator('#pg-inbox').isVisible(), true, '문의 탭으로 이동');
+      await p.click('#pg-inbox .ib-switch .tab[data-page=check]');
+      await p.waitForSelector('.ck-tbl tbody tr');
       const names = await p.$$eval('.ck-name', (n) => n.map((x) => x.textContent));
       assert.deepEqual(names, ['A식당'], '채워진 업체·종료 업체는 안 보임');
       await p.fill('.ck-tbl tbody tr input[type=date]', '2026-12-01');
