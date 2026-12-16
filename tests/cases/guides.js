@@ -74,6 +74,25 @@ module.exports = [
     },
   },
   {
+    name: '업종 가이드 접힘: 처음엔 탭만 · [펼치기]·탭 클릭으로 열림 · 섹션 순서',
+    run: async ({ browser, base }) => {
+      const page = await open(browser, base, 'local-business.html');
+      const ids = await page.$$eval('main > section, main > .fold > section', (ss) => ss.map((s) => s.id));
+      assert.deepEqual(ids, ['hero', 'pain', 'cred', 'creds', 'cases', 'diag', 'cta', 'guide', 'studio', 'faq'], '섹션 순서');
+      assert.ok(await page.isVisible('#gdt-cafe'), '탭은 보임');
+      assert.ok(!(await page.isVisible('#guide-restaurant')), '상세 글은 접힘');
+      assert.equal(await page.locator('#guide-restaurant .gd-q').count(), 1, '내용은 DOM에 그대로');
+      await page.click('#guideFold .fold-btn');
+      assert.ok(await page.isVisible('#guide-restaurant'), '펼치기 → 보임');
+      assert.ok(!(await page.isVisible('#guideFold .fold-btn')), '펼친 뒤 버튼 숨김');
+      const p2 = await open(browser, base, 'local-business.html');
+      await p2.click('#gdt-clinic');
+      assert.ok(await p2.isVisible('#guide-clinic'), '탭 클릭 → 펼침');
+      assert.deepEqual([...page.errors, ...p2.errors], []);
+      await page.context().close(); await p2.context().close();
+    },
+  },
+  {
     name: 'shortform-marketing: 비용 섹션 · FAQPage = 화면 질문',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'shortform-marketing.html');
