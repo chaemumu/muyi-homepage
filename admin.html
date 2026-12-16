@@ -88,6 +88,11 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .mi.active{background:var(--surface);color:var(--t1);font-weight:600;box-shadow:0 0 0 1px var(--line),var(--sh)}
 .mi.active svg{color:var(--t1)}
 .mi-badge.alert{background:var(--red)}
+.mi-m{margin-left:auto;font-size:10px;font-weight:700;line-height:1;padding:3px 6px;border-radius:8px;background:color-mix(in srgb,#7C3AED 14%,var(--surface));color:#6D28D9;white-space:nowrap}
+.mi-m+.mi-badge{margin-left:6px}
+.m-pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;background:color-mix(in srgb,#7C3AED 14%,var(--surface));color:#6D28D9;white-space:nowrap}
+[data-theme=dark] .mi-m,[data-theme=dark] .m-pill{color:#C4B5FD}
+.nav-sec .m-hint{font-weight:500;color:#6D28D9}
 .mi-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:18px;padding:0 6px;border-radius:9px;display:grid;place-items:center}
 .sb-foot{margin-top:auto;padding:10px;border-top:1px solid var(--line)}
 .me{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r)}
@@ -496,9 +501,9 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="check"><svg class="i"><use href="#i-check"/></svg>누락 점검</button>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
-      <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
-      <button class="mi" data-page="import" id="navImport" hidden><svg class="i"><use href="#i-upload"/></svg>가져오기</button>
-      <button class="mi" data-page="accounts" id="navAccounts" hidden><svg class="i"><use href="#i-user"/></svg>계정 관리</button>
+      <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-m" title="마스터만 사용할 수 있는 메뉴">👑 마스터</span><span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
+      <button class="mi" data-page="import" id="navImport" hidden><svg class="i"><use href="#i-upload"/></svg>가져오기<span class="mi-m" title="마스터만 사용할 수 있는 메뉴">👑 마스터</span></button>
+      <button class="mi" data-page="accounts" id="navAccounts" hidden><svg class="i"><use href="#i-user"/></svg>계정 관리<span class="mi-m" title="마스터만 사용할 수 있는 메뉴">👑 마스터</span></button>
     </nav>
     <div class="sb-foot">
       <div class="me">
@@ -550,12 +555,12 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
     <div id="pg-clients" hidden></div>
 
     <div id="pg-settle" hidden>
-      <header class="topbar"><h1>정산</h1><span class="count">대표 전용 · 매출 원장 · 월 정산 · 단가표</span></header>
+      <header class="topbar"><h1>정산</h1><span class="m-pill">👑 마스터 전용</span><span class="count">대표 전용 · 매출 원장 · 월 정산 · 단가표</span></header>
       <div class="pg stack" id="settleBody"></div>
     </div>
 
     <div id="pg-import" hidden>
-      <header class="topbar"><h1>가져오기</h1><span class="count">대표 전용 · 엑셀·노션 데이터를 업체 DB로</span></header>
+      <header class="topbar"><h1>가져오기</h1><span class="m-pill">👑 마스터 전용</span><span class="count">대표 전용 · 엑셀·노션 데이터를 업체 DB로</span></header>
       <div class="pg stack" id="importBody"></div>
     </div>
 
@@ -570,7 +575,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
     </div>
 
     <div id="pg-accounts" hidden>
-      <header class="topbar"><h1>계정 관리</h1><span class="count">대표 전용 · 팀원 비밀번호 재설정</span></header>
+      <header class="topbar"><h1>계정 관리</h1><span class="m-pill">👑 마스터 전용</span><span class="count">대표 전용 · 팀원 비밀번호 재설정</span></header>
       <div class="pg stack" id="accountsBody"></div>
     </div>
 
@@ -1257,7 +1262,7 @@ function showPage(p, { push = true } = {}) {
   }
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=1').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=2').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
-  if (p === 'check') loadScript('/assets/crm-check.js?v=2').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
+  if (p === 'check') loadScript('/assets/crm-check.js?v=3').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=5').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));

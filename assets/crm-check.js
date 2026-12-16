@@ -12,6 +12,8 @@
 .ck-tbl{width:100%;border-collapse:collapse;min-width:900px}
 .ck-tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--t3);padding:0 8px;height:36px;border-bottom:1px solid var(--line-strong);background:var(--muted);white-space:nowrap;position:sticky;top:0}
 .ck-tbl td{padding:6px 8px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+select.ck-master{border-color:color-mix(in srgb,#7C3AED 45%,var(--line))!important;background-color:color-mix(in srgb,#7C3AED 6%,var(--surface))}
+select.ck-master:disabled{opacity:1;color:var(--t2);cursor:not-allowed}
 .ck-tbl .fi{height:36px;font-size:14px;min-width:0;padding:0 8px}
 .ck-tbl td.miss .fi{background:#FEF2F2;border-color:#FCA5A5}
 .ck-tbl td.ok .fi{background:#F0FDF4;border-color:#86EFAC}
@@ -108,7 +110,7 @@
   function ownerCell(c, key, nameKey, label) {
     const td = el('td'); td.setAttribute('data-l', label);
     const masterOnly = key === 'sales_owner';
-    const sel = el('select', { className: 'fi', disabled: masterOnly && !S.master, title: masterOnly && !S.master ? '영업 담당은 마스터만 지정할 수 있습니다' : '' }, [
+    const sel = el('select', { className: masterOnly ? 'fi ck-master' : 'fi', disabled: masterOnly && !S.master, title: masterOnly && !S.master ? '영업 담당은 마스터만 지정할 수 있습니다' : '' }, [
       el('option', { value: '', text: c[nameKey] && !c[key] ? c[nameKey] : '미배정' }),
       ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === c[key] }))]);
     mark(td, !!(c[key] || c[nameKey]));
@@ -197,7 +199,7 @@
     const clients = S.scope === 'clients';
     const heads = clients ? ['업체', '결제일', '영업 담당', '관리 담당', '연락처', '주소', '구분', '고객 유형'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
     const body = list.length
-      ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
+      ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h === '영업 담당' ? '영업 담당 👑' : h, title: h === '영업 담당' ? '마스터만 지정·변경할 수 있습니다' : '' })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
       : el('div', { className: 'ck-empty card', text: '🎉 이 항목은 누락된 업체가 없습니다' });
     S.out.replaceChildren(...[body, list.length > 300 ? el('div', { className: 'ck-note', text: `${list.length}곳 중 300곳만 표시 — 입력 후 새로고침하면 다음 업체가 나옵니다` }) : null].filter(Boolean));
     refreshCounts();
