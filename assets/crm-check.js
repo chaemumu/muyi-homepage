@@ -8,7 +8,7 @@
 .ck-bar .chip b{color:var(--red)}
 .ck-bar .chip.on b{color:inherit}
 .ck-note{font-size:13px;color:var(--t2)}
-.ck-wrap{overflow-x:auto}
+.ck-wrap,.ck-wrap.card{overflow-x:auto;max-width:100%}
 .ck-tbl{width:100%;border-collapse:collapse;min-width:900px}
 .ck-tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--t3);padding:0 8px;height:36px;border-bottom:1px solid var(--line-strong);background:var(--muted);white-space:nowrap;position:sticky;top:0}
 .ck-tbl td{padding:6px 8px;border-bottom:1px solid var(--line-2);vertical-align:middle}
@@ -106,8 +106,8 @@
   }
 
   function ownerCell(c, key, nameKey, label) {
-    const td = el('td'); td.setAttribute('data-l', label);
     const masterOnly = key === 'sales_owner';
+    const td = el('td'); td.setAttribute('data-l', masterOnly ? label + ' 👑' : label);
     const sel = el('select', { className: 'fi', disabled: masterOnly && !S.master, title: masterOnly && !S.master ? '영업 담당은 마스터만 지정할 수 있습니다' : '' }, [
       el('option', { value: '', text: c[nameKey] && !c[key] ? c[nameKey] : '미배정' }),
       ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === c[key] }))]);
@@ -197,7 +197,7 @@
     const clients = S.scope === 'clients';
     const heads = clients ? ['업체', '결제일', '영업 담당', '관리 담당', '연락처', '주소', '구분', '고객 유형'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
     const body = list.length
-      ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
+      ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h === '영업 담당' ? '영업 담당 👑' : h, title: h === '영업 담당' ? '마스터만 지정·변경' : '' })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
       : el('div', { className: 'ck-empty card', text: '🎉 이 항목은 누락된 업체가 없습니다' });
     S.out.replaceChildren(...[body, list.length > 300 ? el('div', { className: 'ck-note', text: `${list.length}곳 중 300곳만 표시 — 입력 후 새로고침하면 다음 업체가 나옵니다` }) : null].filter(Boolean));
     refreshCounts();
