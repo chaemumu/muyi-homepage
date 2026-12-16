@@ -54,12 +54,19 @@ module.exports = [
       await p.waitForSelector('.rc-ack');
       const order = await p.$$eval('.gv .ca-sec button', (bs) => bs.map((b) => b.innerText));
       assert.deepEqual(order.slice(-3), ['확인 완료', '선재계약', '가이드 복사']);
-      await p.click('.rc-ack'); await p.waitForTimeout(400);
+      await p.click('.rc-ack'); await p.waitForSelector('.rc-ack-memo');
+      // 메모 확인 창: [취소]면 아무것도 저장 안 함
+      await p.locator('.pm-layer').last().locator('button', { hasText: '취소' }).click(); await p.waitForTimeout(200);
+      assert.equal((await writes(p, 'companies')).filter((w) => 'camp_renew_ack' in w.payload).length, 0);
+      await p.click('.rc-ack'); await p.waitForSelector('.rc-ack-memo');
+      await p.fill('.rc-ack-memo', '12월 말 통화 예정'); await p.click('.rc-ack-ok'); await p.waitForTimeout(400);
       assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === 10 && w.filt.id === 'c1'));
+      assert.ok((await writes(p, 'camp_holds')).some((w) => w.op === 'insert' && w.payload.kind === 'renew' && w.payload.company_id === 'c1' && w.payload.name === '임박 지점' && w.payload.note === '12월 말 통화 예정'), '재계약 칸으로 메모와 같이 옮김');
       assert.equal(await p.textContent('.rc-ack'), '✓ 확인 완료', '누른 뒤에도 버튼 유지(켜짐)');
-      // 다시 누르면 확인 취소 → 빨간 표시·재계약 임박으로 되돌림
+      // 다시 누르면 확인 취소 → 빨간 표시·재계약 임박으로 되돌림 + 재계약 칸에서 뺌
       await p.click('.rc-ack'); await p.waitForTimeout(400);
       assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === null && w.filt.id === 'c1'), '확인 취소 저장');
+      assert.ok((await writes(p, 'camp_holds')).some((w) => w.op === 'delete' && w.filt.company_id === 'c1' && w.filt.kind === 'renew'));
       assert.equal(await p.textContent('.rc-ack'), '확인 완료');
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       // 이미 확인한 지점도 팝업에 [✓ 확인 완료]가 보여 되살릴 수 있음
@@ -67,6 +74,27 @@ module.exports = [
       await p.waitForSelector('.rc-ack.on');
       await p.click('.rc-ack.on'); await p.waitForTimeout(400);
       assert.ok((await writes(p, 'companies')).some((w) => w.op === 'update' && w.payload.camp_renew_ack === null && w.filt.id === 'c3'));
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '재계약 칸: 넣은 뒤 같은 업체(이름 같음 포함)에 계약 등록·선재계약 → 자동으로 빠짐 · 아니면 그대로',
+    async run({ browser, base }) {
+      const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        companies: [co('a', '계약한 지점'), co('b', '이름만 지점'), co('c', '선재 지점', { camp_renew_next: 12, camp_renew_next_on: ym + '15' }), co('d', '대기 지점')],
+        contracts: [{ company_id: 'a', paid_at: ym + '12', period_months: 12, created_at: ym + '12T03:00:00Z' }, { company_id: 'b', paid_at: ym + '13', period_months: 6, created_at: ym + '13T03:00:00Z' },
+          { company_id: 'd', paid_at: '2025-01-01', period_months: 12, created_at: '2025-01-01T00:00:00Z' }],
+        camp_holds: [{ id: 'h1', kind: 'renew', name: '계약한 지점', company_id: 'a', created_at: ym + '10T00:00:00Z' }, { id: 'h2', kind: 'renew', name: '이름만  지점', company_id: null, created_at: ym + '10T00:00:00Z' },
+          { id: 'h3', kind: 'renew', name: '선재 지점', company_id: 'c', created_at: ym + '10T00:00:00Z' }, { id: 'h4', kind: 'renew', name: '대기 지점', company_id: 'd', created_at: ym + '10T00:00:00Z' },
+          { id: 'h5', kind: 'hold', name: '계약한 지점', company_id: 'a', created_at: ym + '10T00:00:00Z' }],
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1500);
+      const del = (await writes(p, 'camp_holds')).filter((w) => w.op === 'delete');
+      assert.ok(del.length >= 1, '자동 삭제'); del.forEach((d) => assert.deepEqual([...d.filt.id].sort(), ['h1', 'h2', 'h3'], JSON.stringify(del))); // (가짜 DB는 삭제를 저장 안 해서 보드를 다시 그릴 때마다 같은 삭제)
+      const rows = await p.$$eval('.hb-wrap > .card', (cs) => cs.map((c) => c.querySelector('h3').innerText + ':' + [...c.querySelectorAll('.hb-row b')].map((b) => b.innerText).join(',')));
+      assert.equal(rows[0], '재계약:대기 지점'); assert.equal(rows[2], '홀딩 · 모집 보류:계약한 지점', '홀딩 칸은 그대로');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

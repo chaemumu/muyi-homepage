@@ -175,7 +175,7 @@
 .cc-lb.mo{background:var(--accent);color:#fff;box-shadow:none}
 .cc-lb.wan{background:var(--green);color:#fff;box-shadow:none}
 .cc-lb.renew,.cc-lb.renew.auto{background:#DC2626;color:#fff;box-shadow:none}
-.btn.rc-ack{background:#DC2626;border-color:#DC2626;color:#fff}.btn.rc-ack.on{background:transparent;border-color:#16A34A;color:#16A34A}
+.btn.rc-ack{background:#DC2626;border-color:#DC2626;color:#fff}.btn.rc-ack.on{background:transparent;border-color:#16A34A;color:#16A34A}.rc-ack-memo{width:100%;margin-top:8px;resize:vertical}
 .rc-acts{display:contents}@media (min-width:641px){.rc-guide .gv .ca-sec{flex-wrap:nowrap}.rc-guide .gv .ca-sec select.fi{flex:1 1 0;min-width:80px;width:0}.rc-guide .gv .ca-sec .sp{flex:0}.rc-guide .gv .ca-sec .btn,.rc-guide .gv .ca-sec b{flex:none;white-space:nowrap}}.btn.rc-pre.on{background:#ECFDF5;border-color:#16A34A;color:#15803D;font-weight:700}
 .rc-lb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rc-lb .fi{width:auto;min-width:130px}
 .rc-ph{display:flex;gap:6px}
@@ -1009,7 +1009,7 @@
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=6', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=4', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=4', 'side');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=4', 'recruit');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=5', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
