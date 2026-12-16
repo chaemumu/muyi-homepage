@@ -14,6 +14,10 @@ import Anthropic from 'npm:@anthropic-ai/sdk';
 //   ③ 결제·인증 문제(OpenAI 크레딧 없음, 401/403, 처음 3개 연속 한도 초과)면 그 엔진은 건너뜀 — 실패 20건을 쌓지 않고 지난 결과 유지
 //   ④ 실행 시간이 길면(110초) 남은 질문을 자기 자신에게 넘겨 이어서 실행 (Free 플랜 백그라운드 150초 제한)
 // v5(2026-12-08) CORS: 브라우저([지금 실행])의 OPTIONS 사전 요청이 405로 막혀 실행이 안 되던 문제 수정 — OPTIONS 204 + 모든 응답에 CORS 헤더
+// v6(2026-12-16) 건너뛴 이유가 안 보이던 문제(11/30~ 3개 엔진 모두 크레딧·한도로 조용히 건너뜀):
+//   ① 엔진별 마지막 실행 상태를 crm_settings 'ai_vis_status'에 기록 {engine: {week, at, state, reason, ok, fails, total}} → 화면·주간 리포트에 표시
+//   ② 주간 리포트는 결과가 없어도 '건너뜀: 크레딧 부족' 같은 상태를 보냄
+//   ③ 질문 1,000개까지 — 건너뛰는 판단·이어서 실행은 그대로, fallbacks는 지원 모델(opus·sonnet·fable)에만
 const KW = 'https://api.kakaowork.com/v1';
 const ADMIN_URL = 'https://www.muyi.co.kr/admin#ai';
 const SYSTEM = '한국에서 사업을 하는 사용자의 질문에 답하세요. 필요하면 웹 검색을 쓰고, 업체를 추천할 때는 실제 업체명을 번호 목록으로 알려주세요.';
@@ -53,7 +57,7 @@ async function askClaude(model: string, q: string): Promise<Out> {
     try {
       res = await client.beta.messages.create({
         model, max_tokens: 4000, system: SYSTEM,
-        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+        ...(/opus|sonnet|fable/.test(model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}), // haiku는 fallbacks 없음
         output_config: { effort: 'low' },
         tools: [{ type: 'web_search_20260209', name: 'web_search', max_uses: 3, user_location: { type: 'approximate', country: 'KR', timezone: 'Asia/Seoul' } }],
         messages,
@@ -135,6 +139,22 @@ async function clearFailedWeek(sb: any, week: string, engine: string) {
   if (data?.length && data.every((r: any) => r.error)) await sb.from('ai_visibility').delete().eq('run_week', week).eq('engine', engine);
 }
 
+// 엔진별 마지막 실행 상태 (화면 타일·주간 리포트용). 같은 행을 엔진들이 동시에 고치므로 읽고 그 엔진 칸만 바꿔 씀
+async function setStatus(sb: any, engine: string, st: Record<string, unknown>) {
+  const { data } = await sb.from('crm_settings').select('value').eq('key', 'ai_vis_status').maybeSingle();
+  const value = { ...(data?.value || {}), [engine]: { ...st, at: new Date().toISOString() } };
+  const { error } = await sb.from('crm_settings').upsert({ key: 'ai_vis_status', value, updated_at: new Date().toISOString() });
+  if (error) console.error('AI_VIS_STATUS', engine, error.message);
+}
+// API 오류 → 사람이 읽을 이유
+function reasonOf(msg: string) {
+  if (/credit|billing|quota|insufficient/i.test(msg)) return '크레딧·결제 한도 없음 — 충전 필요';
+  if (/401|403|api key|unauthor|permission/i.test(msg)) return 'API 키 오류 — 키 확인';
+  if (/404|deprecated|not found|does not exist/i.test(msg)) return '모델 이름이 없거나 종료됨 — 모델 변경 필요';
+  if (/429|rate|exhausted/i.test(msg)) return '사용 한도 초과(무료 등급?) — 결제 등록 필요';
+  return msg.slice(0, 120);
+}
+
 // 남은 질문을 새 요청으로 넘김 (같은 인증 키로 자기 자신 호출)
 async function handOff(sb: any, engine: string, offset: number, week: string) {
   const { data } = await sb.from('ai_vis_secret').select('value').eq('key', 'cron').maybeSingle();
@@ -161,7 +181,8 @@ async function run(sb: any, engine: string, offset = 0, weekIn?: string) {
   const gap = Math.max(0, Number(pace.gap_ms) || 0);
 
   let firstWrite = offset === 0; // 처음 쓸 때만 이번 주 이전 결과를 지움 (건너뛰면 지난 결과 유지)
-  let done = 0, ok = 0, fails = 0, rateFails = 0;
+  let done = 0, ok = 0, fails = 0, rateFails = 0, lastErr = '';
+  if (offset === 0) await setStatus(sb, engine, { week, state: 'running', total: qs.length, model });
   const save = async (part: any[]) => {
     if (!part.length) return;
     if (firstWrite) { await sb.from('ai_visibility').delete().eq('run_week', week).eq('engine', engine); firstWrite = false; }
@@ -170,7 +191,7 @@ async function run(sb: any, engine: string, offset = 0, weekIn?: string) {
   };
 
   for (let i = offset; i < qs.length; i += conc) {
-    if (i > offset && Date.now() + gap > deadline) { await handOff(sb, engine, i, week); break; }
+    if (i > offset && Date.now() + gap > deadline) { await handOff(sb, engine, i, week); return; }
     const t0 = Date.now();
     const part = qs.slice(i, i + conc);
     let fatal = null as ApiErr | null;
@@ -181,6 +202,7 @@ async function run(sb: any, engine: string, offset = 0, weekIn?: string) {
       } catch (e) {
         if (e instanceof ApiErr && e.fatal) fatal = e;
         if (e instanceof ApiErr && e.status === 429) rateFails++;
+        lastErr = String((e as Error)?.message || e);
         return { run_week: week, engine, model, q_group: g, question: q, mentioned: null, rank: null, cited_urls: [], answer: null, error: String((e as Error)?.message || e).slice(0, 500) };
       }
     }));
@@ -188,8 +210,10 @@ async function run(sb: any, engine: string, offset = 0, weekIn?: string) {
     // 결제·인증 문제, 또는 처음부터 3개 연속 한도 초과 = 이번엔 이 엔진을 건너뜀
     const stuck = offset === 0 && ok === 0 && rateFails >= 3 && rateFails === done;
     if (fatal || stuck) {
-      console.log('AI_VIS_SKIP', engine, week, String(fatal?.message || 'rate limit (free tier quota?)'));
+      const msg = String(fatal?.message || lastErr || 'rate limit');
+      console.log('AI_VIS_SKIP', engine, week, msg);
       if (ok === 0 && offset === 0) await clearFailedWeek(sb, week, engine);
+      await setStatus(sb, engine, { week, state: 'skipped', reason: reasonOf(msg), error: msg.slice(0, 300), model, total: qs.length });
       return;
     }
     await save(res);
@@ -197,15 +221,26 @@ async function run(sb: any, engine: string, offset = 0, weekIn?: string) {
     if (wait > 0 && i + conc < qs.length) await sleep(wait);
   }
   console.log('AI_VIS', engine, week, `from ${offset}`, `${ok} ok`, `${fails} errors`, `${Math.round((Date.now() - started) / 1000)}s`);
+  // 마지막 구간에서만 기록 (이어서 실행한 구간 포함 이번 주 전체 집계)
+  const { data: all } = await sb.from('ai_visibility').select('error').eq('run_week', week).eq('engine', engine).range(0, 4999);
+  const nOk = (all || []).filter((r: any) => !r.error).length, nFail = (all || []).length - nOk;
+  await setStatus(sb, engine, { week, state: nFail ? (nOk ? 'partial' : 'failed') : 'ok', ok: nOk, fails: nFail, total: qs.length, model, ...(nFail ? { reason: reasonOf(lastErr), error: lastErr.slice(0, 300) } : {}) });
 }
 
 async function report(sb: any) {
   const key = Deno.env.get('KAKAOWORK_BOT_KEY');
   if (!key) return 'no kakaowork key';
   const week = mondayKst(); const prev = mondayKst(Date.now() - 7 * 864e5);
-  const { data } = await sb.from('ai_visibility').select('run_week,engine,question,mentioned,rank,error').in('run_week', [week, prev]);
-  const rows = data || [];
-  if (!rows.some((r: any) => r.run_week === week)) return 'no data this week';
+  const rows: any[] = [];
+  for (let from = 0; ; from += 1000) { // 질문 1,000개 × 엔진 3 × 2주 — 1,000줄씩 이어 읽기
+    const { data } = await sb.from('ai_visibility').select('run_week,engine,question,mentioned,rank,error').in('run_week', [week, prev]).order('id').range(from, from + 999);
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  const { data: stRow } = await sb.from('crm_settings').select('value').eq('key', 'ai_vis_status').maybeSingle();
+  const status = stRow?.value || {};
+  const skippedNow = ['openai', 'gemini', 'claude'].filter((e) => status[e]?.week === week && status[e]?.state === 'skipped');
+  if (!rows.some((r: any) => r.run_week === week) && !skippedNow.length) return 'no data this week';
   const lines: string[] = [];
   for (const e of ['openai', 'gemini', 'claude']) {
     const cur = rows.filter((r: any) => r.run_week === week && r.engine === e && !r.error);
@@ -222,8 +257,9 @@ async function report(sb: any) {
     gained.slice(0, 3).forEach((q) => lines.push(`   + 새로 나옴: ${q}`));
     lost.slice(0, 3).forEach((q) => lines.push(`   - 빠짐: ${q}`));
   }
+  for (const e of skippedNow) lines.push(`· ${({ openai: 'ChatGPT', gemini: 'Gemini', claude: 'Claude' } as any)[e]}: 실행 못 함 — ${status[e].reason}`);
   const errs = rows.filter((r: any) => r.run_week === week && r.error).length;
-  if (errs) lines.push(`· 실패한 질문 ${errs}건 (API 키·모델 이름 확인)`);
+  if (errs) lines.push(`· 실패한 질문 ${errs}건 (${['openai', 'gemini', 'claude'].map((e) => status[e]?.week === week && status[e]?.reason).filter(Boolean)[0] || 'API 키·모델 이름 확인'})`);
   const text = [`[AI 노출 주간 리포트] ${week.slice(5).replace('-', '/')} 주`, '답변에 무이가 언급된 질문 수', ...lines, ADMIN_URL].join('\n');
   const kw = (path: string, init?: RequestInit) => fetch(KW + path, { ...init, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' } }).then((r) => r.json()).catch(() => ({}));
   const { data: masters } = await sb.from('admins').select('name,email').eq('role', 'master').not('email', 'is', null);
