@@ -127,4 +127,21 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
+  {
+    name: '문의함: 담당자 배정은 마스터만 (일반 관리자는 읽기 전용, 상태 변경은 가능)',
+    async run({ browser, base }) {
+      const pa = await adminPage(browser, base, { data: { ...data, __rpc: { is_master: false } }, hash: '#inbox' });
+      await pa.waitForSelector('#list tr'); await pa.locator('#list tr').first().click(); await pa.waitForSelector('.panel');
+      await pa.waitForTimeout(300);
+      assert.equal(await pa.locator('.panel-r select[aria-label="담당자"]').isDisabled(), true);
+      assert.match(await pa.innerText('.panel-r'), /마스터만 변경/);
+      assert.equal(await pa.locator('.panel-r select[aria-label="상태"]').isDisabled(), false);
+      assert.deepEqual(pa.errors, []); await pa.context().close();
+      const pm = await adminPage(browser, base, { data, hash: '#inbox' });
+      await pm.waitForSelector('#list tr'); await pm.locator('#list tr').first().click(); await pm.waitForSelector('.panel');
+      assert.equal(await pm.locator('.panel-r select[aria-label="담당자"]').isDisabled(), false);
+      assert.match(await pm.innerText('.panel-r'), /마스터 전용/);
+      assert.deepEqual(pm.errors, []); await pm.context().close();
+    },
+  },
 ];
