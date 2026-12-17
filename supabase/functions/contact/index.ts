@@ -128,7 +128,7 @@ type EmailPayload = {
   name: string; email?: string; phone?: string; type?: string; message: string;
   org?: string; budget?: string; duration?: string; source?: string; receivedAt: string;
   files?: FileMeta[]; fileDays: number; brand: { color: string; accentBg: string };
-  zipUrl?: string;
+  zipUrl?: string; crmUrl?: string;
 };
 
 function buildEmailHtml(p: EmailPayload) {
@@ -138,7 +138,6 @@ function buildEmailHtml(p: EmailPayload) {
       <td style="padding:14px 0;border-bottom:1px solid #eef0f4;font:500 15px/1.5 -apple-system,'Noto Sans KR',sans-serif;color:#151726">${value}</td>
     </tr>`;
 
-  const telHref = (p.phone || '').replace(/[^0-9+]/g, '');
   const fileLinks = (p.files || []).length
     ? (p.files || []).map((f) => `<a href="${f.url}" style="color:${p.brand.color};text-decoration:underline;font-weight:600">${escapeHtml(f.name)}</a>`).join('<br>')
     : '';
@@ -147,7 +146,7 @@ function buildEmailHtml(p: EmailPayload) {
     row('이름', escapeHtml(p.name)),
     p.org ? row('회사/기관', escapeHtml(p.org)) : '',
     p.email ? row('이메일', escapeHtml(p.email)) : '',
-    p.phone ? row('연락처', `<a href="tel:${telHref}" style="color:${p.brand.color};text-decoration:none;font-weight:700">${escapeHtml(p.phone)}</a>`) : '',
+    p.phone ? row('연락처', `<span style="font-weight:700">${escapeHtml(p.phone)}</span>`) : '',
     p.duration ? row('희망 기간', escapeHtml(p.duration)) : '',
     p.budget ? row('월 예산', escapeHtml(p.budget)) : '',
     fileLinks ? row('첨부파일', fileLinks + `<div style="margin-top:4px;font:500 11px/1.5 -apple-system,'Noto Sans KR',sans-serif;color:#a5a9b8">다운로드 링크는 ${p.fileDays}일간 유효합니다</div>`) : '',
@@ -158,8 +157,8 @@ function buildEmailHtml(p: EmailPayload) {
   // 박람회 건은 전화 버튼 대신 자료(홍보문구 txt + 이미지) 일괄 다운로드
   const ctaBtn = p.source === 'expo-event'
     ? (p.zipUrl ? `<a href="${p.zipUrl}" style="${btnStyle}">전체 자료 다운로드 (ZIP)</a><div style="margin-top:8px;text-align:center;font:500 11px/1.5 -apple-system,'Noto Sans KR',sans-serif;color:#a5a9b8">홍보문구 텍스트 + 이미지 · ${p.fileDays}일간 유효</div>` : '')
-    : p.phone
-    ? `<a href="tel:${telHref}" style="${btnStyle}">전화 걸기</a>`
+    : p.crmUrl
+    ? `<a href="${p.crmUrl}" style="${btnStyle}">CRM에서 문의 열기</a>`
     : p.email
     ? `<a href="mailto:${escapeHtml(p.email)}" style="${btnStyle}">메일 보내기</a>`
     : '';
@@ -223,6 +222,7 @@ function buildEmailText(p: EmailPayload) {
     p.phone ? `연락처: ${p.phone}` : null,
     p.duration ? `희망 기간: ${p.duration}` : null,
     p.budget ? `월 예산: ${p.budget}` : null,
+    p.crmUrl ? `CRM에서 열기: ${p.crmUrl}` : null,
     p.zipUrl ? `전체 자료 다운로드(ZIP): ${p.zipUrl}` : null,
     (p.files || []).length ? `첨부파일:\n${(p.files || []).map((f) => `- ${f.name}: ${f.url}`).join('\n')}` : null,
     `접수 시각: ${p.receivedAt}`,
@@ -353,7 +353,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const { error: insertError } = await supabase.from('contacts').insert({
+    const { data: inserted, error: insertError } = await supabase.from('contacts').insert({
       name, email: email || null, phone: phone || null, type: type || null,
       message: message || '', source: source || null,
       ...aiCallQueue(source, phone, message),
@@ -365,7 +365,7 @@ Deno.serve(async (req: Request) => {
         ...(consents ? { consents } : {}),
         ...(isExpo ? { expo, hashtags, instagram, consents } : {}),
       },
-    });
+    }).select('id').maybeSingle();
     if (insertError) {
       console.error('INSERT_ERROR', JSON.stringify(insertError));
       await alertFail('문의 DB 저장 실패 (CRM 미등록)', insertError.message || JSON.stringify(insertError), lead);
@@ -401,6 +401,7 @@ Deno.serve(async (req: Request) => {
     const emailPayload: EmailPayload = {
       name, email, phone, type, message: mailMessage, org, budget, duration, source, receivedAt,
       files: signedFiles, fileDays, brand, zipUrl,
+      crmUrl: inserted?.id ? `https://www.muyi.co.kr/admin?lead=${encodeURIComponent(String(inserted.id))}` : undefined,
     };
 
     if (!RESEND_API_KEY) {
