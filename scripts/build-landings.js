@@ -23,7 +23,7 @@ const ORG = {
   legalName: '주식회사 무이코퍼레이션', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/assets/logo/logo-blue.png`, width: 1512, height: 1512 },
   telephone: '+82-70-8833-8210', email: 'info@muyi.co.kr',
   address: { '@type': 'PostalAddress', streetAddress: '디지털로 178, 퍼블릭 가산 B동 1313호', addressLocality: '금천구', addressRegion: '서울특별시', postalCode: '08513', addressCountry: 'KR' },
-  sameAs: ['https://www.instagram.com/muyi_official_/', 'https://www.youtube.com/@muyicorp', 'https://pf.kakao.com/_VbxkKG'],
+  sameAs: ['https://www.instagram.com/muyi_official_/', 'https://www.youtube.com/@muyicorp', 'https://pf.kakao.com/_VbxkKG', 'https://blog.naver.com/muyi93', 'https://blog.naver.com/muyicorp'],
 };
 const AUTHOR = { '@type': 'Person', '@id': `${SITE}/#ceo`, name: '이채원', jobTitle: '대표', worksFor: { '@id': `${SITE}/#organization` } };
 const crumbs = (list) => ({ '@type': 'BreadcrumbList', itemListElement: list.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })) });
@@ -311,7 +311,7 @@ function articlePage(a) {
       <div class="prose">
 ${m.html}
       </div>
-      <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>MUYI(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 2,800곳+ 진단. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
+      <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>MUYI(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 누적 클라이언트 2,800곳+. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
       <section class="art-cta rv" aria-label="상담 신청">
         <h2>${esc(a.cta.h)}</h2>
         <p>${esc(a.cta.p)}</p>
@@ -348,7 +348,7 @@ function hubPage() {
     <nav class="crumb" aria-label="현재 위치"><a href="/">MUYI</a><span>/</span><span>마케팅 칼럼</span></nav>
     <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue)">MUYI Insights</span>
     <h1 class="h1 rv in d1">광고비를 쓰기 전에 읽는<br><em>마케팅 칼럼</em></h1>
-    <p class="lead rv in d2">손님이 어디서 새는지부터 보는 마케팅. 2,800곳+ 진단과 기업·기관 프로젝트에서 나온 순서와 체크리스트를 정리합니다.</p>
+    <p class="lead rv in d2">손님이 어디서 새는지부터 보는 마케팅. 누적 클라이언트 2,800곳+와 기업·기관 프로젝트에서 나온 순서와 체크리스트를 정리합니다.</p>
   </div>
 </section>
 <section class="sec" style="padding-top:8px">
