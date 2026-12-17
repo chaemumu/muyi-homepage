@@ -220,6 +220,7 @@ UX:
   (코드 `backup/google-apps-script.js`, 드라이브 `MUYI 문의함 백업/db`(30일) + `files`(첨부·사업자등록증, 누적))
 - 권한: `admins` 테이블에 있는 계정만 문의함 사용(`is_admin()`). anon은 `contact/` 경로 첨부 업로드만 가능(문의 insert는 `contact` 함수만)
 - 업체 DB: 가망 = 출처 탭(매장 영업·박람회·홈페이지 문의), 박람회는 `expo_events`(행사·기간) + `founder_status`. 뿌러짐은 `archived` 보관.
+  박람회 이벤트(2026-12-17~, `lead_source='expo-event'`): /expo-event 신청서 → `contacts` insert 트리거 `contacts_expo_event_lead`(`lead_from_expo_event`)가 가망 1건 자동 생성(브랜드·담당자·연락처·이메일, 태그 ['박람회 이벤트', 박람회 회차], 메모 = 인스타그램·해시태그·뉴스레터 동의·홍보 문구, `contact_id` 연결). 현장 상담 '박람회' 탭과 별개
   계약 업체 = `service_type`(체험단 패키지·프로젝트·ETC) × 상태. 애매한 건 `needs_review`+`review_reason` → 담당자가 [확인 완료]
 - 정산(대표 전용, `assets/crm-settle.js`): `ledger`(매출 원장, 결제 등록 시 트리거로 자동 기록) · `settle_people`(김동환 60%, 4대보험 가입 보수 100만원) · `settlements`(월 확정) · `settle_prices`(정산계산기 실비 단가). RLS = `is_master()`
   월 정산 = 인센 합계 − 4대보험 가입 보수 → 3.3% 처리분(음수면 그대로 −표기), 원천세 = 3% + 0.3% 각 10원 절사
