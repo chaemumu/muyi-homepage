@@ -475,7 +475,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   const addDaysIso = (n) => dayAdd(todayKst(), n);
 
   // ── 상세 패널 ──
-  const smsOpen = (o) => loadScript('/assets/crm-sms.js?v=5').then(() => window.CRM_SMS.open(o)).catch(() => toast('문자 화면을 불러오지 못했습니다'));
+  const smsOpen = (o) => loadScript('/assets/crm-sms.js?v=6').then(() => window.CRM_SMS.open(o)).catch(() => toast('문자 화면을 불러오지 못했습니다'));
   let drawer = null;
   // 저장 안 한 변경이 있으면 닫기·이동 전에 확인
   function guard() { if (state?.dirty && !confirm('저장하지 않은 변경 내용이 있습니다. 버리고 이동할까요?')) return false; if (state) state.dirty = false; return true; }
@@ -1141,7 +1141,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     F.method.onchange = syncMethod; syncMethod();
     const err = el('div', { className: 'err' });
     const saveBtn = el('button', { className: 'btn primary lg', type: 'button', text: renew ? '재계약 등록' : '결제 등록', onclick: save });
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) layer.remove(); } }, el('div', { className: 'pm' }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: `${renew ? '재계약' : '결제'} 등록 · ${co.name}` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, [
         sec('결제양식', el('div', { className: 'dr-grid' }, [lab('결제 담당 (가망 제공자)', F.owner), lab('관리 담당 (인수받을 사람)', F.manager),
@@ -1189,6 +1189,16 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
         if (e2) throw new Error('업체 저장 실패: ' + e2.message);
+        // 체험단 회차 넘김 (2026-12-16~): 재계약(또는 체험단을 했던 업체의 새 결제)이면 선재계약 자동 등록 = 다음 계약 회차 + 결제일
+        //  → 캘린더가 지금 계약 회차를 다 쓴 다음 모집부터 새 계약 1회차로 셈(applyPreRenew). 계약 회차 0(영구 지점)은 제외
+        const nq = Number(items.get('체험단')) || 0;
+        if (nq > 0 && F.svc.value === '체험단 패키지') {
+          const { data: cc } = await sb.from('companies').select('recruit_days,camp_round_total,camp_memo').eq('id', co.id).maybeSingle();
+          if (cc && cc.camp_round_total !== 0 && (renew || (cc.recruit_days || []).length)) {
+            const line = `${F.paid.value.slice(5).replace('-', '/')} 선재계약 +${nq}회 (${renew ? '재계약' : '결제'} 등록 자동 — 지금 계약 회차를 다 쓰면 1회차부터)`;
+            await sb.from('companies').update({ camp_renew_next: nq, camp_renew_next_on: F.paid.value, camp_memo: [String(cc.camp_memo || '').trim(), line].filter(Boolean).join('\n'), camp_memo_at: new Date().toISOString(), camp_memo_by: me }).eq('id', co.id);
+          }
+        }
         await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
         sb.functions.invoke('crm-notify', { body: { type: 'payment', contract_id: ct.id } }).then(({ error }) => { if (error) toast('카카오워크 알림 실패 — 담당자에게 직접 알려주세요'); });
         layer.remove(); toast(`${renew ? '재계약' : '결제'} 등록됨`); reload(); open(co.id, 'info');
@@ -1197,7 +1207,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   // ── 가망 등록 / 현장 상담 (휴대폰에서도 빠르게) ──
   function layerOf(title, bodyKids, footKids) {
-    const layer = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === layer) layer.remove(); } }, el('div', { className: 'pm sm' }, [
+    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm sm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: title }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, bodyKids),
       el('div', { className: 'pm-f' }, footKids),

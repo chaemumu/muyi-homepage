@@ -1,5 +1,14 @@
 # MUYI WEBSITE — CLAUDE CODE SYSTEM
 
+## 🥇 최우선 원칙: SEO · GEO · AEO (2026-12-16~)
+
+> 모든 작업은 **검색(SEO)·AI 답변 노출(GEO·AEO)을 가장 먼저** 판단한다. 디자인·인터랙션과 충돌하면 SEO·GEO가 이긴다.
+- 크롤러가 읽는 실제 텍스트(H1~H3·본문·FAQ)·메타·JSON-LD·sitemap·llms.txt를 해치는 변경 금지
+- 새 섹션·페이지는 검색 의도(질문형)·구조화 데이터·내부 링크까지 같이 넣는다
+- 속도(LCP·CLS)·모바일·접근성도 SEO 항목으로 본다
+
+---
+
 ## PROJECT TYPE
 전환 중심 인터랙션 랜딩페이지 (단순 소개 사이트 금지)
 

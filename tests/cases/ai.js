@@ -9,7 +9,7 @@ const rowsFor = (engine, n, week = WEEK) => Array.from({ length: n }, (_, i) => 
 }));
 
 async function openAi(p) {
-  await p.evaluate(async () => { await loadScript('/assets/crm-ai.js?v=2'); const box = document.createElement('div'); box.id = 'aiTest'; document.body.append(box); await window.CRM_AI.mount(box); });
+  await p.evaluate(async () => { await loadScript('/assets/crm-ai.js?v=3'); const box = document.createElement('div'); box.id = 'aiTest'; document.body.append(box); await window.CRM_AI.mount(box); });
   await p.waitForSelector('#aiTest .ai-tiles, #aiTest .ai-warn');
   await p.waitForTimeout(200);
 }

@@ -60,7 +60,7 @@
   }
 
   function modal(title, kids, foot) {
-    const L = el('div', { className: 'pm-layer', onclick: (e) => { if (e.target === L) L.remove(); } },
+    const L = el('div', { className: 'pm-layer' },
       el('div', { className: 'ai-pm' }, [el('div', { className: 'ai-h', text: title }), el('div', { className: 'ai-b' }, kids), el('div', { className: 'ai-f' }, foot)]));
     const esc = (e) => { if (e.key === 'Escape') { L.remove(); document.removeEventListener('keydown', esc); } };
     document.addEventListener('keydown', esc);

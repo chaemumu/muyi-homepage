@@ -23,11 +23,11 @@
 <meta name="twitter:title" content="소상공인 마케팅 대행 | 네이버 플레이스 무료 진단 — MUYI">
 <meta name="twitter:description" content="광고비 누수·지역 노출·재방문 구조를 무료로 진단하고 30일 실행 계획을 드립니다.">
 <meta name="twitter:image" content="https://www.muyi.co.kr/assets/og/local-business.png">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png">
-<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png?v=3">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=3">
+<link rel="manifest" href="/site.webmanifest?v=3">
 <link rel="canonical" href="https://www.muyi.co.kr/local-business">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1162,6 +1162,37 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   .rev-c{width:252px}
   .biz-b{font-size:.82rem;padding:.75rem 1.05rem}
 }
+/* 접힌 업종 가이드: 광고 방문자에겐 탭만, 상세 글은 펼쳐야 보임(내용은 DOM에 그대로 → AI 검색 유지) */
+.fold:not(.open) #guide .gd-p{display:none}
+.fold:not(.open) #guide{padding-bottom:0}
+.fold-btn{display:flex;align-items:center;gap:.4rem;margin:1.2rem auto 0;padding:.75rem 1.3rem;border:1px solid var(--line-str);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;transition:background var(--dur),border-color var(--dur)}
+.fold-btn:hover{border-color:var(--brand);background:rgba(238,78,0,.06)}
+.fold-btn::after{content:'';width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.fold.open .fold-btn{display:none}
+
+/* 문제 섹션 = 한 화면에 한 문장 (12/16 피드백: 풀화면 · 큰 글씨) */
+#pain.sec{padding-top:0;padding-bottom:0}
+#pain .sec-head,#pain .step,#pain .pain-tail{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;margin:0}
+#pain .sec-h2{font-size:clamp(2.3rem,9vw,5.2rem);line-height:1.18}
+#pain .pain-lead{font-size:clamp(1.1rem,4.2vw,1.6rem);margin-top:1.2rem;color:var(--text-sub)}
+#pain .story{max-width:1000px}
+#pain .story::before{display:none}
+#pain .step{position:relative;padding:0 .4rem;gap:0;grid-template-columns:none;border-top:1px solid var(--line)}
+#pain .step-ico{width:84px;height:84px;font-size:2.3rem;margin-bottom:1.6rem}
+#pain .step-b{padding:0}
+#pain .step-n{font-size:.8rem;margin-bottom:1rem}
+#pain .step-q{font-size:clamp(1.9rem,7.6vw,4rem);line-height:1.25;margin-bottom:1.2rem;text-wrap:balance}
+#pain .step-a{font-size:clamp(1.08rem,3.9vw,1.5rem);line-height:1.6;max-width:36ch;margin:0 auto}
+#pain .step::after{content:attr(data-n);position:absolute;inset:auto 0 6vh;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:clamp(7rem,30vw,16rem);line-height:1;color:rgba(255,255,255,.035);pointer-events:none;z-index:0}
+#pain .step>*{position:relative;z-index:1}
+#pain .pain-tail{font-size:clamp(1.8rem,7vw,3.6rem);line-height:1.3;border-top:1px solid var(--line);text-wrap:balance}
+/* 헤더 [영상 촬영] = 스튜디오 전용 색(흰 바탕 + 녹화 점) */
+.hd-switch.hd-studio{color:#0B0B10;background:#fff;border-color:#fff;gap:.45rem}
+.hd-switch.hd-studio::before{content:'';width:7px;height:7px;border-radius:50%;background:#FF2D2D;box-shadow:0 0 0 0 rgba(255,45,45,.6);animation:recDot 1.6s ease-out infinite}
+.hd-switch.hd-studio:hover{color:#0B0B10;background:#fff;border-color:#fff;box-shadow:0 8px 24px rgba(255,255,255,.18)}
+@keyframes recDot{0%{box-shadow:0 0 0 0 rgba(255,45,45,.6)}70%,100%{box-shadow:0 0 0 7px rgba(255,45,45,0)}}
+@media (prefers-reduced-motion:reduce){.hd-switch.hd-studio::before{animation:none}}
+@media (max-width:480px){.hd-switch.hd-ent{display:none}} /* 기존 규칙이 .hd-switch에 덮여 안 먹던 것 */
 </style>
 <script src="/assets/muyi-monitor.js?v=2"></script>
 <script src="/assets/muyi-track.js?v=3" defer></script>
@@ -1247,7 +1278,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   <div class="hero-in">
     <span class="eyebrow dsp rise">네이버 플레이스 · 인스타그램 · 가게 홍보 무료진단</span>
     <h1 class="hero-h1 dsp rise"><em>광고비</em>는 나가는데,<br><em>매출은 그대로</em>인 사장님께</h1>
-    <p class="hero-sub rise">누적 클라이언트 2,800곳의 데이터로,<br>지금 새는 광고비를 짚어드립니다.</p>
+    <p class="hero-sub rise">누적 클라이언트 2,800곳의 데이터로<br>새는 광고비부터 짚어드립니다.</p>
     <div class="hero-btns rise">
       <a href="#cta" class="btn btn-primary js-scroll">
         내 매장 무료 진단받기
@@ -1273,6 +1304,44 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   </div>
 </section>
 
+<!-- ═══════════ S03. PAIN ═══════════ -->
+<section id="pain" class="sec">
+  <div class="wrap">
+    <div class="sec-head mid rise">
+      <span class="eyebrow dsp">Problem</span>
+      <h2 class="sec-h2 dsp" style="text-wrap:wrap">지금 어디까지 됐는지,<br>아무도 모릅니다</h2>
+      <p class="sec-p pain-lead">인스타는 A업체, 플레이스는 B업체,<br>촬영은 또 다른 곳.</p>
+    </div>
+    <div class="story">
+      <article class="step rise" data-n="01">
+        <div class="step-ico" aria-hidden="true">💸</div>
+        <div class="step-b">
+          <span class="step-n">STEP 01</span>
+          <h3 class="step-q">"광고비는 나가는데 문의가 그대로예요"</h3>
+          <p class="step-a">노출 뒤 <b>어디서 끊기는지</b> 아무도 보지 않습니다.</p>
+        </div>
+      </article>
+      <article class="step rise" data-n="02">
+        <div class="step-ico" aria-hidden="true">🔍</div>
+        <div class="step-b">
+          <span class="step-n">STEP 02</span>
+          <h3 class="step-q">"검색하면 경쟁 업체만 떠요"</h3>
+          <p class="step-a">리뷰·키워드·블로그를 <b>따로 관리하면</b> 순위가 오르지 않습니다.</p>
+        </div>
+      </article>
+      <article class="step rise" data-n="03">
+        <div class="step-ico" aria-hidden="true">📱</div>
+        <div class="step-b">
+          <span class="step-n">STEP 03</span>
+          <h3 class="step-q">"매일 올리는데 반응이 없어요"</h3>
+          <p class="step-a">보는 사람이 <b>예약까지 가는 길</b>이 없습니다.</p>
+        </div>
+      </article>
+    </div>
+    <p class="pain-tail rise">흩어진 걸 <b>한 곳에 모으는 게</b> 먼저입니다.</p>
+  </div>
+</section>
+
 <!-- ═══════════ S02. CLIENT LOGO MARQUEE ═══════════ -->
 <section id="cred" aria-label="함께한 클라이언트">
   <!-- 사업장 수는 바로 위 신뢰 지표(히어로)에 이미 있어 숫자 반복 대신, 로고 벽과 어울리는 '함께하고 있다'는 문장으로 -->
@@ -1292,84 +1361,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <span class="cd-b is-static"><span class="cd-ic">🏪</span>누적 클라이언트 2,800곳</span>
   </div>
   <p class="cd-note rise">※ 배지를 누르면 특허증 원본을 확인하실 수 있습니다.</p>
-  <p class="cd-bio rise">MUYI는 팀원 평균 마케팅 경력 10년, 누적 클라이언트 2,800곳과 일하며 쌓은 데이터로 움직입니다.<br>최소 계약 기간을 요구하지 않고, 광고비와 대행 수수료를 나눠서 투명하게 안내합니다.<br>지금 다른 대행사를 쓰고 계셔도, 진단만 따로 받아보실 수 있습니다.</p>
-</section>
-
-<!-- ═══════════ S03. PAIN ═══════════ -->
-<section id="pain" class="sec">
-  <div class="wrap">
-    <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Problem</span>
-      <h2 class="sec-h2 dsp" style="text-wrap:wrap">무엇을, 언제, 어떻게<br>해야 하는지<br>아무도 알려주지 않습니다</h2>
-      <p class="sec-p pain-lead">상담 오시는 사장님들이 가장 많이 막히는 세 곳입니다.</p>
-    </div>
-    <div class="story">
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">💸</div>
-        <div class="step-b">
-          <span class="step-n">STEP 01</span>
-          <h3 class="step-q">"광고비는 매달 나가는데, 문의는 늘지 않습니다"</h3>
-          <p class="step-a">광고가 안 돌아가는 게 아닙니다. 노출은 되는데 <b>클릭 이후가 끊깁니다.</b> 소재부터 랜딩, 상담 응대까지 퍼널 전체를 뜯어보면 고객이 이탈하는 지점이 한 곳으로 좁혀집니다.</p>
-        </div>
-      </article>
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">🔍</div>
-        <div class="step-b">
-          <span class="step-n">STEP 02</span>
-          <h3 class="step-q">"우리 가게를 검색했는데 경쟁 업체만 뜹니다"</h3>
-          <p class="step-a">플레이스 순위는 리뷰 수만으로 정해지지 않습니다. <b>지역 키워드, 블로그 언급, 방문자 체류 시간까지</b> 묶어서 관리해야 상위로 올라갑니다.</p>
-        </div>
-      </article>
-      <article class="step rise">
-        <div class="step-ico" aria-hidden="true">📱</div>
-        <div class="step-b">
-          <span class="step-n">STEP 03</span>
-          <h3 class="step-q">"인스타는 매일 올리는데 아무 반응이 없습니다"</h3>
-          <p class="step-a">게시물 개수가 문제가 아닙니다. <b>보는 사람이 예약까지 가는 동선</b>이 없으면 아무리 올려도 팔로워만 늘고 매출은 제자리입니다.</p>
-        </div>
-      </article>
-    </div>
-    <p class="pain-tail rise">하나라도 해당된다면, <b>진단이 먼저입니다.</b></p>
-  </div>
-</section>
-
-<!-- ═══════════ S04. 진단 상품화 ═══════════ -->
-<section id="diag" class="sec">
-  <div class="wrap">
-    <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Diagnosis</span>
-      <!-- 이 문장은 이 폰트 크기에서 한 줄에 다 안 들어가 결국 3줄이 되므로, balance에 맡기는 대신
-           "뭐가 문제인지"·"15분이면 압니다"가 각각 한 단위로 붙어 있도록 줄바꿈 지점을 직접 고정 -->
-      <h2 class="sec-h2 dsp" style="text-wrap:wrap">우리 가게 마케팅,<br>뭐가 문제인지<br>15분이면 압니다</h2>
-      <p class="sec-p">'무료 상담'이 아닙니다. 광고 효율·플레이스 노출·재방문 설계까지<br>다섯 항목을 레벨로 진단하고,<br>어디부터 손댈지 순서까지 정리해드립니다.</p>
-    </div>
-
-    <div class="deliv">
-      <div class="deliv-i rise">
-        <span class="deliv-n">01</span>
-        <h3 class="deliv-t">광고비 누수 리포트</h3>
-        <p class="deliv-d">지금 집행 중인 광고에서 성과 없이 새는 예산이 어디인지 금액으로 짚어드립니다.</p>
-        <div class="deliv-val"><b>0원</b>· 대행 의뢰 시 30만원 상당</div>
-      </div>
-      <div class="deliv-i rise">
-        <span class="deliv-n">02</span>
-        <h3 class="deliv-t">우리 동네 경쟁사 3곳 분석</h3>
-        <p class="deliv-d">같은 상권 상위 업체가 무엇을 하고 있는지 데이터로 비교해드립니다.</p>
-        <div class="deliv-val"><b>0원</b>· 직접 조사하면 약 5시간</div>
-      </div>
-      <div class="deliv-i rise">
-        <span class="deliv-n">03</span>
-        <h3 class="deliv-t">30일 실행 체크리스트</h3>
-        <p class="deliv-d">지금 당장 무엇부터 손대야 하는지 우선순위대로 정리해드립니다.</p>
-        <div class="deliv-val"><b>0원</b>· 대행 견적 시 20만원 상당</div>
-      </div>
-    </div>
-
-    <div class="note rise">
-      <p>계약하지 않으셔도 이 자료는 그대로 가져가시면 됩니다.</p>
-      <p>우리는 핏이 안 맞거나 매출로 이어질 자신이 없으면, 저희가 먼저 거절합니다.</p>
-    </div>
-  </div>
+  <p class="cd-bio rise">팀원 평균 마케팅 경력 10년 · 누적 클라이언트 2,800곳. 최소 계약 기간 없이, 광고비와 수수료를 나눠 안내합니다.</p>
 </section>
 
 <!-- ═══════════ S05. 실제 프로젝트 (확인된 사례만) ═══════════ -->
@@ -1402,6 +1394,44 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <div class="cs-ctas rise">
       <a href="#cta" class="btn btn-primary js-scroll">내 매장 무료 진단받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       <a href="/case-studies" class="btn btn-ghost">사례 7건 전체 보기</a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ S04. 진단 상품화 ═══════════ -->
+<section id="diag" class="sec">
+  <div class="wrap">
+    <div class="sec-head mid rise">
+      <span class="eyebrow dsp">Diagnosis</span>
+      <!-- 이 문장은 이 폰트 크기에서 한 줄에 다 안 들어가 결국 3줄이 되므로, balance에 맡기는 대신
+           "뭐가 문제인지"·"15분이면 압니다"가 각각 한 단위로 붙어 있도록 줄바꿈 지점을 직접 고정 -->
+      <h2 class="sec-h2 dsp" style="text-wrap:wrap">우리 가게 마케팅,<br>뭐가 문제인지<br>15분이면 압니다</h2>
+      <p class="sec-p">다섯 항목을 레벨로 진단하고<br>어디부터 손댈지 순서까지 드립니다.</p>
+    </div>
+
+    <div class="deliv">
+      <div class="deliv-i rise">
+        <span class="deliv-n">01</span>
+        <h3 class="deliv-t">광고비 누수 리포트</h3>
+        <p class="deliv-d">성과 없이 새는 예산을 금액으로 짚습니다.</p>
+        <div class="deliv-val"><b>0원</b>· 대행 의뢰 시 30만원 상당</div>
+      </div>
+      <div class="deliv-i rise">
+        <span class="deliv-n">02</span>
+        <h3 class="deliv-t">우리 동네 경쟁사 3곳 분석</h3>
+        <p class="deliv-d">같은 상권 상위 업체와 데이터로 비교합니다.</p>
+        <div class="deliv-val"><b>0원</b>· 직접 조사하면 약 5시간</div>
+      </div>
+      <div class="deliv-i rise">
+        <span class="deliv-n">03</span>
+        <h3 class="deliv-t">30일 실행 체크리스트</h3>
+        <p class="deliv-d">무엇부터 할지 우선순위대로 정리합니다.</p>
+        <div class="deliv-val"><b>0원</b>· 대행 견적 시 20만원 상당</div>
+      </div>
+    </div>
+
+    <div class="note rise">
+      <p>계약하지 않으셔도 자료는 그대로 가져가세요.</p>
     </div>
   </div>
 </section>
@@ -1496,6 +1526,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   </div>
 </section>
 
+<div class="fold" id="guideFold">
 <!-- guide:section:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <!-- ═══════════ S05-B. 업종별 가이드 (탭, #guide-<업종>) ═══════════ -->
 <section id="guide" class="sec">
@@ -1644,6 +1675,19 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   </div>
 </section>
 <!-- guide:section:end -->
+<button class="fold-btn" type="button" aria-controls="guide" aria-expanded="false">업종별 상세 가이드 펼치기</button>
+<script>
+/* 업종 가이드 접기: 탭·버튼을 누르거나 #guide-<업종> 주소로 오면 펼침 */
+(function(){
+  var f=document.getElementById('guideFold');if(!f)return;var b=f.querySelector('.fold-btn');
+  function open(){if(f.classList.contains('open'))return;f.classList.add('open');b.setAttribute('aria-expanded','true');}
+  b.addEventListener('click',open);
+  f.querySelectorAll('#guide [data-g]').forEach(function(t){t.addEventListener('click',open);});
+  if(/^#guide/.test(location.hash))open();
+  addEventListener('hashchange',function(){if(/^#guide/.test(location.hash))open();});
+})();
+</script>
+</div>
 <!-- guide:studio:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <!-- ═══════════ S05-C. 무이 스튜디오 (영상 촬영, #studio) ═══════════ -->
 <section id="studio" class="sec">

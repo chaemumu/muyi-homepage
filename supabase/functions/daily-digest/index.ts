@@ -3,7 +3,8 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 // 매일 아침 카카오워크로 담당자별 오늘 할 일을 보낸다. pg_cron(daily-digest)이 평일 09:00 KST에 호출한다.
 // 문의: 내 담당 중 다음 연락일이 오늘이거나 지난 건 + 내 담당 신규 + 모두에게 공통으로 미배정 신규
-// 계약 업체(영업 또는 관리 담당 기준): 재계약 임박(30일) · 실행 소진(남은 20% 이하) · 실행 수량 입력 필요(14일) · 결제 체크리스트 미완료 · 확인 필요
+// 계약 업체(영업 또는 관리 담당 기준): 재계약 임박(30일) · 결제 체크리스트 미완료 · 확인 필요
+// (2026-12-17) 실행 소진 · 실행 수량 입력 필요 알림도 뺌 (체험단 패키지 수량 기준이라 체험단 알림처럼 보임)
 // (2026-12-15) 체험단 알림(체험단 일정 · 발표일 정하기 · 포스팅 마감 지남)은 뺌 — CRM '오늘 할 일' 화면을 없앤 것과 맞춤. 체험단 일정은 CRM 캘린더에서 봄
 const KW = 'https://api.kakaowork.com/v1';
 const ADMIN_URL = 'https://www.muyi.co.kr/admin';
@@ -30,29 +31,6 @@ Deno.serve(async (req) => {
   const { data: rcs } = await sb.from('renew_calls').select('company_id,result,next_on,created_at').gte('created_at', new Date(Date.now() - 60 * 864e5).toISOString()).order('created_at', { ascending: false }).limit(2000);
   const seenRc = new Set<string>();
   for (const r of rcs || []) { if (seenRc.has(r.company_id)) continue; seenRc.add(r.company_id); if (r.result === '확정' || (r.result === '보류' && r.next_on && r.next_on > today)) quiet.add(r.company_id); }
-  const runById = new Map((running || []).map((c: any) => [c.id, c]));
-
-  // 실행 소진 · 수량 입력 필요 (최근 계약의 실행 항목 기준)
-  const ids = (running || []).map((c: any) => c.id);
-  const byId = runById;
-  const latest: Record<string, any> = {}; const dls: any[] = [];
-  for (let i = 0; i < ids.length; i += 200) {
-    const part = ids.slice(i, i + 200);
-    const [a, b] = await Promise.all([
-      sb.from('contracts').select('id,company_id,paid_at').in('company_id', part),
-      sb.from('deliverables').select('company_id,contract_id,item,planned,done,updated_at').in('company_id', part).gt('planned', 0),
-    ]);
-    (a.data || []).forEach((c: any) => { const l = latest[c.company_id]; if (!l || String(c.paid_at || '') > String(l.paid_at || '')) latest[c.company_id] = c; });
-    dls.push(...(b.data || []));
-  }
-  const exec: any[] = [], touch: Record<string, string> = {};
-  dls.filter((d) => !latest[d.company_id] || !d.contract_id || d.contract_id === latest[d.company_id].id).forEach((d) => {
-    const left = (Number(d.planned) || 0) - (Number(d.done) || 0);
-    if (left <= Number(d.planned) * 0.2) exec.push({ co: byId.get(d.company_id), d, left });
-    if (!touch[d.company_id] || d.updated_at > touch[d.company_id]) touch[d.company_id] = d.updated_at;
-  });
-  const cut = new Date(Date.now() - 14 * 864e5).toISOString();
-  const stale = Object.entries(touch).filter(([, t]) => t < cut).map(([id, t]) => ({ co: byId.get(id), t }));
 
   const openCts = (cts || []).filter((c: any) => !c.handover_at || c.tax_invoice === '발행 필요');
   const known = new Map<string, any>([...(renew || []), ...(running || [])].map((c: any) => [c.id, c]));
@@ -73,8 +51,6 @@ Deno.serve(async (req) => {
     const due = (rows || []).filter((r: any) => r.assignee === a.user_id && r.next_contact_at && kstDay(r.next_contact_at) <= today);
     const mineNew = (rows || []).filter((r: any) => r.assignee === a.user_id && r.status === '신규');
     const ren = (renew || []).filter(mine).filter((c: any) => !quiet.has(c.id)); // 확정·보류 중인 곳은 뺌
-    const ex = exec.filter((x) => mine(x.co));
-    const st = stale.filter((x) => mine(x.co));
     const chk = openCts.filter((c: any) => mine(co(c.company_id)));
     const rv = (rev || []).filter(mine);
     const daysLate = (r: any) => Math.round((Date.parse(today) - Date.parse(kstDay(r.next_contact_at))) / 864e5);
@@ -83,8 +59,6 @@ Deno.serve(async (req) => {
       mineNew.length && [`내 담당 신규 ${mineNew.length}건 (아직 통화 전)`, ...mineNew.slice(0, 10).map((r: any) => line(r))],
       unassigned.length && [`미배정 신규 ${unassigned.length}건`, ...unassigned.slice(0, 10).map((r: any) => line(r))],
       ren.length && [`재계약 임박 ${ren.length}곳`, ...ren.slice(0, 10).map((c: any) => { const d = dd(c.next_renew_due); return `· ${c.name} (${d < 0 ? -d + '일 지남' : d === 0 ? '오늘' : 'D-' + d})`; })],
-      ex.length && [`실행 소진 ${ex.length}건 (재계약 제안)`, ...ex.slice(0, 10).map((x) => `· ${x.co.name} ${x.d.item} ${x.left <= 0 ? '소진' : `남은 ${x.left}/${x.d.planned}`}`)],
-      st.length && [`실행 수량 입력 필요 ${st.length}곳 (14일 넘게 안 고침)`, ...st.slice(0, 10).map((x) => `· ${x.co.name}`)],
       rv.length && [`확인 필요 ${rv.length}곳 (상태·구분 정리 후 [확인 완료])`, ...rv.slice(0, 5).map((c: any) => `· ${c.name} — ${c.review_reason || '확인 필요'}`), ...(rv.length > 5 ? [`· 외 ${rv.length - 5}곳은 CRM 오늘 할 일에서`] : [])],
       chk.length && [`결제 체크리스트 미완료 ${chk.length}건`, ...chk.slice(0, 10).map((c: any) => `· ${co(c.company_id).name} — ${[!c.handover_at && '인수인계 확인 전', c.tax_invoice === '발행 필요' && '세금계산서 발행'].filter(Boolean).join(', ')}`)],
     ].filter(Boolean) as string[][];
