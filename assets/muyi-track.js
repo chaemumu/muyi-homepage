@@ -1,5 +1,5 @@
 /* 광고 랜딩 공통 트래킹 (local-business · shortform-marketing)
-   1) 카카오톡·전화 클릭 → GA4 'contact_click' + 메타 'Contact' (폼 Lead와 별도 집계)
+   1) 카카오톡·전화 클릭 → GA4 'contact_click' + 메타 'Contact' + 구글 광고 전환(MUYI_GADS_CONTACT_LABEL 있을 때) (폼 Lead와 별도 집계)
    2) 네이버 광고 전환 추적(프리미엄 로그 분석 공통키, 모든 페이지) + 네이버 애널리틱스(페이지의 MUYI_NAVER_WA가 있을 때)
       + Microsoft Clarity(MUYI_CLARITY_ID) — 첫 화면을 막지 않게 load 이후에 불러온다.
    3) 네이버 전환: window.muyiNaverConv('lead') — 폼 전송 성공 콜백에서 호출(신 스크립트 wcs.trans).
@@ -26,7 +26,10 @@
     if(!el)return;
     var k=kind(el); if(!k)return;
     var where=(el.closest('section[id],header,footer,nav')||{}).id||(el.closest('header')?'header':el.closest('footer')?'footer':'etc');
-    try{ if(typeof gtag==='function')gtag('event','contact_click',{method:k,location:where,page:location.pathname}); }catch(_){}
+    try{ if(typeof gtag==='function'){
+      gtag('event','contact_click',{method:k,location:where,page:location.pathname});
+      if(window.MUYI_GADS_ID&&window.MUYI_GADS_CONTACT_LABEL)gtag('event','conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_CONTACT_LABEL}); /* 구글 광고 전환: 전화·카톡 클릭 */
+    } }catch(_){}
     try{ if(typeof fbq==='function')fbq('track','Contact',{content_name:k,content_category:where}); }catch(_){}
     window.muyiNaverConv('custom001'); /* 네이버 전환: 전화·카카오 문의 클릭 */
   },true);
