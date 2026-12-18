@@ -29,7 +29,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr'); await p.locator('#list tr').nth(1).click(); await p.waitForSelector('.panel');
-      assert.equal(await p.locator('button:has-text("기록 저장")').count(), 0);
+      assert.deepEqual(await p.$$eval('.panel-r .seg button', (b) => b.map((x) => x.textContent)), ['부재', '거절'], '통화 결과 = 부재·거절만 (연결됨 없음)');
       await p.selectOption('.panel-r select[aria-label="채널"]', '카톡');
       await p.fill('.panel-r textarea', '답장 기다림');
       await p.click('.panel-r .seg button:has-text("무응답")');
@@ -137,17 +137,22 @@ module.exports = [
     },
   },
   {
-    name: '문의함: 메모만 저장은 컨택으로 안 셈 · 두 번 눌러도 한 번만 저장',
+    name: '문의함: [기록 저장] = 연결된 것(컨택으로 셈, 답장·통화성공으로 기록) · 내용 없으면 안 됨 · 두 번 눌러도 한 번만 저장',
     async run({ browser, base }) {
       const d4 = { contacts, contact_events: [...data.contact_events, ev('k1', 'note', '메모1'), ev('k1', 'note', '메모2')] };
       const p = await adminPage(browser, base, { data: d4, hash: '#inbox' });
       await p.waitForSelector('#list tr'); await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
       assert.match(await p.innerText('.panel'), /컨택 2\/3회/);
       await p.selectOption('.panel-r select[aria-label="채널"]', '문자');
+      const save = () => p.evaluate(() => { const b = [...document.querySelectorAll('.panel-r button')].find((x) => x.textContent === '기록 저장'); b.click(); b.click(); });
+      await save(); await p.waitForTimeout(300);
+      assert.equal((await writes(p, 'contact_events')).length, 0, '내용 없으면 저장 안 함');
+      assert.match(await p.innerText('.panel-r'), /상담 내용을 적어주세요/);
       await p.fill('.panel-r textarea', '문자 보냄');
-      await p.evaluate(() => { const b = [...document.querySelectorAll('.panel-r button')].find((x) => x.textContent === '메모만 저장'); b.click(); b.click(); });
-      await p.waitForTimeout(400);
-      assert.equal((await writes(p, 'contact_events')).length, 1);
+      await save(); await p.waitForTimeout(400);
+      const w = await writes(p, 'contact_events');
+      assert.equal(w.length, 1);
+      assert.match(JSON.stringify(w), /"kind":"call"/); assert.match(JSON.stringify(w), /답장 · 문자 · 문자 보냄/);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

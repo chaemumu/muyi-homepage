@@ -25,7 +25,6 @@
       segs: [ALL,
         ['store', '매장 영업', 'var(--accent)', (q) => q.or('lead_source.is.null,lead_source.not.in.(expo,expo-event,homepage,project)')],
         ['expo', '박람회', '#EE4E00', (q) => q.eq('lead_source', 'expo')],
-        ['expo-event', '박람회 이벤트', '#DB2777', (q) => q.eq('lead_source', 'expo-event')],
         ['project', '프로젝트 의뢰', '#7C3AED', (q) => q.eq('lead_source', 'project')],
         ['homepage', '홈페이지 문의', '#16A34A', (q) => q.eq('lead_source', 'homepage')],
       ],
@@ -366,15 +365,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     if (state.mode === 'clients') return state.review
       ? ['업체', '확인할 내용', '구분', '고객 유형', '상태', '영업 담당', '재계약 예정', '']
       : ['업체', '구분', '유형', '지역', '연락처', '영업 담당', '상태', '최근 결제', '재계약 예정', '총 결제액'];
-    if (state.seg === 'expo-event') return ['업체', '박람회', '신청', '담당자', '연락처', '영업 담당', '신청 내용'];
     return state.seg === 'expo' ? ['업체', '행사', '연락처', '영업 담당', '창업 상태', '메모'] : ['업체', '지역', '연락처', '영업 담당', '업종', '메모'];
   }
 
-  // 박람회 이벤트(expo-event 신청서 → DB 트리거 lead_from_expo_event): 태그 ['박람회 이벤트', '<박람회 회차>', '진단'|'홍보']
-  // 같은 참가사가 진단·홍보를 둘 다 내면 가망 1건에 태그 둘 (2026-12-18~)
-  const EXPO_KINDS = ['진단', '홍보'];
-  const expoOf = (r) => (r.tags || []).find((t) => t !== '박람회 이벤트' && !EXPO_KINDS.includes(t)) || '—';
-  const kindOf = (r) => EXPO_KINDS.filter((k) => (r.tags || []).includes(k)).join(' · ') || '홍보';
 
   const countCache = new Map(); // 같은 조건 건수 30초 재사용 (저장하면 비움)
   const bust = () => countCache.clear();
@@ -456,7 +449,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       else if (state.mode === 'clients') cells = [name, sub(svcName(r.service_type)), sub(r.customer_type), sub(regionOf(r.address)), phone, ownerCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), sub(day(r.last_paid_at)),
         el('td', { className: r.next_renew_due && r.next_renew_due >= today && r.next_renew_due <= addDaysIso(30) ? 'err' : 'sub', text: day(r.next_renew_due) }), sub(won(r.total_paid_won))];
       else if (state.seg === 'expo') cells = [name, sub(evById(r.expo_event_id) ? evLabel(evById(r.expo_event_id)) : '행사 미지정'), phone, ownerCell(r), sub(r.founder_status), memo];
-      else if (state.seg === 'expo-event') cells = [name, sub(expoOf(r)), sub(kindOf(r)), sub(r.rep_name), phone, ownerCell(r), memo];
       else cells = [name, sub(regionOf(r.address)), phone, ownerCell(r), sub(r.category), memo];
       return el('tr', { className: r.id === state.openId ? 'sel' : '', onclick: () => open(r.id) }, cells);
     }));
@@ -725,7 +717,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       input('name', '브랜드'), input('rep_name', '담당자'),
       input('phone', '연락처'), input('email', '이메일'),
       ownerSel('sales_owner', 'sales_owner_name', '영업 담당'), input('category', '업종'),
-      input('notes', '신청 내용 (진단 항목·인스타그램·해시태그·홍보 문구)', { area: true, wide: true }),
+      input('notes', '신청 내용 (인스타그램·해시태그·홍보 문구)', { area: true, wide: true }),
     ] : expo ? [
       input('name', '업체명 (없으면 성함)'), input('rep_name', '성함'),
       select('expo_event_id', '행사', evOpts, '행사 미지정'), select('founder_status', '창업 상태', FOUNDER.map((v) => [v, v])),
