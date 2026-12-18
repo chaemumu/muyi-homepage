@@ -246,9 +246,10 @@
 /* 플레이스홀더 ID일 때는 로드하지 않는다 (개발 중 오탐 방지) */
 window.MUYI_PIXEL_ID = '1587710412407596'; /* 무이 비즈니스 데이터 세트 'MUYI Website' */
 window.MUYI_GA4_ID   = 'G-GMHE5GQDBV';
-/* Google Ads 전환: 'AW-123456789' 와 리드 전환 액션의 라벨. 비어 있으면 구글 광고 태그를 쓰지 않는다 */
+/* Google Ads 태그 ID와 전환 라벨. 비어 있으면 그 전환은 보내지 않는다 */
 window.MUYI_GADS_ID  = 'AW-11170573795';
 window.MUYI_GADS_LEAD_LABEL = 'eEDoCKW5_rkdEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) */
+window.MUYI_GADS_CONTACT_LABEL = 'l6LICKLijs8dEOPbxc4p'; /* 전환 액션: 홈페이지 전화·카톡 문의 클릭 (2026-12-18 생성) (assets/muyi-track.js) */
 /* 네이버 애널리틱스(wcs_add['wa'])·Microsoft Clarity 프로젝트 ID — 비어 있으면 안 불러옴 (assets/muyi-track.js) */
 window.MUYI_NAVER_WA = '1ff7979f9735e70'; /* 네이버 애널리틱스: local-business 사이트 */
 window.MUYI_CLARITY_ID = 'znk8kp92ug';
@@ -1225,7 +1226,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 @media (max-width:480px){.hd-switch.hd-ent{display:none}} /* 기존 규칙이 .hd-switch에 덮여 안 먹던 것 */
 </style>
 <script src="/assets/muyi-monitor.js?v=2"></script>
-<script src="/assets/muyi-track.js?v=3" defer></script>
+<script src="/assets/muyi-track.js?v=4" defer></script>
 <!-- guide:css:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <style>
 /* 업종별 가이드 (#guide) — 탭으로 한 업종씩. 모든 업종 내용은 HTML에 그대로 있음(검색·AI가 읽음) */
