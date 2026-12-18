@@ -198,13 +198,18 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 /* 펼쳐지는 처리 칸 */
 .tbl tbody tr.panel-row{cursor:default}
 .tbl tbody tr.panel-row:hover td,.tbl tbody tr.panel-row td{background:var(--surface-2);padding:0;height:auto;white-space:normal;max-width:none;border-bottom:1px solid var(--line-strong)}
-.panel{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px;animation:open .16s ease-out}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:16px;padding:16px;animation:open .16s ease-out}
 @keyframes open{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .rec-in{display:grid;gap:8px;margin-top:4px}
-.rec-in textarea{min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;line-height:1.5;background:var(--surface);color:inherit}
-.rec-top{display:flex;gap:8px;align-items:center}
+.rec-in textarea{min-height:140px;font-size:14px;resize:vertical;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;line-height:1.5;background:var(--surface);color:inherit}
+.rec-top{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.rchip{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--t2);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.rchip:hover{border-color:var(--line-strong);color:var(--t1)}
+.chips.res .rchip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
+.rchip.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-color:var(--accent)}
 .rec-top select.fi{width:auto;height:32px}
-.rec-top .btn{height:32px;margin-left:auto}
+.rec-top .btn{height:40px;padding:0 24px;font-size:14px}
 .pf{display:grid;gap:4px}
 .sub.warn{color:#D97706;font-weight:600}
 .panel-l,.panel-r{display:grid;gap:14px;align-content:start;min-width:0}
@@ -688,13 +693,31 @@ const fmtMin = (m) => m == null ? '-' : m < 60 ? `${m}분` : m < 1440 ? `${Math.
 // 유입 = '어떤 채널로 알게 됐나' → '어떤 경로로 들어왔나'. 광고 UTM·클릭ID가 있으면 자동, 직접 등록은 등록할 때 고른 값(meta.channel·route)
 const ROUTE_LABEL = { 'local-business': '소상공인 페이지 폼', 'local-business-diagnosis': '무료진단 폼', 'shortform-order': '숏폼 의뢰 폼', 'index-b2b-contact': '메인 문의 폼',
   'expo-event': '박람회 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 계정 진단 신청', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
-// 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 필터에서 '박람회 이벤트'로 묶어 본다
+// 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 카테고리 'muyi_expo'로 묶어 본다
 const EXPO_SOURCES = ['expo-event', 'expo-diagnosis'];
+const EXPO_CHANNEL = 'muyi_expo';
+const isExpo = (r) => EXPO_SOURCES.includes(r.source);
+// muyi_expo 건은 문의함 양식(업체·핵심 정보 몇 줄)으로만 보여준다. 홍보 문구·이미지·진단 답변 전체는 메일([무이-Expo Event])에서 확인
+const DIAG_LABEL = { place: '네이버 플레이스', insta: '인스타그램' };
+function expoSummary(r) {
+  const m = r.meta || {}, d = m.diag || {};
+  const ig = String(m.instagram || '').trim();
+  const types = r.source === 'expo-diagnosis' && Array.isArray(d.types) ? d.types : [];
+  return [
+    `프로그램: ${r.source === 'expo-diagnosis' ? '계정 진단' : '인스타그램 홍보'}`,
+    m.org ? `업체: ${m.org}` : null,
+    m.expo ? `박람회: ${m.expo}` : null,
+    types.length ? `진단: ${types.map((t) => DIAG_LABEL[t] || t).join(' · ')}` : null,
+    ig ? `인스타그램: ${ig === '없음' ? '공식 계정 없음' : '@' + ig.replace(/^@/, '')}` : null,
+    '',
+    '상세 내용·자료는 메일 [무이-Expo Event]에서 확인',
+  ].filter((x) => x !== null).join('\n');
+}
 const UTM_CHANNEL = { naver: '네이버', meta: '메타 광고', facebook: '메타 광고', instagram: '인스타그램', ig: '인스타그램', google: '구글 광고', youtube: '유튜브', kakao: '카카오', blog: '블로그' };
 function origin(r) {
   const m = r.meta || {}, u = m.utm || {}, c = m.click || {};
   const us = String(u.utm_source || '').toLowerCase();
-  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && '박람회 이벤트') || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
+  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && EXPO_CHANNEL) || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
@@ -943,7 +966,7 @@ function row(r) {
   return el('tr', { className: (r.id === openId ? 'open ' : '') + (isLate(r) ? 'late' : ''), onclick: () => toggle(r.id), title: kst(r.created_at) }, [
     el('td', { className: 'sub' }, [ago(r.created_at), isLate(r) && el('span', { className: 'flag late', text: hours >= 24 ? `${Math.floor(hours / 24)}일 방치` : `${hours}시간 방치` })]),
     el('td', { className: 'name' }, [el('strong', { text: r.name || '(이름 없음)' }), r.prev.length > 0 && el('span', { className: 'flag dup', text: `재문의 ${r.prev.length + 1}회` }),
-      el('div', { className: 'sub', text: r.phone || r.email || '-' })]),
+      el('div', { className: 'sub', text: [r.phone || r.email || '-', isExpo(r) && r.meta && r.meta.org].filter(Boolean).join(' · ') })]),
     el('td', {}, [pill(r.status), miss > 0 && el('span', { className: 'flag miss', text: `부재 ${miss}` })]),
     el('td', {}, who ? el('span', { className: 'who' }, [avatar(who, 'sm'), who]) : el('span', { className: 'who none' }, [el('span', { className: 'av sm none' }), '미배정'])),
     el('td', {}, nextBadge(r)),
@@ -955,17 +978,19 @@ function toggle(id) { openId = openId === id ? null : id; render(); }
 
 // 상담 기록: 채널(통화·카톡·문자)을 고르고 결과 한 번 → 상태·다음 연락일은 자동. 메모는 선택
 const CHANNELS = ['통화', '카톡', '문자'];
+const WON = { key: '계약', label: '계약', color: '#16A34A', status: '계약', days: null, final: true };
+const REOPEN = { key: '진행 재개', label: '진행 재개', color: '#EE4E00', status: '상담중', days: 3, reopen: true };
 const RESULTS = {
-  통화: [{ key: '부재', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
-  카톡: [{ key: '무응답', label: '무응답', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+  통화: [{ key: '부재', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null, final: true }, WON],
+  카톡: [{ key: '무응답', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null, final: true }, WON],
 };
-// '연결됨'·'답장 받음' 버튼은 없앰(2026-12-18): 내용을 적어 [기록 저장] = 연결된 것. 기록은 예전처럼 '통화성공'·'답장'으로 남아 연결률 집계 그대로
+// '연결됨'·'답장 받음' 버튼은 없앰(2026-12-18): 내용을 적어 [저장] = 연결된 것. 기록은 예전처럼 '통화성공'·'답장'으로 남아 연결률 집계 그대로
 const CONNECTED = {
   통화: { key: '통화성공', label: '연결', color: '#16A34A', status: '상담중', days: 3 },
   카톡: { key: '답장', label: '답장', color: '#16A34A', status: '상담중', days: 3 },
 };
 RESULTS.문자 = RESULTS.카톡;
-const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡, CONNECTED.통화, CONNECTED.카톡];
+const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡, CONNECTED.통화, CONNECTED.카톡, REOPEN];
 const NEEDS_NEXT = ['부재', '상담중'];
 const addDays = (n) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -974,19 +999,21 @@ const recDraft = {};
 let recBusy = false; // 저장 중에는 결과·메모 버튼을 다시 눌러도 무시(중복 기록 방지)
 
 function panelRow(r) {
-  const draft = recDraft[r.id] ||= { memo: '', channel: CHANNELS[0] };
-  const channelSel = el('select', { className: 'fi', ariaLabel: '채널' }, CHANNELS.map((c) => el('option', { value: c, text: c, selected: draft.channel === c })));
+  const draft = recDraft[r.id] ||= { memo: '', channel: CHANNELS[0], result: '' };
+  const closed = BOX.closed.includes(r.status);
   const err = el('div', { className: 'err' });
-  const memo = el('textarea', { rows: 3, placeholder: '상담 내용 — 적고 [기록 저장] · 연락이 안 됐으면 부재·거절', value: draft.memo });
+  const memo = el('textarea', { rows: 6, placeholder: '상담 내용 — 적고 [저장] · 연락이 안 됐으면 부재·거절', value: draft.memo });
   memo.addEventListener('input', () => { draft.memo = memo.value; });
   const recIn = el('div', { className: 'rec-in' });
   const setBusy = (on) => { recBusy = on; recIn.querySelectorAll('button').forEach((b) => { b.disabled = on; }); };
-  // 결과 버튼 = 메모와 함께 바로 저장. 상태는 결과에 따라 자동.
-  // 다음 연락일은 비어 있거나 오늘·지난 날짜일 때만 자동으로 잡는다(직접 잡아둔 앞날짜는 그대로 둔다)
-  async function record(x) {
+  const resultsFor = (ch) => [...RESULTS[ch], ...(closed ? [REOPEN] : [])];
+  const pick = () => resultsFor(draft.channel).find((x) => x.key === draft.result);
+  // 저장 = 채널 + 결과(선택) + 기록 한 번에. 결과를 고르면 상태가 자동으로 바뀌고, 다음 연락일은 비어 있거나 지났을 때만 자동으로 잡는다
+  async function record() {
     if (recBusy) return;
     const text = memo.value.trim();
-    const channel = channelSel.value;
+    const channel = draft.channel;
+    let x = pick();
     if (!x) { if (!text) { err.textContent = '상담 내용을 적어주세요.'; return; } x = CONNECTED[channel === '통화' ? '통화' : '카톡']; }
     if (x && x.status === '종료') {
       const bad = closeBlock(r, 1, true); if (bad) { err.textContent = bad; return; }
@@ -996,10 +1023,13 @@ function panelRow(r) {
     try {
       const patch = {};
       if (x) {
-        if (['신규', '부재', '상담중'].includes(r.status) && x.status !== r.status) patch.status = x.status;
-        const cur = r.next_contact_at ? kstDay(r.next_contact_at) : '';
-        if (x.days == null) { if (r.next_contact_at) patch.next_contact_at = null; }
-        else if (!cur || cur <= todayKst()) patch.next_contact_at = addDays(x.days) + 'T00:00:00+09:00';
+        // 종료·계약된 문의는 연결됨·부재로 상태가 되돌아가지 않는다. 되살리려면 '진행 재개'
+        if ((!closed || x.final || x.reopen) && x.status !== r.status) patch.status = x.status;
+        if (!closed || x.final || x.reopen) {
+          const cur = r.next_contact_at ? kstDay(r.next_contact_at) : '';
+          if (x.days == null) { if (r.next_contact_at) patch.next_contact_at = null; }
+          else if (!cur || cur <= todayKst()) patch.next_contact_at = addDays(x.days) + 'T00:00:00+09:00';
+        }
       }
       if (Object.keys(patch).length) {
         const { error } = await sb.from('contacts').update(patch).eq('id', r.id);
@@ -1016,12 +1046,15 @@ function panelRow(r) {
     } finally { setBusy(false); }
     render();
   }
-  const resBox = el('div', { className: 'seg' });
-  const setResults = () => {
-    resBox.replaceChildren(...RESULTS[channelSel.value].map((x) => { const b = el('button', { type: 'button', text: x.label, disabled: recBusy, onclick: () => record(x) }); b.style.setProperty('--c', x.color); return b; }));
+  // 채널·결과 = 작성란 안의 칩 (누르면 선택, 다시 누르면 해제)
+  const chBox = el('div', { className: 'chips' }), resBox = el('div', { className: 'chips res' });
+  const chip = (text, on, color, onclick) => { const b = el('button', { type: 'button', className: 'rchip' + (on ? ' on' : ''), text, disabled: recBusy, onclick }); if (color) b.style.setProperty('--c', color); return b; };
+  const paint = () => {
+    chBox.replaceChildren(...CHANNELS.map((c) => chip(c, draft.channel === c, null, () => { draft.channel = c; if (!pick()) draft.result = ''; paint(); })));
+    resBox.replaceChildren(...resultsFor(draft.channel).map((x) => chip(x.label, draft.result === x.key, x.color, () => { draft.result = draft.result === x.key ? '' : x.key; paint(); })));
   };
-  channelSel.onchange = () => { draft.channel = channelSel.value; setResults(); }; setResults();
-  const memoBtn = el('button', { className: 'btn primary', type: 'button', text: '기록 저장', title: '적은 내용으로 저장 = 연결된 것으로 기록', disabled: recBusy, onclick: () => record(null) });
+  paint();
+  const saveBtn = el('button', { className: 'btn primary', type: 'button', text: '저장', title: '적은 내용으로 저장 = 연결된 것으로 기록', disabled: recBusy, onclick: record });
 
   // 상담 기록: 오래된 기록이 위, 최신이 아래
   const chatList = el('div', { className: 'chat-list' });
@@ -1048,30 +1081,20 @@ function panelRow(r) {
   // 담당자 지정·변경은 마스터만 (DB 트리거 guard_contacts_assignee가 한 번 더 막음)
   if (!isMaster) { assignee.disabled = true; assignee.title = '담당자 배정은 마스터만 할 수 있습니다'; }
   const assigneeField = el('label', { className: 'pf' }, [el('span', { className: 'lbl' }, ['담당자 ', el('span', { className: 'm-tag', text: isMaster ? '👑 마스터 전용' : '🔒 마스터만 변경', title: '담당자 배정은 마스터만 지정·변경할 수 있습니다.' })]), assignee]);
-  const statusSel = el('select', { className: 'fi', ariaLabel: '상태', onchange: (e) => { moveTo(r.id, e.target.value); e.target.value = r.status; } },
-    STATUSES.map((v) => el('option', { value: v, text: v, selected: r.status === v })));
-  const nextDate = el('input', { className: 'fi', type: 'date', ariaLabel: '다음 연락일', value: r.next_contact_at ? kstDay(r.next_contact_at) : '', onchange: async (e) => {
-    const iso = e.target.value ? e.target.value + 'T00:00:00+09:00' : null;
-    if (!iso && NEEDS_NEXT.includes(r.status)) { toast(`'${r.status}'은 다음 연락일이 필요합니다`); e.target.value = r.next_contact_at ? kstDay(r.next_contact_at) : ''; return; }
-    const { error } = await sb.from('contacts').update({ next_contact_at: iso }).eq('id', r.id);
-    if (error) { toast('저장 실패: ' + error.message); return; }
-    r.next_contact_at = iso; toast('다음 연락일 저장됨'); render();
-  } });
   const field = (label, node) => el('label', { className: 'pf' }, [el('span', { className: 'lbl', text: label }), node]);
   const panel = el('div', { className: 'panel' }, [
     el('div', { className: 'panel-l' }, [
       el('div', { className: 'sub' + (n >= MIN_CONTACTS ? '' : ' warn'), text: `컨택 ${n}/${MIN_CONTACTS}회` + (r.email ? ` · ${r.email}` : '') }),
-      r.message && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: r.message })]),
+      (isExpo(r) || r.message) && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: isExpo(r) ? expoSummary(r) : r.message })]),
       r.prev.length > 0 && el('div', {}, [el('div', { className: 'sec-t', text: `이전 문의 ${r.prev.length}건` }),
         el('div', { className: 'box' }, r.prev.map((p, i) => el('div', { className: i ? 'prev' : '', text: `${kst(p.created_at)} · ${p.source || '-'} · ${p.status}${p.message ? '\n' + p.message : ''}` })))]),
       el('div', {}, [el('div', { className: 'sec-t', text: '상담 기록' }), el('div', { className: 'chat' }, [chatList])]),
     ]),
     el('div', { className: 'panel-r' }, [
-      el('div', { className: 'row2' }, [assigneeField, field('상태', statusSel)]),
-      field('다음 연락일', nextDate),
+      assigneeField,
       el('div', {}, [el('span', { className: 'lbl', text: '기록 남기기' }),
-        (recIn.append(memo, el('div', { className: 'rec-top' }, [channelSel, memoBtn]), resBox), recIn),
-        el('div', { className: 'sub', text: '[기록 저장] = 연결된 것으로 저장, 연락이 안 됐으면 부재·거절. 상태는 자동으로 바뀝니다. 다음 연락일은 비어 있거나 지났을 때만 자동으로 잡힙니다.' })]),
+        (recIn.append(chBox, memo, resBox, el('div', { className: 'rec-top' }, [saveBtn])), recIn),
+        el('div', { className: 'sub', text: '[저장] = 연결된 것으로 기록, 연락이 안 됐으면 부재·거절·계약을 고르세요. 상태는 자동으로 바뀝니다 (계약·거절은 종료 보관함으로).' })]),
       err,
     ]),
   ]);
