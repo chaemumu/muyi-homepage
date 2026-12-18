@@ -619,7 +619,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     show(tab);
   }
 
-  // ── 결제 카드 (2026-12-18~): 입력은 관리자, 전체 보기는 마스터만 + 열람 기록. 카드번호·CVC는 DB 트리거가 암호화해 저장 ──
+  // ── 결제 카드 (2026-12-18~): 입력은 관리자, 전체 보기는 마스터만 + 열람 기록. 카드번호는 DB 트리거가 암호화해 저장 ──
   function cardsView(co, D) {
     const box = el('div', { className: 'dr-sec' });
     const f = (tag, props, kids) => el(tag, { className: 'fi', autocomplete: 'off', ...props }, kids || []);
@@ -639,18 +639,18 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       if (error) { toast('열람 실패: ' + error.message); return; }
       const r = (data || [])[0] || {};
       const layer = layerOf(`카드 정보 · ${co.name}`, [
-        el('dl', { className: 'dc-bz' }, [['카드사', r.card_company], ['카드번호', r.card_number], ['유효기간', r.expiry], ['할부', r.installments], ['CVC', r.cvc], ['결제방식', r.payer_type && `${r.payer_type} 카드`], ['기타', r.memo]].filter(([, v]) => v).flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
+        el('dl', { className: 'dc-bz' }, [['카드사', r.card_company], ['카드번호', r.card_number], ['유효기간', r.expiry], ['할부', r.installments], ['결제방식', r.payer_type && `${r.payer_type} 카드`], ['기타', r.memo]].filter(([, v]) => v).flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
         el('div', { className: 'hint', text: '열람 기록이 남았습니다. 화면을 닫으면 다시 가려집니다.' })],
         [el('button', { className: 'btn lg', type: 'button', text: '닫기', onclick: () => layer.remove() })]);
     }
     const F = { co: f('input', { placeholder: '예: 신한' }), no: f('input', { inputMode: 'numeric', placeholder: '0000-0000-0000-0000' }), exp: f('input', { placeholder: 'MM/YY' }),
-      inst: f('input', { placeholder: '일시불 / 3개월' }), cvc: f('input', { inputMode: 'numeric', placeholder: '3~4자리 (선택)', maxLength: 4 }), memo: f('input', { placeholder: '기타 메모 (선택)' }),
+      inst: f('input', { placeholder: '일시불 / 3개월' }), memo: f('input', { placeholder: '기타 메모 (선택)' }),
       payer: f('select', {}, ['법인', '개인'].map((v) => el('option', { value: v, text: v + ' 카드' }))) };
     F.no.oninput = () => { const d = F.no.value.replace(/\D/g, '').slice(0, 16); F.no.value = d.replace(/(.{4})/g, '$1-').replace(/-$/, ''); };
     F.exp.oninput = () => { const d = F.exp.value.replace(/\D/g, '').slice(0, 4); F.exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
     const form = el('div', { className: 'cd-form', hidden: true }, [
       lab('결제방식', F.payer), lab('카드사', F.co), el('label', { className: 'wide' }, [el('span', { className: 'lbl', text: '카드번호' }), F.no]),
-      lab('유효기간 (MM/YY)', F.exp), lab('할부', F.inst), lab('CVC (선택)', F.cvc), lab('기타 (선택)', F.memo),
+      lab('유효기간 (MM/YY)', F.exp), lab('할부', F.inst), lab('기타 (선택)', F.memo),
       el('div', { className: 'btns' }, [el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: save }), el('button', { className: 'btn', type: 'button', text: '취소', onclick: () => { form.hidden = true; } })])]);
     async function save() {
       const digits = F.no.value.replace(/\D/g, '');
@@ -658,7 +658,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       if (digits.length < 15) { toast('카드번호 자리 수를 확인하세요 (필수)'); return; }
       if (!/^\d{2}\/\d{2}$/.test(F.exp.value)) { toast('유효기간을 MM/YY로 입력하세요 (필수)'); return; }
       if (!F.inst.value.trim()) { toast('할부를 입력하세요 (필수, 일시불 가능)'); return; }
-      const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: D.ct[0]?.id || null, card_company: F.co.value.trim(), card_number: F.no.value.trim(), expiry: F.exp.value, installments: F.inst.value.trim(), cvc: F.cvc.value.trim() || null, memo: F.memo.value.trim() || null, payer_type: F.payer.value });
+      const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: D.ct[0]?.id || null, card_company: F.co.value.trim(), card_number: F.no.value.trim(), expiry: F.exp.value, installments: F.inst.value.trim(), memo: F.memo.value.trim() || null, payer_type: F.payer.value });
       if (error) { toast('카드 저장 실패: ' + error.message); return; }
       await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `카드 정보 입력 (${F.co.value.trim()} ····${digits.slice(-4)})` });
       toast('카드 정보 저장됨 (암호화)'); open(co.id, 'docs');
@@ -1392,7 +1392,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const addSel = f('select', { onchange: (e) => { const v = e.target.value; if (v === '__custom') { const n = prompt('항목 이름'); if (n) items.set(n.trim(), ''); } else if (v) items.set(v, ''); e.target.value = ''; drawItems(); } },
       [el('option', { value: '', text: '+ 항목 추가' }), ...ITEM_GROUPS.map(([g, list]) => el('optgroup', { label: g }, list.map((n) => el('option', { value: n, text: n })))), el('option', { value: '__custom', text: '직접 입력…' })]);
     drawItems(); syncRenew();
-    const cardBox = el('div', { className: 'hint', text: '카드 정보(카드사·번호·유효기간·할부·CVC)는 저장 후 상세의 [가이드라인·서류] 탭 → 결제 체크리스트에서 입력합니다. (암호화 저장, 마스터만 열람)' });
+    const cardBox = el('div', { className: 'hint', text: '카드 정보(카드사·번호·유효기간·할부)는 저장 후 상세의 [가이드라인·서류] 탭 → 결제 체크리스트에서 입력합니다. (암호화 저장, 마스터만 열람)' });
     const cashHint = el('div', { className: 'hint', text: '현금 결제는 사업자등록증 업로드가 필수입니다 (체크리스트에 표시).' });
     const syncMethod = () => { const cash = /현금/.test(F.method.value); cardBox.hidden = cash; cashHint.hidden = !cash; };
     F.method.onchange = syncMethod; syncMethod();
