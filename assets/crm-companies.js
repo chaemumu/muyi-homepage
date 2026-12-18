@@ -612,7 +612,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     );
     const SECTIONS = client ? {
       info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
-      contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(co, D, () => show('contract')), holdsView(D.hd)],
+      contract: () => [contractsView(D.ct), deliverablesView(D), worksView(co, D, () => show('contract')), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), cardsView(co, D), docsView(co, D)],
     } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
@@ -1034,15 +1034,28 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       cts.map((c) => [c.kind || '—', day(c.paid_at), won(c.amount_won), c.period_text || (c.period_months ? c.period_months + '개월' : '—'), day(c.renew_due),
         [c.pay_method, c.tax_invoice].filter(Boolean).join(' · ') || '—', c.memo || c.owner_name || '—']), [2], [6]));
   }
-  function deliverablesView(dls) {
-    return sec(`실행 항목 ${dls.length}개`, table(['항목', '계약 수량', '완료', '잔여', '진행'],
-      dls.map((d) => { const p = Number(d.planned) || 0, dn = Number(d.done) || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = p ? Math.min(100, dn / p * 100) + '%' : '0';
-        return [d.item, d.planned ?? '—', dn, p ? Math.max(0, p - dn) : '—', bar]; }), [1, 2, 3], [4]));
+  // 실행 항목 라벨 통일(2026-12-18~): 같은 작업의 예전 이름('영수증 리뷰'·'인스타 타겟'·'플레이스 SA')도 한 라벨로 — 저장된 이름은 그대로 둠
+  const ITEM_LABEL = [['체험단', /^체험단$/], ['영수증', /^영수증(\s*리뷰)?$/], ['기자단', /^기자단$/], ['타겟팅', /^(인스타\s*)?타겟(팅)?$/], ['SA', /^(플레이스\s*)?SA$/i], ['SEO', /^SEO$/i]];
+  const itemLabel = (s) => { const t = String(s || '').trim(); return ITEM_LABEL.find(([, re]) => re.test(t))?.[0] || t; };
+  // 같은 작업은 모든 계약을 한 줄로 합산(계약·완료·잔여). 체험단(회차)만 체험단이 있는 가장 최근 계약 줄
+  function deliverablesView(D) {
+    const order = [...D.ct].sort((a, b) => String(b.paid_at || '').localeCompare(String(a.paid_at || ''))).map((c) => c.id), rank = (d) => { const i = order.indexOf(d.contract_id); return i < 0 ? order.length : i; };
+    const top = Math.min(...D.dl.filter((d) => itemLabel(d.item) === '체험단').map(rank));
+    const groups = new Map();
+    D.dl.filter((d) => itemLabel(d.item) !== '체험단' || rank(d) === top).forEach((d) => {
+      const k = itemLabel(d.item), g = groups.get(k) || { p: null, dn: 0 };
+      if (d.planned != null) g.p = (g.p || 0) + (Number(d.planned) || 0);
+      g.dn += Number(d.done) || 0; groups.set(k, g);
+    });
+    const keys = [...groups.keys()].sort((a, b) => { const ia = PKG_DEFAULT.indexOf(a), ib = PKG_DEFAULT.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    return sec(`실행 항목 ${keys.length}개`, table(['항목', '계약 수량', '완료', '잔여', '진행'],
+      keys.map((k) => { const { p, dn } = groups.get(k), pl = p || 0; const bar = el('div', { className: 'bar' }, el('i')); bar.firstChild.style.width = pl ? Math.min(100, dn / pl * 100) + '%' : '0';
+        return [k, p ?? '—', dn, pl ? Math.max(0, pl - dn) : '—', bar]; }), [1, 2, 3], [4]));
   }
   // 작업 기록 (2026-12-14~): 작업 = '종류-n차'(같은 종류 안 순서, 화면에서만 계산) · 수량 = 그 작업 요청 수량/계약 수량(수량 수정은 늘어난 만큼) · 실행사
   //   상태 = 캘린더 사이드 탭과 같은 자동 규칙(수량 꽉 참 = 완료 · 완료 예정일 안 지난 작업 = 요청 · 한 0 = 보유 · 그 밖 = 잔여) — 사이드 칸이 없는 종류는 기록 상태 그대로
   //   실행일 = scheduled_on · 완료 예정일 = done_on(더블클릭으로 고침)
-  const SIDE_KIND = [['영수증', /영수증/], ['기자단', /기자단/], ['SEO', /seo/i], ['SA', /(^|\s)SA\b/i], ['인스타', /인스타/]];
+  const SIDE_KIND = [['영수증', /영수증/], ['기자단', /기자단/], ['SEO', /seo/i], ['SA', /(^|\s)SA\b/i], ['인스타', /인스타|^타겟팅/]];
   const SIDE_C = { 보유: '#71717A', 요청: '#D97706', 완료: '#16A34A', 잔여: '#2563EB' };
   const workKind = (w) => { const t = String(w.item || w.title || ''); const k = SIDE_KIND.find(([, re]) => re.test(t)); return k ? { k: k[0], side: true } : { k: t.replace(/\s*\d+\s*차.*$/, '').trim() || '기타', side: false }; };
   function worksView(co, D, redraw) {
@@ -1352,14 +1365,14 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
 
   // ── 결제 등록 / 재계약 등록 (결제양식) ──
   const ITEM_GROUPS = [
-    ['체험단 패키지 기본', ['체험단', '영수증 리뷰', '기자단', '인스타 타겟', '플레이스 SA', 'SEO']],
+    ['체험단 패키지 기본', ['체험단', '영수증', '기자단', '타겟팅', 'SA', 'SEO']],
     ['플레이스', ['저장', '트래픽', '길찾기', 'CPA']],
     ['네이버', ['SA (세팅)', 'SA (세팅&운영)', 'SEO (세팅&운영)', '배포 (AI)', '배포 (준최2)', '촬영 (배포용)', '촬영 (콘텐츠용)']],
     ['인스타그램', ['부스팅 (피드)', '부스팅 (릴스)', '릴그램 배포', '계정 자동화 운영', '파싱', '활성 팔로워 1000']],
     ['메타', ['메타 광고 세팅 및 운영', '메타 리타겟팅', '메타 DA 광고', '메타 캠페인 기획']],
     ['기타', ['당근비즈니스 세팅', '카카오채널 세팅', '유튜브 채널 운영', '홈페이지 관리', '종합 컨설팅', '기타']],
   ];
-  const PKG_DEFAULT = ['체험단', '영수증 리뷰', '기자단', '인스타 타겟', '플레이스 SA', 'SEO'];
+  const PKG_DEFAULT = ['체험단', '영수증', '기자단', '타겟팅', 'SA', 'SEO'];
   function payModal(co, D) {
     const renew = co.stage === '결제' && (D?.ct?.length || 0) > 0; // 직접 등록한 계약 업체의 첫 결제는 신규 결제
     const today = todayKst();
@@ -1431,10 +1444,12 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         if (e1) throw new Error('계약 저장 실패: ' + e1.message);
         // 재계약(2026-12-10~): 예전 계약에서 남은 사이드 수량(체험단 제외)은 새 줄에 더해 한 줄로 보이게 — 예전 줄은 한 만큼으로 닫음(남은 0)
         const carry = renew ? ((await sb.from('deliverables').select('id,item,planned,done').eq('company_id', co.id).neq('contract_id', ct.id)).data || [])
-          .filter((d) => d.item !== '체험단' && Number(d.planned) > Number(d.done || 0)) : [];
-        const left = {}; carry.forEach((d) => { left[d.item] = (left[d.item] || 0) + Number(d.planned) - Number(d.done || 0); });
-        const rows = [...items.entries()].map(([item, q]) => ({ company_id: co.id, contract_id: ct.id, item, planned: q === '' && !left[item] ? null : (Number(q) || 0) + (left[item] || 0), done: 0 }));
-        Object.keys(left).filter((k) => !items.has(k)).forEach((item) => rows.push({ company_id: co.id, contract_id: ct.id, item, planned: left[item], done: 0 }));
+          .filter((d) => itemLabel(d.item) !== '체험단' && Number(d.planned) > Number(d.done || 0)) : [];
+        // 잔여는 라벨 기준으로 묶음('영수증 리뷰' 잔여 → 새 '영수증' 줄) · 수량이 비었거나 0이면 저장 안 함(2026-12-18~)
+        const left = {}; carry.forEach((d) => { const k = itemLabel(d.item); left[k] = (left[k] || 0) + Number(d.planned) - Number(d.done || 0); });
+        const want = new Map(); items.forEach((q, item) => { const k = itemLabel(item); want.set(k, (want.get(k) || 0) + (Number(q) || 0)); });
+        Object.keys(left).forEach((k) => want.set(k, (want.get(k) || 0) + left[k]));
+        const rows = [...want.entries()].filter(([, n]) => n > 0).map(([item, planned]) => ({ company_id: co.id, contract_id: ct.id, item, planned, done: 0 }));
         if (rows.length) { const { error } = await sb.from('deliverables').insert(rows); if (error) throw new Error('진행 항목 저장 실패: ' + error.message); }
         for (const d of carry) await sb.from('deliverables').update({ planned: Number(d.done || 0) }).eq('id', d.id);
         const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
