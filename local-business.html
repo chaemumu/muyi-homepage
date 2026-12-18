@@ -1197,6 +1197,25 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 .bt-b{min-height:40px;padding:.5rem 1.05rem;border:1px solid var(--line-str);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background var(--dur),border-color var(--dur),color var(--dur)}
 .bt-b:hover{border-color:var(--brand)}
 .bt-b.sel{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:800}
+/* 해결: 흩어진 채널 칩이 스크롤하면 노션 보드 위 탭으로 모임 (12/18 재설계 3단계) */
+.nb{margin-top:clamp(3rem,8vw,5.5rem);text-align:center}
+.nb-head{max-width:46rem;margin:0 auto clamp(1.6rem,4vw,2.4rem)}
+.nb-h{font-size:clamp(1.55rem,4.4vw,2.6rem);font-weight:900;letter-spacing:-.03em;line-height:1.25;color:var(--text);margin-top:.6rem;word-break:keep-all;text-wrap:balance}
+.nb-h b{color:var(--brand)}
+.nb-p{margin-top:.8rem;font-size:clamp(.95rem,2vw,1.1rem);line-height:1.7;color:var(--text-sub);word-break:keep-all}
+.nb-stage{position:relative;max-width:900px;margin:0 auto;padding-top:.4rem;overflow:hidden;overflow:clip}
+.nb-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-bottom:.8rem}
+.nb-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .85rem;border:1px solid var(--line-str);border-radius:999px;background:var(--surface);color:var(--text);font-size:.85rem;font-weight:700;opacity:.25;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform 1s var(--ease) calc(var(--i)*70ms),opacity .8s var(--ease) calc(var(--i)*70ms),border-color .3s}
+.nb.on .nb-chip{opacity:1;transform:none;border-color:rgba(238,78,0,.5)}
+.nb-board{margin:0;border:1px solid var(--line-str);border-radius:16px;overflow:hidden;background:#191919;box-shadow:0 30px 80px rgba(0,0,0,.45);opacity:0;transform:translateY(40px) scale(.96);transition:opacity .9s var(--ease) .45s,transform .9s var(--ease) .45s}
+.nb.on .nb-board{opacity:1;transform:none}
+.nb-bar{display:flex;align-items:center;gap:.35rem;padding:.55rem .8rem;border-bottom:1px solid rgba(255,255,255,.08);background:#202020;font-size:.75rem;color:#9b9b9b}
+.nb-bar i{width:9px;height:9px;border-radius:50%;background:#3a3a3a}
+.nb-bar span{margin-left:.5rem}
+.nb-board img{display:block;width:100%;height:auto}
+.nb-board figcaption{padding:.6rem .8rem;font-size:.75rem;color:var(--text-sub);background:#141414}
+@media (max-width:640px){.nb-chip{font-size:.78rem;padding:.36rem .7rem}.nb-bar span{font-size:.7rem}}
+@media (prefers-reduced-motion:reduce){.nb-chip,.nb-board{opacity:1;transform:none;transition:none}}
 /* 헤더 [영상 촬영] = 스튜디오 전용 색(흰 바탕 + 녹화 점) */
 .hd-switch.hd-studio{color:#0B0B10;background:#fff;border-color:#fff;gap:.45rem}
 .hd-switch.hd-studio::before{content:'';width:7px;height:7px;border-radius:50%;background:#FF2D2D;box-shadow:0 0 0 0 rgba(255,45,45,.6);animation:recDot 1.6s ease-out infinite}
@@ -1340,6 +1359,28 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
       </article>
     </div>
     <p class="pain-tail rise">흩어진 걸 <b>한 곳에 모으는 게</b> 먼저입니다.</p>
+    <div class="nb" id="solution">
+      <div class="nb-head rise">
+        <span class="eyebrow dsp">Solution</span>
+        <h3 class="nb-h">무이는 모든 채널을 <b>노션 한 페이지</b>로 모읍니다</h3>
+        <p class="nb-p">플레이스·인스타·블로그·촬영·광고의 진행 상황과 결과물을<br>사장님이 한곳에서 실시간으로 확인합니다.</p>
+      </div>
+      <div class="nb-stage">
+        <div class="nb-tabs">
+        <span class="nb-chip" style="--x:-34vw;--y:-90px;--r:-12deg;--i:0"><span aria-hidden="true">📍</span>플레이스</span>
+        <span class="nb-chip" style="--x:22vw;--y:-140px;--r:9deg;--i:1"><span aria-hidden="true">📸</span>인스타그램</span>
+        <span class="nb-chip" style="--x:-26vw;--y:120px;--r:7deg;--i:2"><span aria-hidden="true">✍️</span>블로그</span>
+        <span class="nb-chip" style="--x:30vw;--y:110px;--r:-10deg;--i:3"><span aria-hidden="true">🎬</span>촬영</span>
+        <span class="nb-chip" style="--x:-8vw;--y:-180px;--r:-6deg;--i:4"><span aria-hidden="true">📢</span>광고</span>
+        <span class="nb-chip" style="--x:12vw;--y:170px;--r:12deg;--i:5"><span aria-hidden="true">📰</span>언론</span>
+        </div>
+        <figure class="nb-board">
+          <div class="nb-bar" aria-hidden="true"><i></i><i></i><i></i><span>매장 통합 마케팅 관리 · Notion</span></div>
+          <img src="/assets/case-images/notion-board.webp" srcset="/assets/case-images/notion-board-800.webp 800w, /assets/case-images/notion-board.webp 1352w" sizes="(max-width:900px) 92vw, 900px" width="1352" height="839" loading="lazy" decoding="async" alt="무이가 실제 운영 중인 노션 통합 관리 페이지 — 플레이스·언론·촬영 작업별 담당자·날짜·진행 상태">
+          <figcaption>실제 운영 중인 통합 관리 페이지 예시 · 업체·담당 정보는 흐림 처리</figcaption>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1973,6 +2014,11 @@ if(!HAS_IO){
   fillDiagBars();
 }
 
+/* 노션 보드: 무대가 30% 보이면 채널 칩이 보드 위로 모임 */
+(function(){var nb=document.getElementById('solution');if(!nb)return;
+  if(!HAS_IO){nb.classList.add('on');return;}
+  var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){nb.classList.add('on');o.disconnect();}},{threshold:.3});
+  o.observe(nb.querySelector('.nb-stage'));})();
 var io=HAS_IO&&new IntersectionObserver(function(es){
   es.forEach(function(e){
     if(!e.isIntersecting)return;

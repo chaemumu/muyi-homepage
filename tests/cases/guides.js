@@ -111,6 +111,23 @@ module.exports = [
     },
   },
   {
+    name: 'local-business 노션 보드: 문제 다음 해결 블록 · 보이면 채널 칩이 보드로 모임 · 이미지 webp·크기 지정 · 360px 넘침 없음',
+    run: async ({ browser, base }) => {
+      const page = await open(browser, base, 'local-business.html', { viewport: { width: 360, height: 780 } });
+      assert.match(await page.textContent('#pain #solution h3'), /노션 한 페이지/);
+      assert.equal(await page.locator('#solution .nb-chip').count(), 6);
+      const img = page.locator('#solution img');
+      assert.match(await img.getAttribute('src'), /\.webp$/);
+      assert.ok(await img.getAttribute('width') && await img.getAttribute('height'), 'CLS 방지 크기');
+      assert.ok(!(await page.evaluate(() => document.getElementById('solution').classList.contains('on'))), '처음엔 흩어짐');
+      await page.evaluate(() => document.querySelector('#solution .nb-stage').scrollIntoView({ block: 'center' }));
+      await page.waitForFunction(() => document.getElementById('solution').classList.contains('on'));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 360), '360px 가로 넘침 없음');
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    },
+  },
+  {
     name: 'shortform-marketing: 비용 섹션 · FAQPage = 화면 질문',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'shortform-marketing.html');
