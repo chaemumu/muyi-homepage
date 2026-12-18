@@ -502,6 +502,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
       <div class="nav-sec">관리</div>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
+      <button class="mi" data-page="inflow"><svg class="i"><use href="#i-chart"/></svg>문의 유입 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
       <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-m" title="마스터(대표) 전용">👑</span><span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
       <button class="mi" data-page="import" id="navImport" hidden><svg class="i"><use href="#i-upload"/></svg>가져오기<span class="mi-m" title="마스터(대표) 전용">👑</span></button>
@@ -538,6 +539,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         </form>
         <div class="filters">
           <select class="fi" id="scope" aria-label="보기"></select>
+          <select class="fi" id="chSel" aria-label="유입 채널"></select>
           <span class="alert" id="lateAlert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></span>
         </div>
         <div class="board" id="board" hidden></div>
@@ -586,6 +588,11 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <header class="topbar"><h1>누락 점검</h1><span class="count">결제일·담당자·연락처·주소가 빈 업체만 모아 바로 입력</span></header>
       <nav class="tabs ib-switch" aria-label="문의함 구분"></nav>
       <div class="pg stack" id="checkBody"></div>
+    </div>
+
+    <div id="pg-inflow" hidden>
+      <header class="topbar"><h1>문의 유입 성과</h1><span class="count">언제·어떤 채널·어떤 방식으로 문의가 들어왔고 계약까지 갔는지 봅니다</span></header>
+      <div class="pg stack" id="inflowBody"></div>
     </div>
 
     <div id="pg-perf" hidden>
@@ -688,6 +695,7 @@ function origin(r) {
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
+const NO_CHANNEL = '(미확인)';
 const originText = (r) => { const o = origin(r); return [o.channel, o.route].filter(Boolean).join(' → '); };
 // 종료 규칙: 컨택(결과를 누른 통화·카톡·문자 기록) 3회 이상이어야 '종료' 가능. '메모만 저장'은 컨택으로 세지 않는다.
 // 고객이 거절한 경우(가장 최근 결과가 '거절')는 예외
@@ -840,6 +848,11 @@ function render() {
   $('scope').replaceChildren(opt('', `${box === 'open' ? '진행중' : '종료'} ${total}건`), ...STATUSES.filter((st) => BOX[box].includes(st) || (box === 'open' && st === '광고')).map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
     opt('mine', '내 담당'), opt('today', '오늘 연락할 문의'), opt('unassigned', '미배정'));
   $('scope').value = cur;
+  // 유입 채널 필터: 광고 UTM·클릭ID·직접 등록 값으로 정해진 채널 (없으면 '(미확인)')
+  const chOf = (r) => origin(r).channel || NO_CHANNEL, chCount = {};
+  groups.filter((r) => filter.status ? true : inBox(r)).forEach((r) => { const k = chOf(r); chCount[k] = (chCount[k] || 0) + 1; });
+  $('chSel').replaceChildren(opt('', '유입 전체'), ...Object.entries(chCount).sort((a, b) => b[1] - a[1]).map(([k, n]) => opt(k, `${k} ${n}건`)));
+  $('chSel').value = filter.channel && chCount[filter.channel] ? filter.channel : ''; if (!$('chSel').value) filter.channel = '';
   $('newBadge').hidden = !counts['신규']; $('newBadge').textContent = counts['신규'];
   document.title = (counts['신규'] ? `(${counts['신규']}) ` : '') + '문의함 — MUYI CRM';
 
@@ -849,6 +862,7 @@ function render() {
   const shown = groups.filter((r) =>
     (filter.status ? r.status === filter.status : (q ? !isAd(r) : inBox(r))) &&
     (!filter.source || r.source === filter.source) &&
+    (!filter.channel || chOf(r) === filter.channel) &&
     (!filter.mine || r.assignee === me) &&
     (!filter.unassigned || !r.assignee) &&
     (!filter.today || (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료'].includes(r.status))) &&
@@ -1097,10 +1111,11 @@ $('forgot').onclick = async () => {
 };
 $('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; $('list').replaceChildren(); start(); };
 $('q').oninput = (e) => { filter.q = e.target.value; render(); };
+$('chSel').onchange = (e) => { filter.channel = e.target.value; openId = null; render(); };
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과']];
+const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과'], ['inflow', '문의 유입 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1222,7 +1237,7 @@ setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState
 // ── 메뉴 ──
 // ── 화면 이동 = 주소(#calendar · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
 // 오늘 할 일 화면은 2026-12-10 없앰 → 예전 주소 #today = 캘린더 > 사이드 탭 · 기본 화면 = 캘린더(마지막에 보던 탭)
-const PAGES = ['inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'check', 'ai', 'settle', 'import', 'accounts'];
+const PAGES = ['inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'inflow', 'check', 'ai', 'settle', 'import', 'accounts'];
 let page = 'calendar';
 // 마스터 전용 화면(정산·가져오기·계정 관리): 메뉴만 숨기면 주소(#settle 등)로 열 수 있었음 → 마스터 확인 전엔 오늘 할 일로 (확인되면 그 화면으로 다시 이동)
 const MASTER_PAGES = ['settle', 'import', 'accounts'];
@@ -1288,6 +1303,7 @@ function showPage(p, { push = true } = {}) {
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=1').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
+  if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=5').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=5').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
