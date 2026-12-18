@@ -526,7 +526,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         <button class="btn" id="csv"><svg class="i"><use href="#i-dl"/></svg>CSV</button>
         <button class="btn primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>문의 등록</button>
       </header>
-      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab on" data-page="inbox">문의</button><button class="tab" data-page="check">누락 점검</button></nav>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"></nav>
       <div class="pg">
         <form class="add-form" id="addForm" hidden>
           <input class="fi" name="name" placeholder="이름 또는 업체명" required>
@@ -586,7 +586,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 
     <div id="pg-check" hidden>
       <header class="topbar"><h1>누락 점검</h1><span class="count">결제일·담당자·연락처·주소가 빈 업체만 모아 바로 입력</span></header>
-      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab" data-page="inbox">문의</button><button class="tab on" data-page="check">누락 점검</button></nav>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"></nav>
       <div class="pg stack" id="checkBody"></div>
     </div>
 
@@ -642,6 +642,10 @@ const STATUSES = ['신규', '부재', '상담중', '계약', '종료', '광고']
 const STATUS_COLOR = { 신규: 'var(--accent)', 부재: '#D97706', 상담중: '#EE4E00', 계약: '#16A34A', 종료: '#A1A1AA', 광고: '#71717A' };
 const isAd = (r) => r.status === '광고'; // 영업·광고성 문의. 전체 목록과 성과 집계에서 빠지고 '광고' 탭에서만 보인다
 const GRADES = ['', '상', '중', '하'];
+// 진행중 = 아직 연락·상담 중인 문의, 종료 = 계약됐거나 끝난 문의(보관함). 상태 값은 그대로, 보기만 나눈다
+const BOX = { open: ['신규', '부재', '상담중'], closed: ['계약', '종료'] };
+const boxOf = (r) => (BOX.closed.includes(r.status) ? 'closed' : 'open');
+let box = 'open';
 let rows = [], filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
 let me = null, admins = {}, events = {}, openId = null, knownIds = null; // admins: user_id -> 이름, events: contact_id -> 타임라인
 let pwMode = null; // 'set': 초대·재설정 링크로 들어와 새 비밀번호를 정하는 중, 'done': 방금 정함
@@ -790,6 +794,7 @@ async function load() {
   if (target) {
     // 재문의로 묶였으면 묶음의 대표(최신) 건을 연다
     openId = rows.find((r) => contactKey(r) === contactKey(target)).id;
+    box = boxOf(rows.find((r) => r.id === openId));
     filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
     $('q').value = '';
   }
@@ -807,6 +812,17 @@ function groupRows() {
   rows.forEach((r) => { const k = contactKey(r); (by.get(k) || by.set(k, []).get(k)).push(r); }); // rows는 최신순
   return [...by.values()].map(([main, ...prev]) => Object.assign(main, { prev }));
 }
+// 문의함 상단 탭: 진행중 · 종료(보관함) · 누락 점검 (문의·누락 점검 두 화면에서 같이 씀)
+const tabAttr = (k, b) => { b.setAttribute('data-page', k === 'check' ? 'check' : 'inbox'); b.setAttribute('data-box', k); return b; };
+let boxCounts = {};
+function syncInboxTabs(n) {
+  if (n) boxCounts = n; n = boxCounts;
+  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['check', '누락 점검']];
+  document.querySelectorAll('.ib-switch').forEach((nav) => nav.replaceChildren(...defs.map(([k, t, c]) => tabAttr(k,
+    el('button', { className: 'tab' + ((k === 'check' ? page === 'check' : page === 'inbox' && box === k) ? ' on' : ''),
+      onclick: () => { if (k !== 'check') { box = k; filter.status = ''; filter.mine = filter.today = filter.unassigned = false; openId = null; } showPage(k === 'check' ? 'check' : 'inbox'); render(); } },
+      [t, c != null && el('span', { className: 'n', text: c })])))));
+}
 const LATE_MS = 2 * 3600e3; // 신규가 2시간 넘게 아무 통화·기록 없이 있으면 경고. 기록을 남기면 사라진다
 const isLate = (r) => r.status === '신규' && firstResponse(r) == null && Date.now() - new Date(r.created_at) > LATE_MS;
 const missCount = (id) => (events[id] || []).filter((e) => e.kind === 'call' && /^(부재|무응답)/.test(e.body)).length;
@@ -822,11 +838,14 @@ function render() {
   const groups = groupRows(), today = todayKst();
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   groups.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
-  const total = groups.length - counts['광고'];
+  const inBox = (r) => BOX[box].includes(r.status);
+  const boxN = { open: groups.filter((r) => BOX.open.includes(r.status)).length, closed: groups.filter((r) => BOX.closed.includes(r.status)).length };
+  const total = boxN[box];
+  syncInboxTabs(boxN);
   // 보기 선택 하나로 상태(전체·신규·…)와 내 담당·오늘 연락·미배정을 모두 고른다
   const opt = (value, label) => el('option', { value, text: label });
   const cur = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : filter.status ? 'st:' + filter.status : '';
-  $('scope').replaceChildren(opt('', `전체 ${total}건`), ...STATUSES.map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
+  $('scope').replaceChildren(opt('', `${box === 'open' ? '진행중' : '종료'} ${total}건`), ...STATUSES.filter((st) => BOX[box].includes(st) || (box === 'open' && st === '광고')).map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
     opt('mine', '내 담당'), opt('today', '오늘 연락할 문의'), opt('unassigned', '미배정'));
   $('scope').value = cur;
   // 유입 채널 필터: 광고 UTM·클릭ID·직접 등록 값으로 정해진 채널 (없으면 '(미확인)')
@@ -838,10 +857,10 @@ function render() {
   document.title = (counts['신규'] ? `(${counts['신규']}) ` : '') + '문의함 — MUYI CRM';
 
   const q = filter.q.trim().toLowerCase();
-  const board = view === 'board'; // 보드는 상태별 열로 보여주니 상태 탭 필터는 쓰지 않는다
+  const board = view === 'board'; // 검색어가 있으면 진행중·종료 모두에서 찾는다
   $('tableCard').hidden = board; $('board').hidden = !board;
   const shown = groups.filter((r) =>
-    (board || (filter.status ? r.status === filter.status : !isAd(r))) &&
+    (filter.status ? r.status === filter.status : (q ? !isAd(r) : inBox(r))) &&
     (!filter.source || r.source === filter.source) &&
     (!filter.channel || chOf(r) === filter.channel) &&
     (!filter.mine || r.assignee === me) &&
@@ -851,13 +870,13 @@ function render() {
     .sort((a, b) => { const pa = priority(a, today), pb = priority(b, today); return pa[0] - pb[0] || pa[1] - pb[1]; });
   shownIds = shown.map((r) => r.id);
   const late = groups.filter(isLate).length;
-  $('desc').textContent = shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
+  $('desc').textContent = q ? `검색 ${shown.length}건 (진행중·종료 전체)` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
   $('lateAlert').hidden = !late; $('lateAlert').lastChild.textContent = `2시간 넘게 방치된 신규 ${late}건`;
 
   if (board) { renderBoard(shown); return; }
   $('list').replaceChildren(...(shown.length
     ? shown.flatMap((r) => r.id === openId ? [row(r), panelRow(r)] : [row(r)])
-    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
+    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
   // 모바일: 표가 화면보다 넓어도 펼친 상담 칸은 화면 폭에 맞춘다
   const pn = document.querySelector('.panel');
   if (pn) pn.style.width = matchMedia('(max-width:900px)').matches ? ($('tableCard').clientWidth - 6) + 'px' : '';
@@ -866,7 +885,7 @@ function render() {
 // ── 보드(칸반): 카드를 다른 열로 끌어 상태 변경. 카드를 누르면 표로 돌아가 그 문의를 펼친다 ──
 let view = 'table';
 function renderBoard(shown) {
-  $('board').replaceChildren(...STATUSES.map((s) => {
+  $('board').replaceChildren(...STATUSES.filter((s) => BOX[box].includes(s)).map((s) => {
     const cards = shown.filter((r) => r.status === s);
     const col = el('div', { className: 'col',
       ondragover: (e) => { e.preventDefault(); col.classList.add('over'); },
@@ -1266,7 +1285,7 @@ function showPage(p, { push = true } = {}) {
   if (window.CRM_COMPANIES?.guard && !window.CRM_COMPANIES.guard()) return;
   if (p !== 'calendar') window.CRM_COMPANIES?.closeOverlay?.(); // 캘린더 위에 연 업체 패널은 다른 화면으로 가면 닫음
   if (p !== page) window.scrollTo(0, 0);
-  page = p;
+  page = p; if (typeof syncInboxTabs === 'function') syncInboxTabs();
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
@@ -1309,7 +1328,7 @@ window.addEventListener('popstate', () => { if (me) routeFromHash(); });
 // 문의 하나를 문의함에서 펼쳐 열기 (Ctrl K 검색 등)
 function openFromToday(id) {
   filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false }; $('q').value = '';
-  view = 'table'; openId = id; showPage('inbox'); render();
+  view = 'table'; openId = id; { const t = rows.find((r) => r.id === id); if (t) box = boxOf(t); } showPage('inbox'); render();
   document.querySelector('tr.open')?.scrollIntoView({ block: 'center' });
 }
 // 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose

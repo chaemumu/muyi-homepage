@@ -50,8 +50,32 @@ module.exports = [
       assert.equal(await p.locator('#list tr').count(), 2); // k1,k2 모두 상담중
       await p.selectOption('#scope', 'unassigned');
       assert.ok((await p.locator('#list tr').count()) >= 1);
+      await p.click('.ib-switch .tab[data-box=closed]');
+      assert.equal(await p.locator('#scope option[value="st:신규"]').count(), 0, '종료 보관함에는 진행중 상태 없음');
       await p.selectOption('#scope', 'st:종료');
-      assert.match(await p.innerText('#list'), /조건에 맞는 문의가 없습니다/);
+      assert.match(await p.innerText('#list'), /종료된 문의가 없습니다/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 진행중 / 종료 보관함 탭 · 종료·계약은 보관함에만',
+    async run({ browser, base }) {
+      const d2 = { ...data, contacts: [...contacts,
+        { id: 'k3', created_at: now, name: '계약고객', phone: '010-5555-6666', source: 'manual', status: '계약', meta: {} },
+        { id: 'k4', created_at: now, name: '종료고객', phone: '010-7777-8888', source: 'manual', status: '종료', meta: {} }] };
+      const p = await adminPage(browser, base, { data: d2, hash: '#inbox' });
+      await p.waitForSelector('#list tr');
+      assert.equal(await p.locator('.ib-switch').first().locator('.tab').count(), 3);
+      assert.equal(await p.locator('#pg-inbox .tab.on').getAttribute('data-box'), 'open');
+      const openN = await p.locator('#list tr').count();
+      assert.ok(!/종료|계약/.test(await p.innerText('#list .pill >> nth=0')));
+      await p.click('#pg-inbox .tab[data-box=closed]');
+      assert.equal(await p.locator('#pg-inbox .tab.on').getAttribute('data-box'), 'closed');
+      assert.equal(openN, 2, '진행중엔 상담중 2건만');
+      assert.equal(await p.locator('#list tr').count(), 2, '보관함엔 계약·종료 2건');
+      assert.deepEqual((await p.$$eval('#list .pill', (n) => n.map((x) => x.textContent.trim()))).sort(), ['계약', '종료'], '보관함엔 종료·계약만');
+      await p.fill('#q', '광고고객');
+      assert.equal(await p.locator('#list tr').count(), 1, '검색은 진행중·종료 전체에서');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
