@@ -93,6 +93,24 @@ module.exports = [
     },
   },
   {
+    name: 'local-business 혜택·업종 탭: 첫 촬영 50% 문구 · 탭/ ?biz= → 폼 업종 미리 선택(스크롤 안 끌고 감) · 하단 바',
+    run: async ({ browser, base }) => {
+      const page = await open(browser, base, 'local-business.html', { viewport: { width: 390, height: 844 } });
+      assert.match(await page.textContent('#hero .perk'), /첫 촬영 50% 할인/);
+      assert.match(await page.textContent('#form .perk'), /30일 안 계약/);
+      assert.equal((await page.textContent('#mbar .m-primary')).trim(), '50% 혜택 받기');
+      await page.click('#bizTabs .bt-b[data-k="beauty"]');
+      assert.equal(await page.inputValue('#f-industry'), '미용·뷰티', '탭 → 폼 업종');
+      assert.ok(await page.evaluate(() => scrollY < 400), '탭 눌러도 폼으로 끌고 가지 않음');
+      const p2 = await open(browser, base, 'local-business.html?biz=clinic', { viewport: { width: 360, height: 780 } });
+      await p2.waitForFunction(() => document.getElementById('f-industry').value === '병의원');
+      assert.ok(await p2.evaluate(() => document.querySelector('#bizTabs .bt-b[data-k="clinic"]').classList.contains('sel')));
+      assert.ok(await p2.evaluate(() => document.documentElement.scrollWidth <= 360), '360px 가로 넘침 없음');
+      assert.deepEqual([...page.errors, ...p2.errors], []);
+      await page.context().close(); await p2.context().close();
+    },
+  },
+  {
     name: 'shortform-marketing: 비용 섹션 · FAQPage = 화면 질문',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'shortform-marketing.html');
