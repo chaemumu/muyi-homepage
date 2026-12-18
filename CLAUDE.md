@@ -223,7 +223,8 @@ UX:
 - **DB 삭제는 마스터 전용**(2026-12-18~): `companies`·`company_events`·`contracts`에 RESTRICTIVE DELETE 정책 `is_master()`. `contacts`·`contact_events`는 DELETE 정책 자체가 없어 앱에서 아무도 못 지움. 새 테이블에 삭제를 열 때도 마스터만
 - 업체 DB: 가망 = 출처 탭(매장 영업·박람회·홈페이지 문의), 박람회는 `expo_events`(행사·기간) + `founder_status`. 뿌러짐은 `archived` 보관.
   **문의함 = 인바운드 DB, 가망 업체 = 아웃바운드 DB**(2026-12-18~). 고객이 직접 남긴 신청·문의는 문의함(`contacts`)에만 쌓는다.
-  박람회 이벤트(/expo-event 인스타그램 홍보 `expo-event` · 계정 진단 `expo-diagnosis`): 문의함에만. 유입 = '박람회 이벤트 → … 신청'(`EXPO_SOURCES`). 2026-12-17에 만든 가망 자동 등록 트리거(`lead_from_expo_event`)는 2026-12-18 삭제 — 그때 생긴 가망(`lead_source='expo-event'`)은 남아 있음(삭제는 마스터 판단). `contact`는 진단 신청을 meta `{expo, instagram, place_url, diag, consents}`로 저장, 메일 제목 `[무이-Expo Event] 계정 진단 · 업체 · 박람회`(홍보는 `[무이-Expo Event] 인스타그램 홍보 · …`), 담당자 CC
+  박람회 이벤트(/expo-event 인스타그램 홍보 `expo-event` · 계정 진단 `expo-diagnosis`): 문의함에만. 유입 카테고리 = `muyi_expo`(`EXPO_CHANNEL`, 표시 'muyi_expo → … 신청', `EXPO_SOURCES`). 문의함 양식으로만 표시: 목록 = 연락처 · 업체명, 문의 내용 = `expoSummary`(프로그램·업체·박람회·진단 종류·인스타 + '상세는 메일 확인') — 홍보 문구·이미지·진단 답변 원문은 메일에서 봄. 2026-12-17에 만든 가망 자동 등록 트리거(`lead_from_expo_event`)는 2026-12-18 삭제 — 그때 생긴 가망(`lead_source='expo-event'`)은 남아 있음(삭제는 마스터 판단). `contact`는 진단 신청을 meta `{expo, instagram, place_url, diag, consents}`로 저장, 메일 제목 `[무이-Expo Event] 계정 진단 · 업체 · 박람회`(홍보는 `[무이-Expo Event] 인스타그램 홍보 · …`), 담당자 CC
+  문의함 상태는 문의함 안에서만 움직임: 신규·부재·상담중 = [진행중], 계약·종료 = [종료 보관함], 광고 = 광고 탭. 가망·계약 업체로 옮겨지지 않음(계약 시 메타 전환 전송·변경 기록만)
   계약 업체 = `service_type`(체험단 패키지·프로젝트·ETC) × 상태. 애매한 건 `needs_review`+`review_reason` → 담당자가 [확인 완료]
 - 정산(대표 전용, `assets/crm-settle.js`): `ledger`(매출 원장, 결제 등록 시 트리거로 자동 기록) · `settle_people`(김동환 60%, 4대보험 가입 보수 100만원) · `settlements`(월 확정) · `settle_prices`(정산계산기 실비 단가). RLS = `is_master()`
   월 정산 = 인센 합계 − 4대보험 가입 보수 → 3.3% 처리분(음수면 그대로 −표기), 원천세 = 3% + 0.3% 각 10원 절사
