@@ -997,8 +997,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     '인스타 타겟': '※ 인스타그램 타겟팅 광고 가이드라인\n\n<썸네일 이미지 관련>\n 1. 썸네일로 사용될 사진 (가장 매력적인 사진 3~5장)\n 2. 원하는 컬러톤 : \n 3. 썸네일 문구 (1문장 + 업체명) : \n\n<광고 피드의 텍스트 관련>\n - ',
   };
   const FORM_FIELDS = {
-    종합: [['store', '업체명'], ['address', '업체 주소'], ['booking', '예약 번호'], ['price', '체험 금액'], ['kw1', '필수 키워드'], ['kw2', '선택 키워드'], ['note', '특이사항 (줄마다 하나)', true]],
-    모집글: [['area', '지역 명칭'], ['sub', '부제목'], ['store', '업체명'], ['address', '업체 주소'], ['price', '체험 금액'], ['kw1', '필수 키워드'], ['kw2', '선택 키워드'], ['note', '특이사항 (줄마다 하나)', true]],
+    종합: [['store', '업체명'], ['address', '업체 주소'], ['booking', '예약 번호'], ['price', '체험권'], ['kw1', '필수 키워드'], ['kw2', '선택 키워드'], ['note', '특이사항 (줄마다 하나)', true]],
+    모집글: [['area', '지역 명칭'], ['sub', '부제목'], ['store', '업체명'], ['address', '업체 주소'], ['price', '체험권'], ['kw1', '필수 키워드'], ['kw2', '선택 키워드'], ['note', '특이사항 (줄마다 하나)', true]],
   };
   function assemble(kind, v, campBody) {
     const notes = String(v.note || '').split('\n').map((x) => x.trim()).filter(Boolean).map((x) => (x.startsWith('-') ? x : '- ' + x)).join('\n');
