@@ -8,8 +8,8 @@
     "hash": "dd91ae5c16d14d73"
   },
   "assets/crm-cal-content.js": {
-    "v": 6,
-    "hash": "8e76b156b915a2f1"
+    "v": 7,
+    "hash": "20b316518fe2e67c"
   },
   "assets/crm-cal-contract.js": {
     "v": 4,
@@ -24,8 +24,8 @@
     "hash": "43268394aba89a2c"
   },
   "assets/crm-calendar.js": {
-    "v": 91,
-    "hash": "f1538b93f277a2d2"
+    "v": 93,
+    "hash": "e579b53697f8477f"
   },
   "assets/crm-camp.js": {
     "v": 53,
@@ -36,12 +36,16 @@
     "hash": "450dd10b49e67cd0"
   },
   "assets/crm-companies.js": {
-    "v": 30,
-    "hash": "1dd51c7ab91cba77"
+    "v": 35,
+    "hash": "c9e15e10cfea83f8"
   },
   "assets/crm-import.js": {
     "v": 3,
     "hash": "0b9ced6bc71725e6"
+  },
+  "assets/crm-inflow.js": {
+    "v": 1,
+    "hash": "4b93a17cb2bfc302"
   },
   "assets/crm-renew.js": {
     "v": 1,

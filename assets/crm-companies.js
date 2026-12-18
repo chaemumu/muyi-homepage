@@ -25,7 +25,6 @@
       segs: [ALL,
         ['store', '매장 영업', 'var(--accent)', (q) => q.or('lead_source.is.null,lead_source.not.in.(expo,expo-event,homepage,project)')],
         ['expo', '박람회', '#EE4E00', (q) => q.eq('lead_source', 'expo')],
-        ['expo-event', '박람회 이벤트', '#DB2777', (q) => q.eq('lead_source', 'expo-event')],
         ['project', '프로젝트 의뢰', '#7C3AED', (q) => q.eq('lead_source', 'project')],
         ['homepage', '홈페이지 문의', '#16A34A', (q) => q.eq('lead_source', 'homepage')],
       ],
@@ -202,10 +201,34 @@
 .ck-bar i{display:block;height:100%;background:var(--green)}
 .ck-list{display:grid;gap:4px}
 .ck-btns{display:flex;gap:8px;flex-wrap:wrap}
-.ck{display:grid;grid-template-columns:20px auto 1fr;gap:8px;align-items:center;font-size:13px;padding:6px 8px;border-radius:var(--r);background:var(--surface-2)}
+.ck{display:grid;grid-template-columns:20px auto 1fr auto auto;gap:8px;align-items:center;font-size:13px;padding:6px 8px;border-radius:var(--r);background:var(--surface-2)}
 .ck b{font-weight:600;color:var(--t1)}
 .ck small{color:var(--t3);font-size:11px;text-align:right}
 .ck-box{width:18px;height:18px;border:1.5px solid var(--line-strong);border-radius:5px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.ck .btn.sm{height:26px;font-size:12px}
+.ck-x{width:26px;height:26px;color:var(--t3)}
+.ck-gone{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ck-gone small{color:var(--t3);font-size:12px}
+.cd-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);font-size:13px}
+.cd-row b{font-weight:600}.cd-row .sub{margin-right:auto}
+.cd-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cd-form .wide{grid-column:1/-1}
+.cd-form .btns{grid-column:1/-1;display:flex;gap:8px}
+.dc-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);font-size:13px}
+.dc-row .sub{margin-right:auto;color:var(--t3);font-size:12px}
+.dc-up{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dc-view{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.7);overflow:auto;padding:16px;display:grid;justify-items:center;align-content:start;gap:10px}
+.dc-view .bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;color:#fff;font-weight:600;z-index:1}
+.dc-view img{width:min(900px,100%);background:#fff;border-radius:6px;cursor:zoom-in}
+.dc-view img.big{width:auto;max-width:none;cursor:zoom-out}
+.dc-sheet{width:min(900px,100%);margin:0;background:#fff;color:#111;border-radius:6px;padding:24px 28px;font:13px/1.7 'D2Coding','Noto Sans Mono CJK KR',ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;box-sizing:border-box}
+.dc-bz{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:12px;background:var(--surface);padding:10px;border-radius:var(--r);width:min(900px,100%)}
+.dc-bz dt{color:var(--t3)}.dc-bz dd{margin:0;word-break:break-word}
+.dc-thumb{max-height:200px;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.pm .ok{color:var(--green);font-size:12px;font-weight:600}
+.dc-edit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc-edit .wide{grid-column:1/-1}
+@media (max-width:720px){.cd-form,.dc-edit{grid-template-columns:1fr}.ck{grid-template-columns:20px 1fr auto auto}.ck b{grid-column:2;grid-row:1}.ck small{grid-column:2/-1;grid-row:2;text-align:left}.ck>:nth-child(4){grid-column:3;grid-row:1}.ck>:nth-child(5){grid-column:4;grid-row:1}}
 .ck.ok .ck-box{background:var(--green);border-color:var(--green)}
 .ck.ok b{color:var(--t3);text-decoration:line-through}
 .pm-layer{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:grid;place-items:center;padding:16px}
@@ -366,12 +389,9 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     if (state.mode === 'clients') return state.review
       ? ['업체', '확인할 내용', '구분', '고객 유형', '상태', '영업 담당', '재계약 예정', '']
       : ['업체', '구분', '유형', '지역', '연락처', '영업 담당', '상태', '최근 결제', '재계약 예정', '총 결제액'];
-    if (state.seg === 'expo-event') return ['업체', '박람회', '담당자', '연락처', '영업 담당', '신청 내용'];
     return state.seg === 'expo' ? ['업체', '행사', '연락처', '영업 담당', '창업 상태', '메모'] : ['업체', '지역', '연락처', '영업 담당', '업종', '메모'];
   }
 
-  // 박람회 이벤트(expo-event 신청서 → DB 트리거 lead_from_expo_event): 태그 ['박람회 이벤트', '<박람회 회차>']
-  const expoOf = (r) => (r.tags || []).find((t) => t !== '박람회 이벤트') || '—';
 
   const countCache = new Map(); // 같은 조건 건수 30초 재사용 (저장하면 비움)
   const bust = () => countCache.clear();
@@ -453,7 +473,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       else if (state.mode === 'clients') cells = [name, sub(svcName(r.service_type)), sub(r.customer_type), sub(regionOf(r.address)), phone, ownerCell(r), statusCell(r, 'run_status', ['진행 중', '홀딩', ...ENDED], RUN_COLOR), sub(day(r.last_paid_at)),
         el('td', { className: r.next_renew_due && r.next_renew_due >= today && r.next_renew_due <= addDaysIso(30) ? 'err' : 'sub', text: day(r.next_renew_due) }), sub(won(r.total_paid_won))];
       else if (state.seg === 'expo') cells = [name, sub(evById(r.expo_event_id) ? evLabel(evById(r.expo_event_id)) : '행사 미지정'), phone, ownerCell(r), sub(r.founder_status), memo];
-      else if (state.seg === 'expo-event') cells = [name, sub(expoOf(r)), sub(r.rep_name), phone, ownerCell(r), memo];
       else cells = [name, sub(regionOf(r.address)), phone, ownerCell(r), sub(r.category), memo];
       return el('tr', { className: r.id === state.openId ? 'sel' : '', onclick: () => open(r.id) }, cells);
     }));
@@ -555,7 +574,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       sb.from('holds').select('*').eq('company_id', id).order('started_at', { ascending: false }),
       sb.from('guidelines').select('*').eq('company_id', id).order('created_at', { ascending: false }),
       sb.from('company_events').select('*').eq('company_id', id).order('created_at'),
-      sb.from('documents').select('id,kind,title,created_at').eq('company_id', id),
+      sb.from('documents').select('id,kind,title,created_at,file_path,data,body').eq('company_id', id).order('created_at', { ascending: false }),
       sb.rpc('masked_cards', { p_company: id }),
     ] : [null, null, null, null, null, null, sb.from('company_events').select('*').eq('company_id', id).order('created_at'), null, null, null]);
     const d = (x) => x?.data || [];
@@ -595,9 +614,226 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
       contract: () => [contractsView(D.ct), deliverablesView(D.dl), worksView(co, D, () => show('contract')), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
-      docs: () => [guidesView(co, D), el('div', { className: 'dr-sec' }, [el('div', { className: 'sec-t', text: '서류 · 카드' }), el('div', { className: 'dr-empty', text: '사업자등록증·계약서 텍스트화, 카드 정보(대표만)는 다음 단계에서 추가됩니다.' })])],
+      docs: () => [guidesView(co, D), cardsView(co, D), docsView(co, D)],
     } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
     show(tab);
+  }
+
+  // ── 결제 카드 (2026-12-18~): 입력은 관리자, 전체 보기는 마스터만 + 열람 기록. 카드번호는 DB 트리거가 암호화해 저장 ──
+  function cardsView(co, D) {
+    const box = el('div', { className: 'dr-sec' });
+    const f = (tag, props, kids) => el(tag, { className: 'fi', autocomplete: 'off', ...props }, kids || []);
+    const rows = D.cd.length ? D.cd.map((c) => el('div', { className: 'cd-row' }, [
+      el('b', { text: c.card_company || '카드' }), el('span', { text: `····${c.last4 || '----'}` }),
+      el('span', { className: 'sub', text: [c.payer_type && `${c.payer_type} 카드`, c.installments].filter(Boolean).join(' · ') }),
+      IS_MASTER && el('button', { className: 'btn sm', type: 'button', text: '전체 보기', onclick: () => revealCard(c) }),
+      IS_MASTER && el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: async () => {
+        if (!confirm('이 카드 정보를 삭제할까요?')) return;
+        const { error } = await sb.from('payment_cards').delete().eq('id', c.id);
+        if (error) { toast('삭제 실패: ' + error.message); return; }
+        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: '카드 정보 삭제' });
+        toast('카드 정보 삭제됨'); open(co.id, 'docs');
+      } })].filter(Boolean))) : [el('div', { className: 'dr-empty', text: '등록된 카드 정보가 없습니다. 현금 결제면 입력하지 않아도 됩니다.' })];
+    async function revealCard(c) {
+      const { data, error } = await sb.rpc('card_reveal', { p_id: c.id });
+      if (error) { toast('열람 실패: ' + error.message); return; }
+      const r = (data || [])[0] || {};
+      const layer = layerOf(`카드 정보 · ${co.name}`, [
+        el('dl', { className: 'dc-bz' }, [['카드사', r.card_company], ['카드번호', r.card_number], ['유효기간', r.expiry], ['할부', r.installments], ['결제방식', r.payer_type && `${r.payer_type} 카드`], ['기타', r.memo]].filter(([, v]) => v).flatMap(([k, v]) => [el('dt', { text: k }), el('dd', { text: v })])),
+        el('div', { className: 'hint', text: '열람 기록이 남았습니다. 화면을 닫으면 다시 가려집니다.' })],
+        [el('button', { className: 'btn lg', type: 'button', text: '닫기', onclick: () => layer.remove() })]);
+    }
+    const F = { co: f('input', { placeholder: '예: 신한' }), no: f('input', { inputMode: 'numeric', placeholder: '0000-0000-0000-0000' }), exp: f('input', { placeholder: 'MM/YY' }),
+      inst: f('input', { placeholder: '일시불 / 3개월' }), memo: f('input', { placeholder: '기타 메모 (선택)' }),
+      payer: f('select', {}, ['법인', '개인'].map((v) => el('option', { value: v, text: v + ' 카드' }))) };
+    F.no.oninput = () => { const d = F.no.value.replace(/\D/g, '').slice(0, 16); F.no.value = d.replace(/(.{4})/g, '$1-').replace(/-$/, ''); };
+    F.exp.oninput = () => { const d = F.exp.value.replace(/\D/g, '').slice(0, 4); F.exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; };
+    const form = el('div', { className: 'cd-form', hidden: true }, [
+      lab('결제방식', F.payer), lab('카드사', F.co), el('label', { className: 'wide' }, [el('span', { className: 'lbl', text: '카드번호' }), F.no]),
+      lab('유효기간 (MM/YY)', F.exp), lab('할부', F.inst), lab('기타 (선택)', F.memo),
+      el('div', { className: 'btns' }, [el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: save }), el('button', { className: 'btn', type: 'button', text: '취소', onclick: () => { form.hidden = true; } })])]);
+    async function save() {
+      const digits = F.no.value.replace(/\D/g, '');
+      if (!F.co.value.trim()) { toast('카드사를 입력하세요 (필수)'); return; }
+      if (digits.length < 15) { toast('카드번호 자리 수를 확인하세요 (필수)'); return; }
+      if (!/^\d{2}\/\d{2}$/.test(F.exp.value)) { toast('유효기간을 MM/YY로 입력하세요 (필수)'); return; }
+      if (!F.inst.value.trim()) { toast('할부를 입력하세요 (필수, 일시불 가능)'); return; }
+      const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: D.ct[0]?.id || null, card_company: F.co.value.trim(), card_number: F.no.value.trim(), expiry: F.exp.value, installments: F.inst.value.trim(), memo: F.memo.value.trim() || null, payer_type: F.payer.value });
+      if (error) { toast('카드 저장 실패: ' + error.message); return; }
+      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `카드 정보 입력 (${F.co.value.trim()} ····${digits.slice(-4)})` });
+      toast('카드 정보 저장됨 (암호화)'); open(co.id, 'docs');
+    }
+    box.append(el('div', { className: 'sec-t', text: '결제 카드 (암호화 저장 · 전체 보기는 마스터만)' }), ...rows,
+      el('div', { className: 'dc-up' }, [el('button', { className: 'btn', type: 'button', text: '+ 카드 정보 입력', onclick: () => { form.hidden = !form.hidden; } })]), form);
+    return box;
+  }
+
+  // ── 서류 (견적서·계약서·사업자등록증): PDF·사진 → 흑백 저용량 WebP로 변환해 비공개 버킷 biz-docs/{company_id}/ 에 저장, 클릭하면 크게 보기 ──
+  // 계약서 원본은 로컬 보관 — 여기엔 문제 생겼을 때 크로스체크용 선택 사본만. 사업자등록증은 AI(biz-ocr)가 읽어 항목 자동 입력
+  const DOC_KINDS = ['견적서', '계약서', '사업자등록증'];
+  const BIZ_FIELDS = [['brn', '사업자등록번호'], ['tax_type', '과세 유형'], ['company_name', '상호'], ['rep_name', '대표자'], ['open_date', '개업일', 'date'], ['address', '사업장 주소', 'text', true],
+    ['biz_type', '업태'], ['biz_item', '종목'], ['issued_at', '발급일', 'date'], ['issuer', '발급 세무서'], ['email', '이메일'], ['tel', '전화']];
+  const brnOk = (brn) => { const d = String(brn || '').replace(/\D/g, ''); if (d.length !== 10) return false; const w = [1, 3, 7, 1, 3, 7, 1, 3, 5]; let s = 0; for (let i = 0; i < 9; i++) s += +d[i] * w[i]; s += Math.floor(+d[8] * 5 / 10); return (10 - (s % 10)) % 10 === +d[9]; };
+  async function loadPdfJs() {
+    if (window.pdfjsLib) return;
+    await new Promise((ok, ng) => { const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; x.onload = ok; x.onerror = () => ng(new Error('PDF 도구를 불러오지 못했습니다')); document.head.appendChild(x); });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+  // PDF 글자층에서 글자만 뽑아 줄·칸 위치를 살려 정돈 (도장·그림은 제외). 스캔 PDF처럼 글자가 없으면 빈 문자열
+  async function pdfToText(file, maxPages = 20) {
+    await loadPdfJs();
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+      const items = (await (await pdf.getPage(n)).getTextContent()).items.filter((it) => it.str && it.str.trim());
+      const rows = [];
+      items.sort((a, b) => b.transform[5] - a.transform[5] || a.transform[4] - b.transform[4]).forEach((it) => {
+        const y = it.transform[5], r = rows.find((q) => Math.abs(q.y - y) < 3);
+        r ? r.items.push(it) : rows.push({ y, items: [it] });
+      });
+      const lines = rows.sort((a, b) => b.y - a.y).map((r) => {
+        let line = '';
+        r.items.sort((a, b) => a.transform[4] - b.transform[4]).forEach((it) => {
+          const col = Math.round(it.transform[4] / 5.5);
+          line += (line.length && col <= line.length ? ' ' : ' '.repeat(Math.max(0, col - line.length))) + it.str.trim();
+        });
+        return line.replace(/\s+$/, '');
+      });
+      const ind = Math.min(...lines.filter(Boolean).map((l) => l.match(/^ */)[0].length), 1e9);
+      pages.push(lines.map((l) => l.slice(ind === 1e9 ? 0 : ind)).join('\n'));
+    }
+    const text = pages.map((t, i) => (pages.length > 1 ? `── ${i + 1}쪽 ──\n` : '') + t).join('\n\n').trim();
+    return text.replace(/\s/g, '').length < 10 ? '' : text;
+  }
+  async function fileToCanvases(file, maxPages = 6) {
+    const W = 1100, out = [];
+    if (file.type === 'application/pdf') {
+      await loadPdfJs();
+      const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+        const page = await pdf.getPage(n); const vp = page.getViewport({ scale: 1 }); const v = page.getViewport({ scale: Math.min(2.5, W / vp.width) });
+        const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; out.push(c);
+      }
+      return out;
+    }
+    const img = await createImageBitmap(file); const sc = Math.min(1, W / img.width);
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return [c];
+  }
+  async function canvasToBlob(c) {
+    const ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const y = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; d[i] = d[i + 1] = d[i + 2] = y; }
+    ctx.putImageData(im, 0, 0);
+    let blob = await new Promise((ok) => c.toBlob(ok, 'image/webp', .45));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .6));
+    return blob;
+  }
+  const blobB64 = (blob) => new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ng; fr.readAsDataURL(blob); });
+
+  function docsView(co, D, back = 'docs') {
+    const box = el('div', { className: 'dr-sec' });
+    const status = el('div', { className: 'hint', hidden: true });
+    const TEXT_ONLY = ['견적서', '계약서'];
+    const pick = (kind) => { const inp = el('input', { type: 'file', accept: TEXT_ONLY.includes(kind) ? '.pdf,application/pdf' : '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png', hidden: true, onchange: () => { const fl = inp.files[0]; inp.remove(); if (fl) upload(kind, fl); } }); document.body.append(inp); inp.click(); };
+    const say = (t) => { status.hidden = !t; status.textContent = t || ''; };
+    async function upload(kind, file) {
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (TEXT_ONLY.includes(kind) && !isPdf) { toast(`${kind}는 PDF만 올릴 수 있습니다`); return; }
+      if (!isPdf && !/^image\/(jpeg|png)$/.test(file.type)) { toast('PDF, JPG, PNG만 올릴 수 있습니다'); return; }
+      if (file.size > 20 * 1024 * 1024) { toast('20MB 이하 파일만 올릴 수 있습니다'); return; }
+      const paths = [];
+      try {
+        if (TEXT_ONLY.includes(kind)) {
+          say('PDF에서 글자만 뽑는 중…');
+          const text = await pdfToText(file);
+          if (text) {
+            const bytes = new Blob([text]).size;
+            const { error } = await sb.from('documents').insert({ company_id: co.id, kind, title: file.name.replace(/\.[^.]+$/, ''), body: text, data: { mode: 'text', bytes }, created_by: me });
+            if (error) throw new Error(error.message);
+            await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${kind} 업로드 (텍스트 ${(bytes / 1024).toFixed(1)}KB)` });
+            say(''); toast(`${kind} 저장됨 (글자만, ${(bytes / 1024).toFixed(1)}KB)`); open(co.id, back); return;
+          }
+          toast('글자가 없는 스캔 PDF라 저용량 이미지로 저장합니다');
+        }
+        say('저용량 이미지로 변환하는 중…');
+        const blobs = []; for (const c of await fileToCanvases(file)) blobs.push(await canvasToBlob(c));
+        let fields = null, unclear = [];
+        if (kind === '사업자등록증') {
+          say('AI가 사업자등록증을 읽는 중… (10초 정도)');
+          const { data, error } = await sb.functions.invoke('biz-ocr', { body: { image_base64: await blobB64(blobs[0]), media_type: blobs[0].type } });
+          if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch {} throw new Error(m); }
+          fields = data.fields; unclear = fields.unclear || [];
+          say('');
+          fields = await bizConfirm(fields, unclear, blobs[0]); // 확인·수정 (취소하면 null)
+          if (!fields) return;
+        }
+        say('저장하는 중…');
+        for (const b of blobs) {
+          const path = `${co.id}/${crypto.randomUUID()}.${b.type === 'image/webp' ? 'webp' : 'jpg'}`;
+          const up = await sb.storage.from('biz-docs').upload(path, b, { contentType: b.type });
+          if (up.error) throw new Error('파일 저장 실패: ' + up.error.message);
+          paths.push(path);
+        }
+        const body = fields ? BIZ_FIELDS.map(([k, l]) => fields[k] && `${l}: ${fields[k]}`).filter(Boolean).join('\n') : null;
+        const { error } = await sb.from('documents').insert({ company_id: co.id, kind, title: file.name.replace(/\.[^.]+$/, ''), body, data: { pages: paths, ...(fields ? { fields } : {}), bytes: blobs.reduce((s, b) => s + b.size, 0) }, file_path: paths[0], created_by: me });
+        if (error) throw new Error(error.message);
+        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${kind} 업로드 (${blobs.length}장, ${(blobs.reduce((s, b) => s + b.size, 0) / 1024).toFixed(0)}KB)` });
+        toast(`${kind} 저장됨`); open(co.id, back);
+      } catch (e) { if (paths.length) sb.storage.from('biz-docs').remove(paths); say(''); toast('저장하지 못했습니다: ' + e.message); }
+    }
+    function bizConfirm(fields, unclear, blob) {
+      return new Promise((done) => {
+        const url = URL.createObjectURL(blob), inputs = {}, hint = el('div');
+        const check = () => { const ok = brnOk(inputs.brn.value); hint.className = ok ? 'ok' : 'err'; hint.textContent = ok ? '✓ 사업자등록번호 검증식 통과' : '⚠ 사업자등록번호가 검증식과 맞지 않습니다. 원본과 대조해 주세요.'; };
+        const grid = el('div', { className: 'dc-edit' }, BIZ_FIELDS.map(([k, label, type, wide]) => {
+          inputs[k] = el('input', { className: 'fi', type: type || 'text', value: fields[k] || '' }); if (k === 'brn') inputs[k].addEventListener('input', check);
+          return el('label', { className: wide ? 'wide' : '' }, [el('span', { className: 'lbl', text: label + (unclear.includes(k) ? ' · 흐릿함, 확인 필요' : '') }), inputs[k]]);
+        }));
+        const finish = (v) => { URL.revokeObjectURL(url); layer.remove(); done(v); };
+        const layer = layerOf('사업자등록증 확인', [el('img', { src: url, alt: '사업자등록증 변환본', className: 'dc-thumb' }), grid, hint, el('div', { className: 'hint', text: `변환본 ${(blob.size / 1024).toFixed(0)}KB · AI가 읽은 값을 원본과 대조한 뒤 저장하세요.` })],
+          [el('button', { className: 'btn lg', type: 'button', text: '취소', onclick: () => finish(null) }), el('button', { className: 'btn primary lg', type: 'button', text: '확인하고 저장', onclick: () => {
+            const out = {}; BIZ_FIELDS.forEach(([k]) => { out[k] = inputs[k].value.trim() || null; });
+            if (!out.brn) { toast('사업자등록번호는 필수입니다'); return; } finish(out); } })]);
+        check();
+      });
+    }
+    async function view(d) {
+      if (d.data?.mode === 'text') {
+        const layer = el('div', { className: 'dc-view', onclick: (e) => { if (e.target === layer) layer.remove(); } }, [
+          el('div', { className: 'bar' }, [el('span', { text: `${d.kind} · ${d.title || ''} (글자만 저장 — 도장·그림은 포함되지 않음)` }), el('button', { className: 'btn sm', type: 'button', text: '닫기 (Esc)', onclick: () => layer.remove() })]),
+          el('pre', { className: 'dc-sheet', text: d.body || '' })]);
+        const esc = (e) => { if (e.key === 'Escape') { layer.remove(); document.removeEventListener('keydown', esc, true); } };
+        document.addEventListener('keydown', esc, true); document.body.append(layer); return;
+      }
+      const pages = d.data?.pages || (d.file_path ? [d.file_path] : []);
+      const urls = []; for (const pth of pages) { const { data, error } = await sb.storage.from('biz-docs').createSignedUrl(pth, 600); if (error) { toast('파일을 열 수 없습니다: ' + error.message); return; } urls.push(data.signedUrl); }
+      const layer = el('div', { className: 'dc-view', onclick: (e) => { if (e.target === layer) layer.remove(); } }, [
+        el('div', { className: 'bar' }, [el('span', { text: `${d.kind} · ${d.title || ''} (${pages.length}장 — 이미지를 누르면 확대/축소)` }), el('button', { className: 'btn sm', type: 'button', text: '닫기 (Esc)', onclick: () => layer.remove() })]),
+        d.data?.fields && el('dl', { className: 'dc-bz' }, BIZ_FIELDS.filter(([k]) => d.data.fields[k]).flatMap(([k, l]) => [el('dt', { text: l }), el('dd', { text: d.data.fields[k] })])),
+        ...urls.map((u) => el('img', { src: u, alt: d.kind, onclick: (e) => e.target.classList.toggle('big') }))].filter(Boolean));
+      const esc = (e) => { if (e.key === 'Escape') { layer.remove(); document.removeEventListener('keydown', esc, true); } };
+      document.addEventListener('keydown', esc, true); document.body.append(layer);
+    }
+    async function remove(d) {
+      if (!confirm(`${d.kind}(${d.title || ''})을 삭제할까요? 변환본이 지워집니다.`)) return;
+      const pages = d.data?.pages || (d.file_path ? [d.file_path] : []);
+      const { error } = await sb.from('documents').delete().eq('id', d.id);
+      if (error) { toast('삭제 실패: ' + error.message); return; }
+      if (pages.length) await sb.storage.from('biz-docs').remove(pages);
+      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${d.kind} 삭제` });
+      toast('삭제됨'); open(co.id, back);
+    }
+    const list = D.dc.filter((d) => DOC_KINDS.includes(d.kind));
+    box.append(el('div', { className: 'sec-t', text: '서류 (견적서·계약서는 PDF 글자만 저장 · 사업자등록증은 저용량 이미지)' }),
+      ...(list.length ? list.map((d) => el('div', { className: 'dc-row' }, [el('b', { text: d.kind }), el('span', { className: 'sub', text: `${d.title || ''} · ${kst(d.created_at)}${d.data?.bytes ? ` · ${(d.data.bytes / 1024).toFixed(0)}KB` : ''}` }),
+        el('button', { className: 'btn sm', type: 'button', text: '크게 보기', onclick: () => view(d) }), el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: () => remove(d) })])) : [el('div', { className: 'dr-empty', text: '올린 서류가 없습니다.' })]),
+      status,
+      el('div', { className: 'dc-up' }, [el('button', { className: 'btn', type: 'button', text: '+ 견적서 (PDF)', onclick: () => pick('견적서') }),
+        el('button', { className: 'btn', type: 'button', text: '+ 사업자등록증 (AI 자동 입력)', onclick: () => pick('사업자등록증') }),
+        el('button', { className: 'btn', type: 'button', text: '+ 계약서 (PDF · 선택, 원본은 로컬 보관)', onclick: () => pick('계약서') })]));
+    box.pick = pick;
+    return box;
   }
 
   // 상세 상단 한 줄 요약: 최근 결제 · 재계약 D-day · 남은 실행량 · 체크리스트
@@ -1068,25 +1304,37 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
 
   // ── 결제 체크리스트 (데이터로 자동 판정) ──
-  function checks(co, D) {
+  function checksAll(co, D) {
     const last = D.ct[0];
     const cash = /현금|계좌|이체/.test(last?.pay_method || '');
     const hasDoc = (re) => D.dc.some((d) => re.test(d.kind));
     return [
-      ['카드 정보 입력', cash ? null : D.cd.length > 0, cash ? '현금 결제 — 해당 없음' : '결제 등록 때 입력'],
-      ['견적서 업로드', hasDoc(/견적/), '서류 탭에서 텍스트로 저장'],
-      ['계약서 업로드', hasDoc(/계약/), '서류 탭에서 텍스트로 저장'],
-      ['모집글 가이드라인 작성', D.gl.some((g) => g.kind === '모집글' || g.kind === '종합'), '가이드라인 탭'],
-      ['사업자등록증 업로드', cash ? hasDoc(/사업자/) : (hasDoc(/사업자/) || null), cash ? '현금 결제 시 필수' : '현금 결제 시 필수 (카드면 선택)'],
+      ['카드 정보 입력', cash ? null : D.cd.length > 0, cash ? '현금 결제 — 해당 없음' : '서류 탭에서 입력', 'docs'],
+      ['견적서 업로드', hasDoc(/견적/), '[입력]으로 PDF 업로드 (글자만 저장)', 'docs'],
+      ['모집글 가이드라인 작성', D.gl.some((g) => g.kind === '모집글' || g.kind === '종합'), '가이드라인 탭', 'docs'],
+      ['사업자등록증 업로드', cash ? hasDoc(/사업자/) : (hasDoc(/사업자/) || null), cash ? '현금 결제 시 필수' : '현금 결제 시 필수 (카드면 선택)', 'docs'],
       ['세금계산서 발행', !last?.tax_invoice ? null : last.tax_invoice !== '발행 필요', last?.tax_invoice === '발행 완료' ? `발행 ${day(last.tax_invoice_at)}` : last?.tax_invoice || ''],
       ['인수인계 확인', !!last?.handover_at, last?.handover_at ? `${kst(last.handover_at)} 확인` : '관리 담당이 확인'],
     ];
   }
+  // 지운 항목(companies.ck_hidden)은 판정·진행률에서 뺀다 — 체크리스트 아래 [되살리기]로 복구
+  const DOC_PICK = { '견적서 업로드': '견적서', '사업자등록증 업로드': '사업자등록증' }; // 체크리스트에서 바로 파일 고르기
+  const hiddenCk = (co) => co.ck_hidden || [];
+  const checks = (co, D) => checksAll(co, D).filter(([label]) => !hiddenCk(co).includes(label));
   function checklistView(co, D) {
     const list = checks(co, D).filter(([, v]) => v !== null);
     const done = list.filter(([, v]) => v).length;
     const last = D.ct[0];
-    const items = el('div', { className: 'ck-list' }, list.map(([label, ok, hint]) => el('div', { className: 'ck' + (ok ? ' ok' : '') }, [el('span', { className: 'ck-box', text: ok ? '✓' : '' }), el('b', { text: label }), el('small', { text: hint })])));
+    const setHidden = async (arr, msg) => {
+      const { error } = await sb.from('companies').update({ ck_hidden: arr }).eq('id', co.id);
+      if (error) { toast('저장 실패: ' + error.message); return; }
+      co.ck_hidden = arr; toast(msg); open(co.id, 'info');
+    };
+    const items = el('div', { className: 'ck-list' }, list.map(([label, ok, hint, go]) => el('div', { className: 'ck' + (ok ? ' ok' : '') }, [el('span', { className: 'ck-box', text: ok ? '✓' : '' }), el('b', { text: label }), el('small', { text: hint }),
+      !ok && go ? el('button', { className: 'btn sm', type: 'button', text: '입력', onclick: () => (DOC_PICK[label] ? docsView(co, D, 'info').pick(DOC_PICK[label]) : open(co.id, go)) }) : el('span'),
+      el('button', { className: 'icon-btn ck-x', type: 'button', title: '이 업체는 필요 없는 항목 — 지우기', text: '✕', onclick: () => setHidden([...hiddenCk(co), label], `'${label}' 지움`) })])));
+    const gone = checksAll(co, D).filter(([label]) => hiddenCk(co).includes(label));
+    const goneBox = gone.length ? el('div', { className: 'ck-gone' }, [el('small', { text: `지운 항목 ${gone.length}개` }), ...gone.map(([label]) => el('button', { className: 'btn sm', type: 'button', text: `↩ ${label}`, onclick: () => setHidden(hiddenCk(co).filter((x) => x !== label), `'${label}' 되살림`) }))]) : null;
     const taxBtn = last && last.tax_invoice === '발행 필요' && el('button', { className: 'btn', type: 'button', text: '세금계산서 발행 완료', onclick: async () => {
       const { error } = await sb.from('contracts').update({ tax_invoice: '발행 완료', tax_invoice_at: todayKst() }).eq('id', last.id);
       if (error) { toast('저장 실패: ' + error.message); return; }
@@ -1099,7 +1347,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: '인수인계 확인' });
       toast('인수인계 확인됨'); open(co.id, 'info');
     } });
-    return sec(`결제 체크리스트 ${done}/${list.length}`, [el('div', { className: 'ck-bar' }, el('i', { style: `width:${list.length ? done / list.length * 100 : 0}%` })), items, (taxBtn || hand) && el('div', { className: 'ck-btns' }, [taxBtn, hand].filter(Boolean))].filter(Boolean));
+    return sec(`결제 체크리스트 ${done}/${list.length}`, [el('div', { className: 'ck-bar' }, el('i', { style: `width:${list.length ? done / list.length * 100 : 0}%` })), items, goneBox, (taxBtn || hand) && el('div', { className: 'ck-btns' }, [taxBtn, hand].filter(Boolean))].filter(Boolean));
   }
 
   // ── 결제 등록 / 재계약 등록 (결제양식) ──
@@ -1126,8 +1374,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       svc: f('select', {}, SVC.map((v) => el('option', { value: v, text: svcName(v), selected: v === (co.service_type || '체험단 패키지') }))),
       method: f('select', {}, ['개인 카드', '개인 현금', '법인 카드', '법인 현금'].map((v) => el('option', { value: v, text: v }))),
       tax: f('select', {}, ['발행 필요', '발행 완료', '해당 없음'].map((v) => el('option', { value: v, text: v }))),
-      cardCo: f('input', { placeholder: '예: 신한' }), cardNo: f('input', { inputMode: 'numeric', placeholder: '0000-0000-0000-0000', autocomplete: 'off' }),
-      cardExp: f('input', { placeholder: 'MM/YY', autocomplete: 'off' }), cardInst: f('input', { placeholder: '일시불 / 3개월' }),
       memo: f('textarea', { rows: 2, placeholder: '특이사항 (인수인계에 함께 표시)' }),
     };
     const ownerOpts = (sel, cur) => sel.replaceChildren(el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === cur })));
@@ -1146,7 +1392,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const addSel = f('select', { onchange: (e) => { const v = e.target.value; if (v === '__custom') { const n = prompt('항목 이름'); if (n) items.set(n.trim(), ''); } else if (v) items.set(v, ''); e.target.value = ''; drawItems(); } },
       [el('option', { value: '', text: '+ 항목 추가' }), ...ITEM_GROUPS.map(([g, list]) => el('optgroup', { label: g }, list.map((n) => el('option', { value: n, text: n })))), el('option', { value: '__custom', text: '직접 입력…' })]);
     drawItems(); syncRenew();
-    const cardBox = el('div', { className: 'dr-grid' }, [lab('카드사', F.cardCo), lab('카드번호 (대표만 전체 열람)', F.cardNo), lab('유효기간', F.cardExp), lab('할부', F.cardInst)]);
+    const cardBox = el('div', { className: 'hint', text: '카드 정보(카드사·번호·유효기간·할부)는 저장 후 상세의 [가이드라인·서류] 탭 → 결제 체크리스트에서 입력합니다. (암호화 저장, 마스터만 열람)' });
     const cashHint = el('div', { className: 'hint', text: '현금 결제는 사업자등록증 업로드가 필수입니다 (체크리스트에 표시).' });
     const syncMethod = () => { const cash = /현금/.test(F.method.value); cardBox.hidden = cash; cashHint.hidden = !cash; };
     F.method.onchange = syncMethod; syncMethod();
@@ -1173,8 +1419,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       if (!F.paid.value) { err.textContent = '결제일자를 입력하세요'; return; }
       if (!amount) { err.textContent = '결제금액을 입력하세요'; return; }
       const cash = /현금/.test(F.method.value);
-      const cardDigits = F.cardNo.value.replace(/\D/g, '');
-      if (!cash && cardDigits && cardDigits.length < 15) { err.textContent = '카드번호 자리 수를 확인하세요'; return; }
       saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
       try {
         const owner = F.owner.value || null, manager = F.manager.value || null;
@@ -1194,7 +1438,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         if (rows.length) { const { error } = await sb.from('deliverables').insert(rows); if (error) throw new Error('진행 항목 저장 실패: ' + error.message); }
         for (const d of carry) await sb.from('deliverables').update({ planned: Number(d.done || 0) }).eq('id', d.id);
         const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
-        if (!cash && cardDigits) { const { error } = await sb.from('payment_cards').insert({ company_id: co.id, contract_id: ct.id, card_company: F.cardCo.value.trim() || null, card_number: F.cardNo.value.trim(), expiry: F.cardExp.value.trim() || null, installments: F.cardInst.value.trim() || null }); if (error) throw new Error('카드 저장 실패: ' + error.message); }
         const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, ...(co.customer_type ? {} : { customer_type: 'B2C' }), archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
         if (owner) { patch.sales_owner = owner; patch.sales_owner_name = admins[owner]; }
         if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }

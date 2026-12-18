@@ -154,6 +154,29 @@ module.exports = [
     },
   },
   {
+    name: '계약 회차를 다 쓰면 다음 매월 모집 안 생김 · 남은 회차 있으면 생김 · 선재계약·영구·직접 추가한 회차는 그대로',
+    async run({ browser, base }) {
+      const prev = (() => { const d = new Date(ym + '01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 8); })();
+      const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [20], ...extra });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '05T10:00:00+09:00', data: {
+        companies: [co('a', '다 쓴 지점', { camp_round_total: 13 }), co('b', '남은 지점', { camp_round_total: 14 }), co('c', '선재계약 지점', { camp_round_total: 13, camp_renew_next: 12, camp_renew_next_on: prev + '25' }),
+          co('d', '영구 지점', { camp_round_total: 0 }), co('e', '보상 지점', { camp_round_total: 13 })],
+        camp_tasks: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ company_id: id, cycle_on: prev + '20', step: '모집', due_on: prev + '20', label: '13', phase: '완' }))
+          .concat([{ company_id: 'e', cycle_on: ym + '24', step: '모집', due_on: ym + '24' }]),
+      } });
+      await p.waitForTimeout(1200);
+      await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(1800);
+      const chips = await p.$$eval('.cc', (cs) => cs.map((c) => c.closest('.cal-day')?.dataset.d + ' ' + c.innerText.replace(/\n/g, ' ')));
+      const on = (d, n) => chips.some((t) => t.startsWith(ym + d) && t.includes(n));
+      assert.ok(!on('20', '다 쓴 지점'), '13/13 → 다음 모집 없음 ' + JSON.stringify(chips));
+      assert.ok(on('20', '남은 지점'), '13/14 → 다음 모집 있음');
+      assert.ok(on('20', '선재계약 지점'), '선재계약 → 새 계약으로 이어짐');
+      assert.ok(on('20', '영구 지점'), '영구 = 계약 회차 없음');
+      assert.ok(!on('20', '보상 지점') && on('24', '보상 지점'), '직접 추가한 보상 회차만');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '모집 팀 수: 고르면 업체 기본으로도 저장 → 다음 달에도 유지 · 기본 없으면 지난달 값 표시',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], ...extra });
@@ -402,6 +425,33 @@ module.exports = [
       assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
       await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 채널 버튼');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '콘텐츠 일정 복사: 수정 창 [복사] → 같은 제목·채널·담당·링크·메모 · 상태는 기획 · 시작일 바꾸면 기간 길이 그대로 · 새 일정으로 등록(원본은 그대로)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        content_items: [{ id: 'k1', title: '브이로그 촬영', channel: '유튜브', status: '편집', starts_on: ym + '10', ends_on: ym + '12', link: 'https://drive/x', memo: '같은 장소' }],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.locator('.ct-bar', { hasText: '브이로그 촬영' }).first().click(); await p.waitForTimeout(400);
+      await p.locator('.ct-copy').click(); await p.waitForTimeout(400);
+      const pm = p.locator('.ct-pm');
+      assert.match(await pm.innerText(), /복사/);
+      assert.equal(await pm.locator('input.fi').first().inputValue(), '브이로그 촬영');
+      await pm.locator('input[type=date]').first().fill(ym + '20'); await pm.locator('input[type=date]').first().dispatchEvent('input');
+      assert.equal(await pm.locator('input[type=date]').nth(1).inputValue(), ym + '22', '기간 3일 유지');
+      await pm.locator('.btn.primary').click(); await p.waitForTimeout(600);
+      const w = await writes(p, 'content_items');
+      const ins = w.filter((x) => x.op === 'insert');
+      assert.equal(ins.length, 1, JSON.stringify(w));
+      const r = Array.isArray(ins[0].payload) ? ins[0].payload[0] : ins[0].payload;
+      assert.equal(r.title, '브이로그 촬영'); assert.equal(r.channel, '유튜브'); assert.equal(r.status, '기획');
+      assert.equal(r.starts_on, ym + '20'); assert.equal(r.ends_on, ym + '22');
+      assert.equal(r.link, 'https://drive/x'); assert.equal(r.memo, '같은 장소');
+      assert.ok(!w.some((x) => x.op === 'update' || x.op === 'delete'), '원본은 그대로');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

@@ -235,11 +235,7 @@
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-2","name":"플레이스 관리 비용은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"진단은 무료입니다. 정비 범위와 광고 여부에 따라 달라 진단 후 안내하며, 매체 광고비는 대부분 월 10만 원대부터 시작할 수 있습니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-3","name":"리뷰는 어떻게 늘리나요?","acceptedAnswer":{"@type":"Answer","text":"실제 방문 손님에게 리뷰를 요청하는 흐름과 체험단을 함께 씁니다. 리뷰 조작은 하지 않습니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-4","name":"어떤 업종이 되나요?","acceptedAnswer":{"@type":"Answer","text":"음식점·카페, 미용·뷰티, 병의원, 피트니스, 학원, 반려동물, 자동차정비 등 플레이스로 손님을 받는 오프라인 매장 전반입니다."}},
-        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-5","name":"진단 결과는 무엇을 받나요?","acceptedAnswer":{"@type":"Answer","text":"광고비 누수 리포트, 우리 동네 경쟁사 3곳 분석, 30일 실행 체크리스트 3가지를 드립니다. 계약하지 않아도 리포트는 그대로 드립니다."}},
-        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-studio-1","name":"무이 스튜디오는 어떤 곳인가요?","acceptedAnswer":{"@type":"Answer","text":"무이 스튜디오(MUYI studio)는 마케팅 회사 MUYI(주식회사 무이코퍼레이션)의 영상 촬영 브랜드입니다. 음식점·카페·주점 등 매장 300곳 이상을 직접 촬영했고, 촬영한 영상을 숏폼 운영·네이버 플레이스·광고까지 한 팀이 연결합니다."}},
-        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-studio-2","name":"가게 홍보 영상만 따로 맡길 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"됩니다. 매장 숏폼은 단건 20만 원부터 제작만 맡길 수 있고, 업로드·광고·플레이스 연결은 필요할 때 더하면 됩니다."}},
-        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-studio-3","name":"브랜드 필름·광고·행사 영상 촬영 비용은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"시작가 기준으로 브랜드 필름 40만 원부터, 광고 영상 60만 원부터, 행사 스케치 영상 35만 원부터, 매장 숏폼 20만 원부터입니다. 영상 길이, 촬영 일수, 출연자·장소, 편집 범위에 따라 달라져 상담 후 정확한 금액을 안내합니다."}},
-        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-studio-4","name":"영상 촬영 상담은 어떻게 받나요?","acceptedAnswer":{"@type":"Answer","text":"이 페이지 아래 무료 진단 신청에서 연락처를 남기시면 영업일 기준 24시간 안에 연락드립니다. 촬영 문의라고 적어 주시면 촬영 담당이 연락합니다."}}
+        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-5","name":"진단 결과는 무엇을 받나요?","acceptedAnswer":{"@type":"Answer","text":"광고비 누수 리포트, 우리 동네 경쟁사 3곳 분석, 30일 실행 체크리스트 3가지를 드립니다. 계약하지 않아도 리포트는 그대로 드립니다."}}
       ]
     }
   ]
@@ -1170,22 +1166,56 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 .fold-btn::after{content:'';width:.5rem;height:.5rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
 .fold.open .fold-btn{display:none}
 
-/* 문제 섹션 = 한 화면에 한 문장 (12/16 피드백: 풀화면 · 큰 글씨) */
-#pain.sec{padding-top:0;padding-bottom:0}
-#pain .sec-head,#pain .step,#pain .pain-tail{min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;margin:0}
-#pain .sec-h2{font-size:clamp(2.3rem,9vw,5.2rem);line-height:1.18}
-#pain .pain-lead{font-size:clamp(1.1rem,4.2vw,1.6rem);margin-top:1.2rem;color:var(--text-sub)}
-#pain .story{max-width:1000px}
+/* 문제 섹션 = 큰 글씨 한 문장씩, 빈 화면 없이 (12/18: 100svh 칸 5개 → 빈 검정 4,500px 문제 수정) */
+#pain .sec-head{max-width:none;margin:0 auto clamp(2.4rem,6vw,4rem);text-align:center}
+#pain .sec-h2{font-size:clamp(2.1rem,7vw,4.4rem);line-height:1.18}
+#pain .pain-lead{font-size:clamp(1.05rem,3.6vw,1.4rem);margin-top:1rem;color:var(--text-sub)}
+#pain .story{max-width:1120px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2.4vw,1.6rem)}
 #pain .story::before{display:none}
-#pain .step{position:relative;padding:0 .4rem;gap:0;grid-template-columns:none;border-top:1px solid var(--line)}
-#pain .step-ico{width:84px;height:84px;font-size:2.3rem;margin-bottom:1.6rem}
+#pain .step{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(1.8rem,3.6vw,2.6rem) clamp(1rem,2vw,1.6rem);gap:0;border-top:2px solid var(--line);transition:border-color var(--dur)}
+#pain .step:hover{border-top-color:var(--brand)}
+#pain .step-ico{width:64px;height:64px;font-size:1.8rem;margin-bottom:1.1rem}
 #pain .step-b{padding:0}
-#pain .step-n{font-size:.8rem;margin-bottom:1rem}
-#pain .step-q{font-size:clamp(1.9rem,7.6vw,4rem);line-height:1.25;margin-bottom:1.2rem;text-wrap:balance}
-#pain .step-a{font-size:clamp(1.08rem,3.9vw,1.5rem);line-height:1.6;max-width:36ch;margin:0 auto}
-#pain .step::after{content:attr(data-n);position:absolute;inset:auto 0 6vh;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:clamp(7rem,30vw,16rem);line-height:1;color:rgba(255,255,255,.035);pointer-events:none;z-index:0}
+#pain .step-n{font-size:.78rem;margin-bottom:.7rem}
+#pain .step-q{font-size:clamp(1.35rem,2.4vw,1.85rem);line-height:1.32;margin-bottom:.8rem;text-wrap:balance}
+#pain .step-a{font-size:clamp(.95rem,1.5vw,1.08rem);line-height:1.65;max-width:30ch;margin:0 auto}
+#pain .step::after{content:attr(data-n);position:absolute;right:.6rem;bottom:-1.2rem;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:clamp(5rem,9vw,7.5rem);line-height:1;color:rgba(255,255,255,.035);pointer-events:none;z-index:0}
 #pain .step>*{position:relative;z-index:1}
-#pain .pain-tail{font-size:clamp(1.8rem,7vw,3.6rem);line-height:1.3;border-top:1px solid var(--line);text-wrap:balance}
+#pain .pain-tail{margin-top:clamp(2.4rem,6vw,4rem);text-align:center;font-size:clamp(1.6rem,5.4vw,3rem);line-height:1.3;text-wrap:balance;word-break:keep-all}
+@media (max-width:860px){
+  #pain .story{grid-template-columns:1fr;max-width:520px;margin:0 auto;gap:0}
+  #pain .step-q{font-size:clamp(1.4rem,6vw,1.75rem)}
+}
+/* 신청 혜택(첫 촬영 50%) · 히어로 업종 탭 (12/18 재설계 2단계) */
+.perk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .55rem;max-width:34rem;margin:-1.2rem auto 1.8rem;padding:.7rem 1.1rem;border:1px solid rgba(238,78,0,.45);border-radius:14px;background:rgba(238,78,0,.08);font-size:clamp(.92rem,1.8vw,1.02rem);color:var(--text);word-break:keep-all}
+.perk b{color:var(--brand);font-weight:800}
+.perk small{flex-basis:100%;font-size:.78rem;color:var(--text-sub);text-wrap:balance}
+.perk-tag{font-size:.7rem;font-weight:800;letter-spacing:.04em;padding:.18rem .5rem;border-radius:999px;background:var(--brand);color:var(--on-brand)}
+.perk-form{margin:0 auto 1.3rem}
+.biz-tabs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;margin:-1.6rem auto 2.4rem}
+.bt-q{width:100%;font-size:.82rem;font-weight:700;color:var(--text-sub);margin-bottom:.15rem}
+.bt-b{min-height:40px;padding:.5rem 1.05rem;border:1px solid var(--line-str);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background var(--dur),border-color var(--dur),color var(--dur)}
+.bt-b:hover{border-color:var(--brand)}
+.bt-b.sel{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:800}
+/* 해결: 흩어진 채널 칩이 스크롤하면 노션 보드 위 탭으로 모임 (12/18 재설계 3단계) */
+.nb{margin-top:clamp(3rem,8vw,5.5rem);text-align:center}
+.nb-head{max-width:46rem;margin:0 auto clamp(1.6rem,4vw,2.4rem)}
+.nb-h{font-size:clamp(1.55rem,4.4vw,2.6rem);font-weight:900;letter-spacing:-.03em;line-height:1.25;color:var(--text);margin-top:.6rem;word-break:keep-all;text-wrap:balance}
+.nb-h b{color:var(--brand)}
+.nb-p{margin-top:.8rem;font-size:clamp(.95rem,2vw,1.1rem);line-height:1.7;color:var(--text-sub);word-break:keep-all}
+.nb-stage{position:relative;max-width:900px;margin:0 auto;padding-top:.4rem;overflow:hidden;overflow:clip}
+.nb-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem;margin-bottom:.8rem}
+.nb-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .85rem;border:1px solid var(--line-str);border-radius:999px;background:var(--surface);color:var(--text);font-size:.85rem;font-weight:700;opacity:.25;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform 1s var(--ease) calc(var(--i)*70ms),opacity .8s var(--ease) calc(var(--i)*70ms),border-color .3s}
+.nb.on .nb-chip{opacity:1;transform:none;border-color:rgba(238,78,0,.5)}
+.nb-board{margin:0;border:1px solid var(--line-str);border-radius:16px;overflow:hidden;background:#191919;box-shadow:0 30px 80px rgba(0,0,0,.45);opacity:0;transform:translateY(40px) scale(.96);transition:opacity .9s var(--ease) .45s,transform .9s var(--ease) .45s}
+.nb.on .nb-board{opacity:1;transform:none}
+.nb-bar{display:flex;align-items:center;gap:.35rem;padding:.55rem .8rem;border-bottom:1px solid rgba(255,255,255,.08);background:#202020;font-size:.75rem;color:#9b9b9b}
+.nb-bar i{width:9px;height:9px;border-radius:50%;background:#3a3a3a}
+.nb-bar span{margin-left:.5rem}
+.nb-board img{display:block;width:100%;height:auto}
+.nb-board figcaption{padding:.6rem .8rem;font-size:.75rem;color:var(--text-sub);background:#141414}
+@media (max-width:640px){.nb-chip{font-size:.78rem;padding:.36rem .7rem}.nb-bar span{font-size:.7rem}}
+@media (prefers-reduced-motion:reduce){.nb-chip,.nb-board{opacity:1;transform:none;transition:none}}
 /* 헤더 [영상 촬영] = 스튜디오 전용 색(흰 바탕 + 녹화 점) */
 .hd-switch.hd-studio{color:#0B0B10;background:#fff;border-color:#fff;gap:.45rem}
 .hd-switch.hd-studio::before{content:'';width:7px;height:7px;border-radius:50%;background:#FF2D2D;box-shadow:0 0 0 0 rgba(255,45,45,.6);animation:recDot 1.6s ease-out infinite}
@@ -1221,31 +1251,16 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 @media (max-width:760px){.gd-steps{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:420px){.gd-steps{grid-template-columns:1fr}}
 .lp-only #guide,.lp-only #studio{display:none!important}
-/* 무이 스튜디오 (#studio) */
-.st-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.6rem,4vw,3.2rem);align-items:start}
-.st-facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:1.6rem 0}
-.st-facts div{padding:1rem .6rem 1rem 0;border-bottom:1px solid var(--line)}
-.st-facts b{display:block;font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:900;letter-spacing:-.03em;color:var(--text);line-height:1.1}
-.st-facts b small{font-size:.5em;font-weight:800;color:var(--brand);margin-left:.1em}
-.st-facts span{font-size:.8rem;color:var(--text-sub)}
-.st-kinds{list-style:none;border-top:1px solid var(--line);margin-bottom:1.2rem}
-.st-kinds li{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;padding:.95rem 0;border-bottom:1px solid var(--line);transition:padding-left var(--dur) var(--ease)}
-.st-kinds li:hover{padding-left:.5rem}
-.st-kinds b{color:var(--text);font-size:.98rem}
-.st-kinds em{font-style:normal;font-weight:800;color:var(--brand);white-space:nowrap}
-.st-kinds span{grid-column:1/-1;font-size:.86rem;color:var(--text-sub);word-break:keep-all}
-.st-reels{display:grid;grid-template-columns:repeat(2,1fr);gap:.8rem}
-.st-reel{position:relative;aspect-ratio:9/16;border-radius:1.2rem;overflow:hidden;background:#000;border:0;padding:0;cursor:pointer;transition:transform var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-.st-reel:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.st-reel img,.st-reel video{width:100%;height:100%;object-fit:cover;display:block}
-.st-reel span{position:absolute;left:.7rem;right:.7rem;bottom:.7rem;color:#fff;font-size:.82rem;font-weight:700;text-align:left;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.st-reel i{position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(0,0,0,.45);backdrop-filter:blur(4px)}
-.st-reel i::after{content:'';position:absolute;left:19px;top:15px;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent}
-.st-reel.play i,.st-reel.play span{display:none}
-.st-ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;margin-top:1.4rem}
-#studio .faq-l{margin-top:1.4rem}
-@media (max-width:900px){.st-grid{grid-template-columns:1fr}.st-reels{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:560px){.st-facts{grid-template-columns:repeat(2,1fr)}.st-reels{grid-template-columns:repeat(2,1fr)}}
+/* 무이 스튜디오 진입 띠 (#studio) — 섹션 대신 질문 한 줄 + 버튼, 자세한 건 /studio (12/18 사용자 요청) */
+#studio.st-band{padding:clamp(2.6rem,6vw,4.2rem) var(--pad);background:linear-gradient(120deg,rgba(238,78,0,.14),rgba(238,78,0,0) 60%),var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.st-band-in{display:flex;align-items:center;justify-content:space-between;gap:1.2rem 2rem;flex-wrap:wrap}
+.st-band-q{font-size:clamp(1.35rem,3.4vw,2.1rem);font-weight:900;letter-spacing:-.03em;line-height:1.3;color:var(--text);word-break:keep-all;text-wrap:balance}
+.st-band-q b{color:var(--brand)}
+.st-band-p{margin-top:.5rem;font-size:clamp(.9rem,1.7vw,1rem);color:var(--text-sub);word-break:keep-all}
+.st-band .btn{flex-shrink:0}
+.st-band .btn-arrow{transition:transform var(--dur) var(--ease)}
+.st-band .btn:hover .btn-arrow{transform:translateX(4px)}
+@media (max-width:640px){.st-band-in{flex-direction:column;align-items:stretch;text-align:center}.st-band .btn{justify-content:center}}
 </style>
 <!-- guide:css:end -->
 </head>
@@ -1270,15 +1285,13 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 <!-- ═══════════ S01. HERO ═══════════ -->
 <section id="hero">
   <div class="hero-media">
-    <!-- 영상/포스터 파일이 없으면 스스로 제거되고 아래 그라데이션 폴백만 남는다 -->
-    <video autoplay muted loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg">
-      <source src="assets/video/hero.mp4" type="video/mp4" onerror="this.closest('video').remove()">
-    </video>
+    <!-- 히어로 영상 자리(파일 준비되면 <video> 다시 넣기). 지금은 그라데이션 배경만 -->
   </div>
   <div class="hero-in">
     <span class="eyebrow dsp rise">네이버 플레이스 · 인스타그램 · 가게 홍보 무료진단</span>
     <h1 class="hero-h1 dsp rise"><em>광고비</em>는 나가는데,<br><em>매출은 그대로</em>인 사장님께</h1>
     <p class="hero-sub rise">누적 클라이언트 2,800곳의 데이터로<br>새는 광고비부터 짚어드립니다.</p>
+    <p class="perk rise"><span class="perk-tag">신청 혜택</span>진단 신청하면 <b>첫 촬영 50% 할인</b><small>숏폼·브랜드 필름 등 · 신청 후 30일 안 계약 시</small></p>
     <div class="hero-btns rise">
       <a href="#cta" class="btn btn-primary js-scroll">
         내 매장 무료 진단받기
@@ -1287,6 +1300,13 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
       <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener" class="btn btn-kakao">카카오톡으로 물어보기</a>
     </div>
     <p class="micro rise">통화 없이 리포트만 받아보셔도 됩니다</p>
+    <div class="biz-tabs rise" id="bizTabs" role="group" aria-label="업종 선택">
+      <span class="bt-q">어떤 가게세요?</span>
+      <button type="button" class="bt-b" data-biz="음식점·카페" data-k="fnb">F&amp;B</button>
+      <button type="button" class="bt-b" data-biz="병의원" data-k="clinic">병의원</button>
+      <button type="button" class="bt-b" data-biz="미용·뷰티" data-k="beauty">뷰티</button>
+      <button type="button" class="bt-b" data-biz="기타" data-k="etc">기타</button>
+    </div>
     <div class="trust rise">
       <div class="trust-i">
         <div class="trust-n num"><span class="cnt" data-to="10">10</span><small>년+</small></div>
@@ -1339,6 +1359,28 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
       </article>
     </div>
     <p class="pain-tail rise">흩어진 걸 <b>한 곳에 모으는 게</b> 먼저입니다.</p>
+    <div class="nb" id="solution">
+      <div class="nb-head rise">
+        <span class="eyebrow dsp">Solution</span>
+        <h3 class="nb-h">무이는 모든 채널을 <b>노션 한 페이지</b>로 모읍니다</h3>
+        <p class="nb-p">플레이스·인스타·블로그·촬영·광고의 진행 상황과 결과물을<br>사장님이 한곳에서 실시간으로 확인합니다.</p>
+      </div>
+      <div class="nb-stage">
+        <div class="nb-tabs">
+        <span class="nb-chip" style="--x:-34vw;--y:-90px;--r:-12deg;--i:0"><span aria-hidden="true">📍</span>플레이스</span>
+        <span class="nb-chip" style="--x:22vw;--y:-140px;--r:9deg;--i:1"><span aria-hidden="true">📸</span>인스타그램</span>
+        <span class="nb-chip" style="--x:-26vw;--y:120px;--r:7deg;--i:2"><span aria-hidden="true">✍️</span>블로그</span>
+        <span class="nb-chip" style="--x:30vw;--y:110px;--r:-10deg;--i:3"><span aria-hidden="true">🎬</span>촬영</span>
+        <span class="nb-chip" style="--x:-8vw;--y:-180px;--r:-6deg;--i:4"><span aria-hidden="true">📢</span>광고</span>
+        <span class="nb-chip" style="--x:12vw;--y:170px;--r:12deg;--i:5"><span aria-hidden="true">📰</span>언론</span>
+        </div>
+        <figure class="nb-board">
+          <div class="nb-bar" aria-hidden="true"><i></i><i></i><i></i><span>매장 통합 마케팅 관리 · Notion</span></div>
+          <img src="/assets/case-images/notion-board.webp" srcset="/assets/case-images/notion-board-800.webp 800w, /assets/case-images/notion-board.webp 1352w" sizes="(max-width:900px) 92vw, 900px" width="1352" height="839" loading="lazy" decoding="async" alt="무이가 실제 운영 중인 노션 통합 관리 페이지 — 플레이스·언론·촬영 작업별 담당자·날짜·진행 상태">
+          <figcaption>실제 운영 중인 통합 관리 페이지 예시 · 업체·담당 정보는 흐림 처리</figcaption>
+        </figure>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1398,6 +1440,18 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   </div>
 </section>
 
+<!-- guide:studio:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
+<!-- ═══════════ S05-C. 무이 스튜디오 진입 (#studio → /studio) ═══════════ -->
+<section id="studio" class="st-band" aria-label="무이 스튜디오 영상 촬영">
+  <div class="wrap st-band-in rise">
+    <div>
+      <h2 class="st-band-q">조회수 터지는 <b>숏폼</b>이나 <b>브랜딩 필름</b>을 원한다면?</h2>
+      <p class="st-band-p">무이 스튜디오가 매장에 직접 가서 찍고, 마케팅까지 이어 드립니다.</p>
+    </div>
+    <a class="btn btn-primary" href="/studio">무이 스튜디오 보기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+  </div>
+</section>
+<!-- guide:studio:end -->
 <!-- ═══════════ S04. 진단 상품화 ═══════════ -->
 <section id="diag" class="sec">
   <div class="wrap">
@@ -1446,6 +1500,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     </div>
 
     <form class="form-box rise" id="form" novalidate>
+      <p class="perk perk-form"><span class="perk-tag">신청 혜택</span>진단 신청하면 <b>첫 촬영 50% 할인</b><small>숏폼·브랜드 필름 등 · 신청 후 30일 안 계약 시</small></p>
       <div class="fm-stepper" id="fmStepper">
         <span class="fm-step is-cur" data-s="1"><b>1</b>업종 선택</span>
         <span class="fm-step-sep" aria-hidden="true"></span>
@@ -1517,7 +1572,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
         <input type="hidden" name="source" value="local-business-diagnosis">
         <input type="hidden" name="name" id="f-name" value="">
 
-        <button class="fsub" type="submit" id="sbtn">내 매장 진단받기</button>
+        <button class="fsub" type="submit" id="sbtn">무료 진단 + 50% 혜택 받기</button>
         <div class="fst" id="fst" role="status" aria-live="polite"></div>
 
         <p class="alt">바로 답변 받고 싶다면 → <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
@@ -1688,53 +1743,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 })();
 </script>
 </div>
-<!-- guide:studio:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
-<!-- ═══════════ S05-C. 무이 스튜디오 (영상 촬영, #studio) ═══════════ -->
-<section id="studio" class="sec">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","@id":"https://www.muyi.co.kr/local-business#studio","name":"무이 스튜디오 매장 영상 촬영","serviceType":"매장 홍보 영상·숏폼 촬영 및 편집","brand":{"@type":"Brand","@id":"https://www.muyi.co.kr/#studio-brand","name":"무이 스튜디오","alternateName":"MUYI studio"},"provider":{"@id":"https://www.muyi.co.kr/#organization"},"areaServed":{"@type":"Country","name":"대한민국"},"description":"가게 영상은 찍는 팀과 마케팅하는 팀이 같아야 영상이 방문으로 이어집니다. 무이 스튜디오(MUYI studio)는 무이코퍼레이션의 영상 촬영 브랜드로, 매장에 직접 방문해 촬영·편집하고(외주 아님) 그 영상을 릴스·쇼츠·틱톡과 네이버 플레이스까지 연결합니다. 매장 숏폼 제작은 20만 원부터이며, 편집본과 촬영 원본을 모두 드립니다.","offers":[{"@type":"Offer","name":"매장 숏폼 촬영·편집","description":"기획 + 방문 촬영 + 편집. 릴스·쇼츠·틱톡 세로형(9:16)","priceCurrency":"KRW","priceSpecification":{"@type":"PriceSpecification","minPrice":200000,"priceCurrency":"KRW"},"url":"https://www.muyi.co.kr/local-business#studio"},{"@type":"Offer","name":"브랜드 필름","description":"매장·브랜드 이야기를 담은 가로형 영상. 길이·촬영 일수에 따라 달라짐","priceCurrency":"KRW","priceSpecification":{"@type":"PriceSpecification","minPrice":400000,"priceCurrency":"KRW"},"url":"https://www.muyi.co.kr/local-business#studio"},{"@type":"Offer","name":"광고 영상","description":"SNS·유튜브 광고용 영상. 기획·촬영·편집, 매체 규격별 편집","priceCurrency":"KRW","priceSpecification":{"@type":"PriceSpecification","minPrice":600000,"priceCurrency":"KRW"},"url":"https://www.muyi.co.kr/local-business#studio"},{"@type":"Offer","name":"행사 스케치 영상","description":"행사·박람회·오픈 현장 촬영과 하이라이트 편집","priceCurrency":"KRW","priceSpecification":{"@type":"PriceSpecification","minPrice":350000,"priceCurrency":"KRW"},"url":"https://www.muyi.co.kr/local-business#studio"},{"@type":"Offer","name":"촬영 소스 편집","description":"사장님이 찍어둔 영상으로 기획·편집만 진행","priceCurrency":"KRW","url":"https://www.muyi.co.kr/local-business#studio"},{"@type":"Offer","name":"월 정기 제작·운영","description":"월 편수·촬영 횟수 + 업로드·계정 관리","priceCurrency":"KRW","url":"https://www.muyi.co.kr/local-business#studio"}],"subjectOf":[{"@id":"https://www.muyi.co.kr/shortform-marketing#video-kkoyo"},{"@id":"https://www.muyi.co.kr/shortform-marketing#video-coffeehouse"},{"@id":"https://www.muyi.co.kr/shortform-marketing#video-bandeut"},{"@id":"https://www.muyi.co.kr/shortform-marketing#video-tteokbokki"}]}</script>
-  <div class="wrap">
-    <div class="sec-head mid rise">
-      <span class="eyebrow dsp">MUYI studio</span>
-      <h2 class="sec-h2 dsp">가게 영상, 무이 스튜디오가 직접 찍습니다</h2>
-      <p class="sec-p">찍는 팀과 마케팅하는 팀이 같아야 영상이 방문으로 이어집니다.</p>
-    </div>
-    <div class="st-grid">
-      <div class="rise">
-        <h3 class="gd-q">가게 홍보 영상 촬영은 어디에 맡겨야 하나요?</h3>
-        <p class="gd-a"><b>짧은 답</b>가게 영상은 찍는 팀과 마케팅하는 팀이 같아야 영상이 방문으로 이어집니다. 무이 스튜디오(MUYI studio)는 무이코퍼레이션의 영상 촬영 브랜드로, 매장에 직접 방문해 촬영·편집하고(외주 아님) 그 영상을 릴스·쇼츠·틱톡과 네이버 플레이스까지 연결합니다. 매장 숏폼 제작은 20만 원부터이며, 편집본과 촬영 원본을 모두 드립니다.</p>
-        <div class="st-facts"><div><b>300<small>건+</small></b><span>매장 직접 촬영</span></div><div><b>20<small>만 원~</small></b><span>숏폼 제작 단건</span></div><div><b>9:16</b><span>릴스·쇼츠·틱톡 규격</span></div><div><b>원본</b><span>편집본 + 촬영 원본 제공</span></div></div>
-        <ul class="st-kinds">
-          <li><b>매장 숏폼 촬영·편집</b><em>20만 원부터</em><span>기획 + 방문 촬영 + 편집. 릴스·쇼츠·틱톡 세로형(9:16)</span></li>
-          <li><b>브랜드 필름</b><em>40만 원부터</em><span>매장·브랜드 이야기를 담은 가로형 영상. 길이·촬영 일수에 따라 달라짐</span></li>
-          <li><b>광고 영상</b><em>60만 원부터</em><span>SNS·유튜브 광고용 영상. 기획·촬영·편집, 매체 규격별 편집</span></li>
-          <li><b>행사 스케치 영상</b><em>35만 원부터</em><span>행사·박람회·오픈 현장 촬영과 하이라이트 편집</span></li>
-          <li><b>촬영 소스 편집</b><em>상담 후 안내</em><span>사장님이 찍어둔 영상으로 기획·편집만 진행</span></li>
-          <li><b>월 정기 제작·운영</b><em>상담 후 안내</em><span>월 편수·촬영 횟수 + 업로드·계정 관리</span></li>
-        </ul>
-        <p class="gd-meta">비디오물제작업 신고 사업자. 중소벤처기업부 옴부즈만 숏폼 콘텐츠 제작(2026), CJ프레시웨이 행담도 휴게소 릴스 운영. 촬영 매장 예시: 심돈, 꽃돼지식당, 명륜진사갈비, 명월회관, 커피하우스178, 반듯한잔 등.</p>
-      </div>
-      <div class="rise">
-        <div class="st-reels">
-          <button class="st-reel" type="button" data-v="kkoyo" aria-label="꼬요식당 숏폼 재생"><img src="/assets/video/thumb/kkoyo.jpg" alt="꼬요식당 숏폼 — 무이 스튜디오 직접 촬영" loading="lazy" decoding="async"><i></i><span>꼬요식당</span></button>
-          <button class="st-reel" type="button" data-v="coffeehouse" aria-label="커피하우스178 숏폼 재생"><img src="/assets/video/thumb/coffeehouse.jpg" alt="커피하우스178 숏폼 — 무이 스튜디오 직접 촬영" loading="lazy" decoding="async"><i></i><span>커피하우스178</span></button>
-          <button class="st-reel" type="button" data-v="bandeut" aria-label="반듯한잔 숏폼 재생"><img src="/assets/video/thumb/bandeut.jpg" alt="반듯한잔 숏폼 — 무이 스튜디오 직접 촬영" loading="lazy" decoding="async"><i></i><span>반듯한잔</span></button>
-          <button class="st-reel" type="button" data-v="tteokbokki" aria-label="즉석떡볶이 맛집 숏폼 재생"><img src="/assets/video/thumb/tteokbokki.jpg" alt="즉석떡볶이 맛집 숏폼 — 무이 스튜디오 직접 촬영" loading="lazy" decoding="async"><i></i><span>즉석떡볶이 맛집</span></button>
-        </div>
-      </div>
-    </div>
-    <div class="faq-l rise">
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">무이 스튜디오는 어떤 곳인가요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">무이 스튜디오(MUYI studio)는 마케팅 회사 MUYI(주식회사 무이코퍼레이션)의 영상 촬영 브랜드입니다. 음식점·카페·주점 등 매장 300곳 이상을 직접 촬영했고, 촬영한 영상을 숏폼 운영·네이버 플레이스·광고까지 한 팀이 연결합니다.</div></div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">가게 홍보 영상만 따로 맡길 수 있나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">됩니다. 매장 숏폼은 단건 20만 원부터 제작만 맡길 수 있고, 업로드·광고·플레이스 연결은 필요할 때 더하면 됩니다.</div></div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">브랜드 필름·광고·행사 영상 촬영 비용은 얼마인가요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">시작가 기준으로 브랜드 필름 40만 원부터, 광고 영상 60만 원부터, 행사 스케치 영상 35만 원부터, 매장 숏폼 20만 원부터입니다. 영상 길이, 촬영 일수, 출연자·장소, 편집 범위에 따라 달라져 상담 후 정확한 금액을 안내합니다.</div></div></div>
-      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">영상 촬영 상담은 어떻게 받나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">이 페이지 아래 무료 진단 신청에서 연락처를 남기시면 영업일 기준 24시간 안에 연락드립니다. 촬영 문의라고 적어 주시면 촬영 담당이 연락합니다.</div></div></div>
-    </div>
-    <div class="st-ctas rise">
-      <a class="btn btn-primary st-cta" href="#cta">영상 촬영 상담 받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-      <a class="btn btn-ghost" href="/studio">무이 스튜디오 페이지 보기</a>
-    </div>
-  </div>
-</section>
-<!-- guide:studio:end -->
 <!-- ═══════════ S08. FAQ ═══════════ -->
 <section id="faq" class="sec">
   <div class="wrap">
@@ -1869,7 +1877,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 
 <!-- ═══════════ 모바일 고정 CTA ═══════════ -->
 <div id="mbar">
-  <a href="#cta" class="m-primary js-scroll">무료 진단받기</a>
+  <a href="#cta" class="m-primary js-scroll">50% 혜택 받기</a>
   <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener" class="m-ghost">카카오톡</a>
 </div>
 
@@ -2006,6 +2014,11 @@ if(!HAS_IO){
   fillDiagBars();
 }
 
+/* 노션 보드: 무대가 30% 보이면 채널 칩이 보드 위로 모임 */
+(function(){var nb=document.getElementById('solution');if(!nb)return;
+  if(!HAS_IO){nb.classList.add('on');return;}
+  var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){nb.classList.add('on');o.disconnect();}},{threshold:.3});
+  o.observe(nb.querySelector('.nb-stage'));})();
 var io=HAS_IO&&new IntersectionObserver(function(es){
   es.forEach(function(e){
     if(!e.isIntersecting)return;
@@ -2193,8 +2206,22 @@ document.getElementById('bizGrid').addEventListener('click',function(e){
   chipRow.style.display='flex';
   step2.classList.add('on');
   setFmStep(2);
+  if(!e.isTrusted&&window.__bizFromTab)return; /* 업종 탭에서 미리 고른 경우: 폼으로 끌고 가지 않음 */
   storeEl.focus();
 });
+/* 히어로 업종 탭 · ?biz=fnb|clinic|beauty|etc → 폼 업종 미리 선택(2단계 연락처 바로 열림) */
+(function(){
+  var tabs=document.getElementById('bizTabs');if(!tabs)return;
+  function pick(t){
+    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
+    var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+t.dataset.biz+'"]');
+    if(fb){window.__bizFromTab=true;fb.click();window.__bizFromTab=false;}
+  }
+  tabs.addEventListener('click',function(e){var t=e.target.closest('.bt-b');if(t)pick(t);});
+  var k=new URLSearchParams(location.search).get('biz');
+  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k.toLowerCase()+'"]');
+  if(t0)setTimeout(function(){pick(t0);},0); /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
+})();
 /* 칩 클릭 → 업종 다시 선택 */
 document.getElementById('chipBtn').addEventListener('click',function(){
   step1.style.display='block';
@@ -2523,18 +2550,6 @@ onScroll();
     var b=a.dataset.biz&&document.querySelector('#bizGrid .biz-b[data-biz="'+a.dataset.biz+'"]');
     if(b&&!b.classList.contains('sel'))b.click();
   });});
-  /* 무이 스튜디오: 썸네일 누르면 그 자리에서 재생(영상은 누를 때만 받음) · [촬영 상담] = 폼으로 이동 + 문의 내용 채움 */
-  document.querySelectorAll('#studio .st-reel').forEach(function(b){b.addEventListener('click',function(){
-    if(b.classList.contains('play'))return;
-    var v=document.createElement('video');v.src='/assets/video/'+b.dataset.v+'.mp4';v.poster=b.querySelector('img').src;
-    v.controls=true;v.playsInline=true;v.autoplay=true;b.classList.add('play');b.replaceChild(v,b.querySelector('img'));v.play().catch(function(){});
-  });});
-  var sc=document.querySelector('#studio .st-cta');
-  if(sc)sc.addEventListener('click',function(e){
-    var cta=document.getElementById('cta');if(!cta)return;
-    e.preventDefault();cta.scrollIntoView({behavior:'smooth'});
-    var m=document.getElementById('f-msg');if(m&&!m.value.trim())m.value='무이 스튜디오 영상 촬영 문의';
-  });
 })();
 </script>
 <!-- guide:js:end -->

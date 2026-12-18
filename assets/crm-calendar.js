@@ -430,7 +430,17 @@
       ev.push({ co: byId.get(r.company_id), cycle, step: '마감', due: r.deadline, task: null, rec: tasks.get(`${r.company_id}|${cycle}|모집`), done: false, ann: null, dl: r.deadline, extra: r }); });
     // 2차마감에도 발표·마감 날짜를 붙여둠 (링크 확인·연장 안내용)
     ev.filter((e) => e.step === '2차마감').forEach((e) => { const d = ev.find((x) => x.step === '마감' && !x.extra && x.co.id === e.co.id && x.cycle === e.cycle); if (d) { e.ann = d.ann; e.dl = d.dl; } });
-    return { ev, noDays, cfg, pending };
+    // 계약 회차를 다 쓰면 다음 매월 모집은 안 만듦 (2026-12-18~, 두두푸드: 13/13회차 마감 12/18 뒤 12/20 모집이 생기던 문제)
+    //  대상 = 매월 모집일로 자동 생긴 칩 중 저장된 회차·명단이 없고, 업체의 마지막 저장 회차보다 뒤인 것. 재계약·선재계약이 들어가면 다시 생김
+    //  영구 지점·직접 추가한 회차(보상 회차)·저장된 지난 기록은 그대로
+    const hasRc = new Set((rc.data || []).map((r) => `${r.company_id}|${r.cycle_on}`));
+    const cand = ev.filter((e) => e.step === '모집' && !e.adhoc && !hasOwn(e) && !hasRc.has(`${e.co.id}|${e.cycle}`) && e.co.camp_round_total !== 0 && !preQ(e.co));
+    if (!cand.length) return { ev, noDays, cfg, pending };
+    await fillRounds(cand);
+    const over = new Set(cand.filter((e) => !e.renewed && !!e.total && !!e.rno && e.rno >= e.total && !!e.lastCyc && e.cycle > e.lastCyc).map((e) => `${e.co.id}|${e.cycle}`));
+    if (!over.size) return { ev, noDays, cfg, pending };
+    const keep = (e) => !over.has(`${e.co.id}|${e.cycle}`) || e.adhoc || e.extra || e.step === '2차마감';
+    return { ev: ev.filter(keep), noDays, cfg, pending: pending.filter(keep) };
   }
   async function saveTask(e, patch) {
     const row = { company_id: e.co.id, cycle_on: e.cycle, step: e.step, due_on: e.task?.due_on || null, done_at: e.task?.done_at || null, done_by: e.task?.done_by || null,
@@ -840,6 +850,7 @@
       const rs = by.get(e.co.id) || [], seen = cyc.get(e.co.id) || new Set();
       const r = window.CRM_ROUNDS.roundNo({ co: e.co, cycle: e.cycle, label: recLabel(e), own: rs.find((x) => x.cycle_on === e.cycle)?.round_no, anchors: rs, extra: [...seen], seen, skip: skips.get(e.co.id) || [] });
       e.rno = r.no; e.rnoAuto = r.auto; if (r.none) e.rnoNone = true;
+      e.lastCyc = rs.reduce((m, x) => (x.cycle_on > m ? x.cycle_on : m), ''); // 마지막으로 저장된 회차(명단·직접 정한 회차) 모집일
     });
     await applyPreRenew(evs, totalOf);
     // 모집 칩 = 업체의 지금 회차 (2026-12-01): 회차·모|완을 직접 저장한 칩은 그 값 그대로(11월 입력값 유지),
@@ -1028,7 +1039,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=53');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=6', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=7', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=4', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=4', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=5', 'recruit');
