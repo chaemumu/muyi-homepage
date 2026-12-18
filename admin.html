@@ -688,13 +688,31 @@ const fmtMin = (m) => m == null ? '-' : m < 60 ? `${m}분` : m < 1440 ? `${Math.
 // 유입 = '어떤 채널로 알게 됐나' → '어떤 경로로 들어왔나'. 광고 UTM·클릭ID가 있으면 자동, 직접 등록은 등록할 때 고른 값(meta.channel·route)
 const ROUTE_LABEL = { 'local-business': '소상공인 페이지 폼', 'local-business-diagnosis': '무료진단 폼', 'shortform-order': '숏폼 의뢰 폼', 'index-b2b-contact': '메인 문의 폼',
   'expo-event': '박람회 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 계정 진단 신청', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
-// 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 필터에서 '박람회 이벤트'로 묶어 본다
+// 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 카테고리 'muyi_expo'로 묶어 본다
 const EXPO_SOURCES = ['expo-event', 'expo-diagnosis'];
+const EXPO_CHANNEL = 'muyi_expo';
+const isExpo = (r) => EXPO_SOURCES.includes(r.source);
+// muyi_expo 건은 문의함 양식(업체·핵심 정보 몇 줄)으로만 보여준다. 홍보 문구·이미지·진단 답변 전체는 메일([무이-Expo Event])에서 확인
+const DIAG_LABEL = { place: '네이버 플레이스', insta: '인스타그램' };
+function expoSummary(r) {
+  const m = r.meta || {}, d = m.diag || {};
+  const ig = String(m.instagram || '').trim();
+  const types = r.source === 'expo-diagnosis' && Array.isArray(d.types) ? d.types : [];
+  return [
+    `프로그램: ${r.source === 'expo-diagnosis' ? '계정 진단' : '인스타그램 홍보'}`,
+    m.org ? `업체: ${m.org}` : null,
+    m.expo ? `박람회: ${m.expo}` : null,
+    types.length ? `진단: ${types.map((t) => DIAG_LABEL[t] || t).join(' · ')}` : null,
+    ig ? `인스타그램: ${ig === '없음' ? '공식 계정 없음' : '@' + ig.replace(/^@/, '')}` : null,
+    '',
+    '상세 내용·자료는 메일 [무이-Expo Event]에서 확인',
+  ].filter((x) => x !== null).join('\n');
+}
 const UTM_CHANNEL = { naver: '네이버', meta: '메타 광고', facebook: '메타 광고', instagram: '인스타그램', ig: '인스타그램', google: '구글 광고', youtube: '유튜브', kakao: '카카오', blog: '블로그' };
 function origin(r) {
   const m = r.meta || {}, u = m.utm || {}, c = m.click || {};
   const us = String(u.utm_source || '').toLowerCase();
-  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && '박람회 이벤트') || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
+  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && EXPO_CHANNEL) || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
@@ -943,7 +961,7 @@ function row(r) {
   return el('tr', { className: (r.id === openId ? 'open ' : '') + (isLate(r) ? 'late' : ''), onclick: () => toggle(r.id), title: kst(r.created_at) }, [
     el('td', { className: 'sub' }, [ago(r.created_at), isLate(r) && el('span', { className: 'flag late', text: hours >= 24 ? `${Math.floor(hours / 24)}일 방치` : `${hours}시간 방치` })]),
     el('td', { className: 'name' }, [el('strong', { text: r.name || '(이름 없음)' }), r.prev.length > 0 && el('span', { className: 'flag dup', text: `재문의 ${r.prev.length + 1}회` }),
-      el('div', { className: 'sub', text: r.phone || r.email || '-' })]),
+      el('div', { className: 'sub', text: [r.phone || r.email || '-', isExpo(r) && r.meta && r.meta.org].filter(Boolean).join(' · ') })]),
     el('td', {}, [pill(r.status), miss > 0 && el('span', { className: 'flag miss', text: `부재 ${miss}` })]),
     el('td', {}, who ? el('span', { className: 'who' }, [avatar(who, 'sm'), who]) : el('span', { className: 'who none' }, [el('span', { className: 'av sm none' }), '미배정'])),
     el('td', {}, nextBadge(r)),
@@ -1061,7 +1079,7 @@ function panelRow(r) {
   const panel = el('div', { className: 'panel' }, [
     el('div', { className: 'panel-l' }, [
       el('div', { className: 'sub' + (n >= MIN_CONTACTS ? '' : ' warn'), text: `컨택 ${n}/${MIN_CONTACTS}회` + (r.email ? ` · ${r.email}` : '') }),
-      r.message && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: r.message })]),
+      (isExpo(r) || r.message) && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: isExpo(r) ? expoSummary(r) : r.message })]),
       r.prev.length > 0 && el('div', {}, [el('div', { className: 'sec-t', text: `이전 문의 ${r.prev.length}건` }),
         el('div', { className: 'box' }, r.prev.map((p, i) => el('div', { className: i ? 'prev' : '', text: `${kst(p.created_at)} · ${p.source || '-'} · ${p.status}${p.message ? '\n' + p.message : ''}` })))]),
       el('div', {}, [el('div', { className: 'sec-t', text: '상담 기록' }), el('div', { className: 'chat' }, [chatList])]),
