@@ -406,6 +406,33 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 일정 복사: 수정 창 [복사] → 같은 제목·채널·담당·링크·메모 · 상태는 기획 · 시작일 바꾸면 기간 길이 그대로 · 새 일정으로 등록(원본은 그대로)',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
+        content_items: [{ id: 'k1', title: '브이로그 촬영', channel: '유튜브', status: '편집', starts_on: ym + '10', ends_on: ym + '12', link: 'https://drive/x', memo: '같은 장소' }],
+      } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.locator('.ct-bar', { hasText: '브이로그 촬영' }).first().click(); await p.waitForTimeout(400);
+      await p.locator('.ct-copy').click(); await p.waitForTimeout(400);
+      const pm = p.locator('.ct-pm');
+      assert.match(await pm.innerText(), /복사/);
+      assert.equal(await pm.locator('input.fi').first().inputValue(), '브이로그 촬영');
+      await pm.locator('input[type=date]').first().fill(ym + '20'); await pm.locator('input[type=date]').first().dispatchEvent('input');
+      assert.equal(await pm.locator('input[type=date]').nth(1).inputValue(), ym + '22', '기간 3일 유지');
+      await pm.locator('.btn.primary').click(); await p.waitForTimeout(600);
+      const w = await writes(p, 'content_items');
+      const ins = w.filter((x) => x.op === 'insert');
+      assert.equal(ins.length, 1, JSON.stringify(w));
+      const r = Array.isArray(ins[0].payload) ? ins[0].payload[0] : ins[0].payload;
+      assert.equal(r.title, '브이로그 촬영'); assert.equal(r.channel, '유튜브'); assert.equal(r.status, '기획');
+      assert.equal(r.starts_on, ym + '20'); assert.equal(r.ends_on, ym + '22');
+      assert.equal(r.link, 'https://drive/x'); assert.equal(r.memo, '같은 장소');
+      assert.ok(!w.some((x) => x.op === 'update' || x.op === 'delete'), '원본은 그대로');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
     async run({ browser, base }) {
       const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
