@@ -222,6 +222,7 @@
 .dc-view .bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;color:#fff;font-weight:600;z-index:1}
 .dc-view img{width:min(900px,100%);background:#fff;border-radius:6px;cursor:zoom-in}
 .dc-view img.big{width:auto;max-width:none;cursor:zoom-out}
+.dc-sheet{width:min(900px,100%);margin:0;background:#fff;color:#111;border-radius:6px;padding:24px 28px;font:13px/1.7 'D2Coding','Noto Sans Mono CJK KR',ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;box-sizing:border-box}
 .dc-bz{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:12px;background:var(--surface);padding:10px;border-radius:var(--r);width:min(900px,100%)}
 .dc-bz dt{color:var(--t3)}.dc-bz dd{margin:0;word-break:break-word}
 .dc-thumb{max-height:200px;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:var(--r);background:#fff}
@@ -683,6 +684,32 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     await new Promise((ok, ng) => { const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; x.onload = ok; x.onerror = () => ng(new Error('PDF 도구를 불러오지 못했습니다')); document.head.appendChild(x); });
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   }
+  // PDF 글자층에서 글자만 뽑아 줄·칸 위치를 살려 정돈 (도장·그림은 제외). 스캔 PDF처럼 글자가 없으면 빈 문자열
+  async function pdfToText(file, maxPages = 20) {
+    await loadPdfJs();
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++) {
+      const items = (await (await pdf.getPage(n)).getTextContent()).items.filter((it) => it.str && it.str.trim());
+      const rows = [];
+      items.sort((a, b) => b.transform[5] - a.transform[5] || a.transform[4] - b.transform[4]).forEach((it) => {
+        const y = it.transform[5], r = rows.find((q) => Math.abs(q.y - y) < 3);
+        r ? r.items.push(it) : rows.push({ y, items: [it] });
+      });
+      const lines = rows.sort((a, b) => b.y - a.y).map((r) => {
+        let line = '';
+        r.items.sort((a, b) => a.transform[4] - b.transform[4]).forEach((it) => {
+          const col = Math.round(it.transform[4] / 5.5);
+          line += (line.length && col <= line.length ? ' ' : ' '.repeat(Math.max(0, col - line.length))) + it.str.trim();
+        });
+        return line.replace(/\s+$/, '');
+      });
+      const ind = Math.min(...lines.filter(Boolean).map((l) => l.match(/^ */)[0].length), 1e9);
+      pages.push(lines.map((l) => l.slice(ind === 1e9 ? 0 : ind)).join('\n'));
+    }
+    const text = pages.map((t, i) => (pages.length > 1 ? `── ${i + 1}쪽 ──\n` : '') + t).join('\n\n').trim();
+    return text.replace(/\s/g, '').length < 10 ? '' : text;
+  }
   async function fileToCanvases(file, maxPages = 6) {
     const W = 1100, out = [];
     if (file.type === 'application/pdf') {
@@ -709,17 +736,32 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   const blobB64 = (blob) => new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ng; fr.readAsDataURL(blob); });
 
-  function docsView(co, D) {
+  function docsView(co, D, back = 'docs') {
     const box = el('div', { className: 'dr-sec' });
     const status = el('div', { className: 'hint', hidden: true });
-    const pick = (kind) => { const inp = el('input', { type: 'file', accept: 'image/*,application/pdf', hidden: true, onchange: () => { const fl = inp.files[0]; inp.remove(); if (fl) upload(kind, fl); } }); document.body.append(inp); inp.click(); };
+    const TEXT_ONLY = ['견적서', '계약서'];
+    const pick = (kind) => { const inp = el('input', { type: 'file', accept: TEXT_ONLY.includes(kind) ? '.pdf,application/pdf' : '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png', hidden: true, onchange: () => { const fl = inp.files[0]; inp.remove(); if (fl) upload(kind, fl); } }); document.body.append(inp); inp.click(); };
     const say = (t) => { status.hidden = !t; status.textContent = t || ''; };
     async function upload(kind, file) {
-      if (!/^image\/|application\/pdf/.test(file.type)) { toast('이미지(JPG·PNG) 또는 PDF만 올릴 수 있습니다'); return; }
+      const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      if (TEXT_ONLY.includes(kind) && !isPdf) { toast(`${kind}는 PDF만 올릴 수 있습니다`); return; }
+      if (!isPdf && !/^image\/(jpeg|png)$/.test(file.type)) { toast('PDF, JPG, PNG만 올릴 수 있습니다'); return; }
       if (file.size > 20 * 1024 * 1024) { toast('20MB 이하 파일만 올릴 수 있습니다'); return; }
-      say('저용량 이미지로 변환하는 중…');
       const paths = [];
       try {
+        if (TEXT_ONLY.includes(kind)) {
+          say('PDF에서 글자만 뽑는 중…');
+          const text = await pdfToText(file);
+          if (text) {
+            const bytes = new Blob([text]).size;
+            const { error } = await sb.from('documents').insert({ company_id: co.id, kind, title: file.name.replace(/\.[^.]+$/, ''), body: text, data: { mode: 'text', bytes }, created_by: me });
+            if (error) throw new Error(error.message);
+            await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${kind} 업로드 (텍스트 ${(bytes / 1024).toFixed(1)}KB)` });
+            say(''); toast(`${kind} 저장됨 (글자만, ${(bytes / 1024).toFixed(1)}KB)`); open(co.id, back); return;
+          }
+          toast('글자가 없는 스캔 PDF라 저용량 이미지로 저장합니다');
+        }
+        say('저용량 이미지로 변환하는 중…');
         const blobs = []; for (const c of await fileToCanvases(file)) blobs.push(await canvasToBlob(c));
         let fields = null, unclear = [];
         if (kind === '사업자등록증') {
@@ -742,7 +784,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         const { error } = await sb.from('documents').insert({ company_id: co.id, kind, title: file.name.replace(/\.[^.]+$/, ''), body, data: { pages: paths, ...(fields ? { fields } : {}), bytes: blobs.reduce((s, b) => s + b.size, 0) }, file_path: paths[0], created_by: me });
         if (error) throw new Error(error.message);
         await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${kind} 업로드 (${blobs.length}장, ${(blobs.reduce((s, b) => s + b.size, 0) / 1024).toFixed(0)}KB)` });
-        toast(`${kind} 저장됨`); open(co.id, 'docs');
+        toast(`${kind} 저장됨`); open(co.id, back);
       } catch (e) { if (paths.length) sb.storage.from('biz-docs').remove(paths); say(''); toast('저장하지 못했습니다: ' + e.message); }
     }
     function bizConfirm(fields, unclear, blob) {
@@ -762,6 +804,13 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       });
     }
     async function view(d) {
+      if (d.data?.mode === 'text') {
+        const layer = el('div', { className: 'dc-view', onclick: (e) => { if (e.target === layer) layer.remove(); } }, [
+          el('div', { className: 'bar' }, [el('span', { text: `${d.kind} · ${d.title || ''} (글자만 저장 — 도장·그림은 포함되지 않음)` }), el('button', { className: 'btn sm', type: 'button', text: '닫기 (Esc)', onclick: () => layer.remove() })]),
+          el('pre', { className: 'dc-sheet', text: d.body || '' })]);
+        const esc = (e) => { if (e.key === 'Escape') { layer.remove(); document.removeEventListener('keydown', esc, true); } };
+        document.addEventListener('keydown', esc, true); document.body.append(layer); return;
+      }
       const pages = d.data?.pages || (d.file_path ? [d.file_path] : []);
       const urls = []; for (const pth of pages) { const { data, error } = await sb.storage.from('biz-docs').createSignedUrl(pth, 600); if (error) { toast('파일을 열 수 없습니다: ' + error.message); return; } urls.push(data.signedUrl); }
       const layer = el('div', { className: 'dc-view', onclick: (e) => { if (e.target === layer) layer.remove(); } }, [
@@ -778,16 +827,17 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       if (error) { toast('삭제 실패: ' + error.message); return; }
       if (pages.length) await sb.storage.from('biz-docs').remove(pages);
       await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${d.kind} 삭제` });
-      toast('삭제됨'); open(co.id, 'docs');
+      toast('삭제됨'); open(co.id, back);
     }
     const list = D.dc.filter((d) => DOC_KINDS.includes(d.kind));
-    box.append(el('div', { className: 'sec-t', text: '서류 (PDF·사진 → 저용량 이미지로 변환 저장)' }),
+    box.append(el('div', { className: 'sec-t', text: '서류 (견적서·계약서는 PDF 글자만 저장 · 사업자등록증은 저용량 이미지)' }),
       ...(list.length ? list.map((d) => el('div', { className: 'dc-row' }, [el('b', { text: d.kind }), el('span', { className: 'sub', text: `${d.title || ''} · ${kst(d.created_at)}${d.data?.bytes ? ` · ${(d.data.bytes / 1024).toFixed(0)}KB` : ''}` }),
         el('button', { className: 'btn sm', type: 'button', text: '크게 보기', onclick: () => view(d) }), el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: () => remove(d) })])) : [el('div', { className: 'dr-empty', text: '올린 서류가 없습니다.' })]),
       status,
-      el('div', { className: 'dc-up' }, [el('button', { className: 'btn', type: 'button', text: '+ 견적서', onclick: () => pick('견적서') }),
+      el('div', { className: 'dc-up' }, [el('button', { className: 'btn', type: 'button', text: '+ 견적서 (PDF)', onclick: () => pick('견적서') }),
         el('button', { className: 'btn', type: 'button', text: '+ 사업자등록증 (AI 자동 입력)', onclick: () => pick('사업자등록증') }),
-        el('button', { className: 'btn', type: 'button', text: '+ 계약서 (선택 · 원본은 로컬 보관)', onclick: () => pick('계약서') })]));
+        el('button', { className: 'btn', type: 'button', text: '+ 계약서 (PDF · 선택, 원본은 로컬 보관)', onclick: () => pick('계약서') })]));
+    box.pick = pick;
     return box;
   }
 
@@ -1265,7 +1315,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const hasDoc = (re) => D.dc.some((d) => re.test(d.kind));
     return [
       ['카드 정보 입력', cash ? null : D.cd.length > 0, cash ? '현금 결제 — 해당 없음' : '서류 탭에서 입력', 'docs'],
-      ['견적서 업로드', hasDoc(/견적/), '서류 탭에서 업로드 (PDF → 저용량 이미지)', 'docs'],
+      ['견적서 업로드', hasDoc(/견적/), '[입력]으로 PDF 업로드 (글자만 저장)', 'docs'],
       ['모집글 가이드라인 작성', D.gl.some((g) => g.kind === '모집글' || g.kind === '종합'), '가이드라인 탭', 'docs'],
       ['사업자등록증 업로드', cash ? hasDoc(/사업자/) : (hasDoc(/사업자/) || null), cash ? '현금 결제 시 필수' : '현금 결제 시 필수 (카드면 선택)', 'docs'],
       ['세금계산서 발행', !last?.tax_invoice ? null : last.tax_invoice !== '발행 필요', last?.tax_invoice === '발행 완료' ? `발행 ${day(last.tax_invoice_at)}` : last?.tax_invoice || ''],
@@ -1273,6 +1323,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     ];
   }
   // 지운 항목(companies.ck_hidden)은 판정·진행률에서 뺀다 — 체크리스트 아래 [되살리기]로 복구
+  const DOC_PICK = { '견적서 업로드': '견적서', '사업자등록증 업로드': '사업자등록증' }; // 체크리스트에서 바로 파일 고르기
   const hiddenCk = (co) => co.ck_hidden || [];
   const checks = (co, D) => checksAll(co, D).filter(([label]) => !hiddenCk(co).includes(label));
   function checklistView(co, D) {
@@ -1285,7 +1336,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       co.ck_hidden = arr; toast(msg); open(co.id, 'info');
     };
     const items = el('div', { className: 'ck-list' }, list.map(([label, ok, hint, go]) => el('div', { className: 'ck' + (ok ? ' ok' : '') }, [el('span', { className: 'ck-box', text: ok ? '✓' : '' }), el('b', { text: label }), el('small', { text: hint }),
-      !ok && go ? el('button', { className: 'btn sm', type: 'button', text: '입력', onclick: () => open(co.id, go) }) : el('span'),
+      !ok && go ? el('button', { className: 'btn sm', type: 'button', text: '입력', onclick: () => (DOC_PICK[label] ? docsView(co, D, 'info').pick(DOC_PICK[label]) : open(co.id, go)) }) : el('span'),
       el('button', { className: 'icon-btn ck-x', type: 'button', title: '이 업체는 필요 없는 항목 — 지우기', text: '✕', onclick: () => setHidden([...hiddenCk(co), label], `'${label}' 지움`) })])));
     const gone = checksAll(co, D).filter(([label]) => hiddenCk(co).includes(label));
     const goneBox = gone.length ? el('div', { className: 'ck-gone' }, [el('small', { text: `지운 항목 ${gone.length}개` }), ...gone.map(([label]) => el('button', { className: 'btn sm', type: 'button', text: `↩ ${label}`, onclick: () => setHidden(hiddenCk(co).filter((x) => x !== label), `'${label}' 되살림`) }))]) : null;

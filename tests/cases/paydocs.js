@@ -57,16 +57,36 @@ module.exports = [
       await p.waitForSelector('.dc-row');
       // 1x1 PNG
       const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+      await p.evaluate(() => {
+        const it = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y] });
+        window.pdfjsLib = { GlobalWorkerOptions: {}, getDocument: () => ({ promise: Promise.resolve({ numPages: 1, getPage: async () => ({ getTextContent: async () => ({ items: [it('견적서', 200, 800), it('품목', 50, 700), it('금액', 300, 700), it('체험단 15회', 50, 680), it('1,584,000원', 300, 680)] }) }) }) }) };
+      });
       let [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.btn', { hasText: '+ 견적서' }).click()]);
-      await fc.setFiles({ name: 'q.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(800);
+      await fc.setFiles({ name: 'q.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(300);
+      assert.equal((await writes(p, 'documents')).length, 0, '견적서는 PDF만');
+      [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.btn', { hasText: '+ 견적서' }).click()]);
+      await fc.setFiles({ name: 'q.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }); await p.waitForTimeout(800);
       const d = (await writes(p, 'documents'))[0].payload;
-      assert.equal(d.kind, '견적서'); assert.equal(d.data.pages.length, 1); assert.match(d.file_path, /^c1\//);
+      assert.equal(d.kind, '견적서'); assert.equal(d.data.mode, 'text'); assert.ok(!d.file_path);
+      assert.match(d.body, /품목\s+금액\n체험단 15회\s+1,584,000원/, d.body);
       [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.btn', { hasText: '+ 사업자등록증' }).click()]);
       await fc.setFiles({ name: 'b.png', mimeType: 'image/png', buffer: png });
       await p.waitForSelector('.pm .dc-edit'); assert.equal(await p.locator('.pm .dc-edit input').first().inputValue(), '220-81-62517');
       await p.locator('.pm .btn.primary').click(); await p.waitForTimeout(800);
       const b = (await writes(p, 'documents')).find((w) => w.payload.kind === '사업자등록증').payload;
       assert.equal(b.data.fields.rep_name, '홍길동'); assert.match(b.body, /사업자등록번호: 220-81-62517/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '체크리스트 [입력]: 견적서는 바로 파일 선택창 · 카드는 서류 탭으로',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: { ...DATA, documents: [] }, hash: '#co-c1' });
+      await p.waitForSelector('.ck-list');
+      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator('.ck', { hasText: '견적서 업로드' }).locator('.btn', { hasText: '입력' }).click()]);
+      assert.ok(fc, '파일 선택창');
+      await p.locator('.ck', { hasText: '카드 정보 입력' }).locator('.btn', { hasText: '입력' }).click();
+      await p.waitForSelector('.cd-form', { state: 'attached' });
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
