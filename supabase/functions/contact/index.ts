@@ -450,10 +450,11 @@ Deno.serve(async (req: Request) => {
         ...(isExpo || isDiag ? { cc: EXPO_CC } : {}),
         reply_to: email || undefined,
         // 박람회 건은 제목 앞 태그로 받은편지함에서 바로 필터링
+        // 박람회 이벤트(/expo-event) 두 프로그램은 같은 머리말로 묶어서 받은편지함에서 한 번에 거른다
         subject: isExpo
-          ? `[박람회 무료 이벤트] ${company} · ${expo}`
+          ? `[무이-Expo Event] 인스타그램 홍보 · ${company} · ${expo}`
           : isDiag
-          ? `[박람회 계정 진단] ${company} · ${expo}`
+          ? `[무이-Expo Event] 계정 진단 · ${company} · ${expo}`
           : `[MUYI 새 문의] ${name} · ${type || '일반 문의'}`,
         html: buildEmailHtml(emailPayload),
         text: buildEmailText(emailPayload),
