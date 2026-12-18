@@ -380,7 +380,7 @@ const ARTICLES = [
     keywords: '창업 마케팅,오픈 준비,예비 창업자,상권 분석,네이버 플레이스 등록,가게 오픈 홍보',
     date: '2026-12-04', og: 'insight-pre-opening-marketing-checklist',
     cta: { h: '오픈 전에 우리 상권부터 진단받으세요', p: '같은 상권 경쟁 가게 3곳 비교 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '무료 진단 신청하기' },
-    related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business#studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
   {
@@ -390,7 +390,7 @@ const ARTICLES = [
     keywords: '매장 숏폼,숏폼 마케팅,릴스 마케팅,가게 홍보 영상,음식점 숏폼,숏폼 제작',
     date: '2026-12-07', og: 'insight-shortform-views-to-visits',
     cta: { h: '영상을 본 손님이 어디서 빠져나가는지부터 보세요', p: '같은 상권 경쟁 가게 3곳 비교 · 플레이스·숏폼 점검 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
-    related: [['/shortform-marketing', '숏폼 마케팅'], ['/shortform-marketing#cost', '숏폼 제작 비용'], ['/local-business#studio', '무이 스튜디오 영상 촬영'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
+    related: [['/shortform-marketing', '숏폼 마케팅'], ['/shortform-marketing#cost', '숏폼 제작 비용'], ['/studio', '무이 스튜디오 영상 촬영'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
     brunch: '',
   },
 ];

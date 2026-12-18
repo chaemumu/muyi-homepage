@@ -78,7 +78,7 @@ module.exports = [
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'local-business.html');
       const ids = await page.$$eval('main > section, main > .fold > section', (ss) => ss.map((s) => s.id));
-      assert.deepEqual(ids, ['hero', 'pain', 'cred', 'creds', 'cases', 'diag', 'cta', 'guide', 'studio', 'faq'], '섹션 순서');
+      assert.deepEqual(ids, ['hero', 'pain', 'cred', 'creds', 'cases', 'studio', 'diag', 'cta', 'guide', 'faq'], '섹션 순서');
       assert.ok(await page.isVisible('#gdt-cafe'), '탭은 보임');
       assert.ok(!(await page.isVisible('#guide-restaurant')), '상세 글은 접힘');
       assert.equal(await page.locator('#guide-restaurant .gd-q').count(), 1, '내용은 DOM에 그대로');
@@ -125,20 +125,16 @@ module.exports = [
     },
   },
   {
-    name: 'local-business #studio: Service JSON-LD · 썸네일 눌러 재생 · [촬영 상담] → 폼 + 문의 내용',
+    name: 'local-business #studio: 사례 다음 진입 띠(질문 + /studio 버튼) · 긴 섹션·Service JSON-LD·스튜디오 FAQ 없음 · 내부 링크는 /studio',
     run: async ({ browser, base }) => {
-      const page = await open(browser, base, 'local-business.html', { hash: '#studio' });
-      const svc = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)).find((d) => d['@id'] && d['@id'].endsWith('#studio')));
-      assert.ok(svc, 'Service #studio');
-      assert.equal(svc.brand.name, '무이 스튜디오');
-      assert.equal(svc.offers[0].priceSpecification.minPrice, 200000);
-      await page.route(/assets\/video\/.*\.mp4/, (r) => r.fulfill({ status: 200, contentType: 'video/mp4', body: '' }));
-      await page.click('#studio .st-reel[data-v="kkoyo"]');
-      assert.equal(await page.locator('#studio .st-reel[data-v="kkoyo"] video').count(), 1, '그 자리에서 영상');
-      await page.click('#studio .st-cta');
-      await page.waitForFunction(() => { const r = document.getElementById('cta').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, null, { timeout: 4000 });
-      assert.match(await page.inputValue('#f-msg'), /무이 스튜디오/);
-      assert.ok(fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8').includes('/local-business#studio'));
+      const page = await open(browser, base, 'local-business.html', { hash: '#studio', viewport: { width: 390, height: 844 } });
+      assert.match(await page.textContent('#studio h2'), /조회수 터지는 숏폼이나 브랜딩 필름을 원한다면\?/);
+      assert.equal(await page.getAttribute('#studio a.btn', 'href'), '/studio');
+      assert.equal(await page.locator('#studio .st-reel, #studio .st-kinds, #studio .faq-i').count(), 0, '긴 섹션 내용 없음');
+      const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(''));
+      assert.ok(!ld.includes('local-business#studio') && !ld.includes('faq-g-studio'), 'Service·FAQ는 /studio에만');
+      assert.ok(await page.evaluate(() => { const r = document.getElementById('studio').getBoundingClientRect(); return r.height < 420; }), '모바일에서 짧은 띠');
+      for (const f of ['llms.txt', 'index.html', 'scripts/landings-data.js']) assert.ok(!fs.readFileSync(path.join(ROOT, f), 'utf8').includes('/local-business#studio'), f);
       assert.deepEqual(page.errors, []);
       await page.context().close();
     },
