@@ -28,7 +28,7 @@ module.exports = [
     },
   },
   {
-    name: '서류 탭: 카드 입력(법인/개인·CVC·기타) 저장 · 서류 목록 · 필수 검증',
+    name: '서류 탭: 카드 입력(법인/개인·기타) 저장 · 서류 목록 · 필수 검증',
     async run({ browser, base }) {
       const p = await open(browser, base);
       await p.locator('.dr-tabs button', { hasText: '가이드라인·서류' }).click();
@@ -41,10 +41,10 @@ module.exports = [
       await f.locator('select').selectOption('개인');
       await f.locator('input').nth(0).fill('신한'); await f.locator('input').nth(1).fill('1234123412341234');
       await f.locator('input').nth(2).fill('1228'); await f.locator('input').nth(3).fill('일시불');
-      await f.locator('input').nth(4).fill('123'); await f.locator('input').nth(5).fill('법인명의');
+      await f.locator('input').nth(4).fill('법인명의');
       await f.locator('.btn.primary').click(); await p.waitForTimeout(300);
       const w = (await writes(p, 'payment_cards'))[0].payload;
-      assert.equal(w.card_number, '1234-1234-1234-1234'); assert.equal(w.expiry, '12/28'); assert.equal(w.payer_type, '개인'); assert.equal(w.cvc, '123'); assert.equal(w.memo, '법인명의');
+      assert.equal(w.card_number, '1234-1234-1234-1234'); assert.equal(w.expiry, '12/28'); assert.equal(w.payer_type, '개인'); assert.equal(w.cvc, undefined, 'CVC는 저장하지 않음'); assert.equal(w.memo, '법인명의');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
