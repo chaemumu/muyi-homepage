@@ -47,6 +47,7 @@ kbd{font-family:inherit;font-size:10px;font-weight:600;line-height:1;color:var(-
 /* 공통 컨트롤 */
 .fi{width:100%;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s}
 .fi:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-50)}
+.fi:disabled{background:var(--bg,#f4f4f6);color:var(--t3,#777);cursor:not-allowed;opacity:.85}
 textarea.fi{height:auto;min-height:76px;padding:8px 10px;resize:vertical;line-height:1.6}
 select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%238A8A93' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center}
 .btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--t1);font-weight:600;white-space:nowrap;box-shadow:var(--sh);transition:background .15s,border-color .15s}
@@ -1003,6 +1004,9 @@ function panelRow(r) {
     if (error) { toast('저장 실패: ' + error.message); return; }
     r.assignee = v; await reloadEvents(r.id); toast(v ? `담당자 지정됨 · ${admins[v] || ''}에게 알림` : '담당자 해제'); render();
   } }, [el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, nm]) => el('option', { value: id, text: nm, selected: r.assignee === id }))]);
+  // 담당자 지정·변경은 마스터만 (DB 트리거 guard_contacts_assignee가 한 번 더 막음)
+  if (!isMaster) { assignee.disabled = true; assignee.title = '담당자 배정은 마스터만 할 수 있습니다'; }
+  const assigneeField = el('label', { className: 'pf' }, [el('span', { className: 'lbl' }, ['담당자 ', el('span', { className: 'm-tag', text: isMaster ? '👑 마스터 전용' : '🔒 마스터만 변경', title: '담당자 배정은 마스터만 지정·변경할 수 있습니다.' })]), assignee]);
   const statusSel = el('select', { className: 'fi', ariaLabel: '상태', onchange: (e) => { moveTo(r.id, e.target.value); e.target.value = r.status; } },
     STATUSES.map((v) => el('option', { value: v, text: v, selected: r.status === v })));
   const nextDate = el('input', { className: 'fi', type: 'date', ariaLabel: '다음 연락일', value: r.next_contact_at ? kstDay(r.next_contact_at) : '', onchange: async (e) => {
@@ -1022,7 +1026,7 @@ function panelRow(r) {
       el('div', {}, [el('div', { className: 'sec-t', text: '상담 기록' }), el('div', { className: 'chat' }, [chatList])]),
     ]),
     el('div', { className: 'panel-r' }, [
-      el('div', { className: 'row2' }, [field('담당자', assignee), field('상태', statusSel)]),
+      el('div', { className: 'row2' }, [assigneeField, field('상태', statusSel)]),
       field('다음 연락일', nextDate),
       el('div', {}, [el('span', { className: 'lbl', text: '기록 남기기' }),
         (recIn.append(memo, el('div', { className: 'rec-top' }, [channelSel, memoBtn]), resBox), recIn),
