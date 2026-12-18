@@ -4,11 +4,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>문의함 — MUYI CRM</title>
-<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
-<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
-<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png?v=3">
-<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=3">
-<link rel="manifest" href="/site.webmanifest?v=3">
+<link rel="icon" href="/favicon.ico?v=4" sizes="48x48">
+<link rel="icon" href="/favicon.svg?v=4" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/favicon-192.png?v=4">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=4">
+<link rel="manifest" href="/site.webmanifest?v=4">
 <script>(function(){var t;try{t=localStorage.getItem("crm-theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -502,6 +502,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
       <div class="nav-sec">관리</div>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
+      <button class="mi" data-page="inflow"><svg class="i"><use href="#i-chart"/></svg>문의 유입 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
       <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-m" title="마스터(대표) 전용">👑</span><span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
       <button class="mi" data-page="import" id="navImport" hidden><svg class="i"><use href="#i-upload"/></svg>가져오기<span class="mi-m" title="마스터(대표) 전용">👑</span></button>
@@ -525,7 +526,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         <button class="btn" id="csv"><svg class="i"><use href="#i-dl"/></svg>CSV</button>
         <button class="btn primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg>문의 등록</button>
       </header>
-      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab on" data-page="inbox">문의</button><button class="tab" data-page="check">누락 점검</button></nav>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"></nav>
       <div class="pg">
         <form class="add-form" id="addForm" hidden>
           <input class="fi" name="name" placeholder="이름 또는 업체명" required>
@@ -538,6 +539,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
         </form>
         <div class="filters">
           <select class="fi" id="scope" aria-label="보기"></select>
+          <select class="fi" id="chSel" aria-label="유입 채널"></select>
           <span class="alert" id="lateAlert" hidden><svg class="i"><use href="#i-alert"/></svg><span></span></span>
         </div>
         <div class="board" id="board" hidden></div>
@@ -584,8 +586,13 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 
     <div id="pg-check" hidden>
       <header class="topbar"><h1>누락 점검</h1><span class="count">결제일·담당자·연락처·주소가 빈 업체만 모아 바로 입력</span></header>
-      <nav class="tabs ib-switch" aria-label="문의함 구분"><button class="tab" data-page="inbox">문의</button><button class="tab on" data-page="check">누락 점검</button></nav>
+      <nav class="tabs ib-switch" aria-label="문의함 구분"></nav>
       <div class="pg stack" id="checkBody"></div>
+    </div>
+
+    <div id="pg-inflow" hidden>
+      <header class="topbar"><h1>문의 유입 성과</h1><span class="count">언제·어떤 채널·어떤 방식으로 문의가 들어왔고 계약까지 갔는지 봅니다</span></header>
+      <div class="pg stack" id="inflowBody"></div>
     </div>
 
     <div id="pg-perf" hidden>
@@ -635,6 +642,10 @@ const STATUSES = ['신규', '부재', '상담중', '계약', '종료', '광고']
 const STATUS_COLOR = { 신규: 'var(--accent)', 부재: '#D97706', 상담중: '#EE4E00', 계약: '#16A34A', 종료: '#A1A1AA', 광고: '#71717A' };
 const isAd = (r) => r.status === '광고'; // 영업·광고성 문의. 전체 목록과 성과 집계에서 빠지고 '광고' 탭에서만 보인다
 const GRADES = ['', '상', '중', '하'];
+// 진행중 = 아직 연락·상담 중인 문의, 종료 = 계약됐거나 끝난 문의(보관함). 상태 값은 그대로, 보기만 나눈다
+const BOX = { open: ['신규', '부재', '상담중'], closed: ['계약', '종료'] };
+const boxOf = (r) => (BOX.closed.includes(r.status) ? 'closed' : 'open');
+let box = 'open';
 let rows = [], filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
 let me = null, admins = {}, events = {}, openId = null, knownIds = null; // admins: user_id -> 이름, events: contact_id -> 타임라인
 let pwMode = null; // 'set': 초대·재설정 링크로 들어와 새 비밀번호를 정하는 중, 'done': 방금 정함
@@ -684,6 +695,7 @@ function origin(r) {
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
+const NO_CHANNEL = '(미확인)';
 const originText = (r) => { const o = origin(r); return [o.channel, o.route].filter(Boolean).join(' → '); };
 // 종료 규칙: 컨택(결과를 누른 통화·카톡·문자 기록) 3회 이상이어야 '종료' 가능. '메모만 저장'은 컨택으로 세지 않는다.
 // 고객이 거절한 경우(가장 최근 결과가 '거절')는 예외
@@ -782,6 +794,7 @@ async function load() {
   if (target) {
     // 재문의로 묶였으면 묶음의 대표(최신) 건을 연다
     openId = rows.find((r) => contactKey(r) === contactKey(target)).id;
+    box = boxOf(rows.find((r) => r.id === openId));
     filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
     $('q').value = '';
   }
@@ -799,6 +812,17 @@ function groupRows() {
   rows.forEach((r) => { const k = contactKey(r); (by.get(k) || by.set(k, []).get(k)).push(r); }); // rows는 최신순
   return [...by.values()].map(([main, ...prev]) => Object.assign(main, { prev }));
 }
+// 문의함 상단 탭: 진행중 · 종료(보관함) · 누락 점검 (문의·누락 점검 두 화면에서 같이 씀)
+const tabAttr = (k, b) => { b.setAttribute('data-page', k === 'check' ? 'check' : 'inbox'); b.setAttribute('data-box', k); return b; };
+let boxCounts = {};
+function syncInboxTabs(n) {
+  if (n) boxCounts = n; n = boxCounts;
+  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['check', '누락 점검']];
+  document.querySelectorAll('.ib-switch').forEach((nav) => nav.replaceChildren(...defs.map(([k, t, c]) => tabAttr(k,
+    el('button', { className: 'tab' + ((k === 'check' ? page === 'check' : page === 'inbox' && box === k) ? ' on' : ''),
+      onclick: () => { if (k !== 'check') { box = k; filter.status = ''; filter.mine = filter.today = filter.unassigned = false; openId = null; } showPage(k === 'check' ? 'check' : 'inbox'); render(); } },
+      [t, c != null && el('span', { className: 'n', text: c })])))));
+}
 const LATE_MS = 2 * 3600e3; // 신규가 2시간 넘게 아무 통화·기록 없이 있으면 경고. 기록을 남기면 사라진다
 const isLate = (r) => r.status === '신규' && firstResponse(r) == null && Date.now() - new Date(r.created_at) > LATE_MS;
 const missCount = (id) => (events[id] || []).filter((e) => e.kind === 'call' && /^(부재|무응답)/.test(e.body)).length;
@@ -814,22 +838,31 @@ function render() {
   const groups = groupRows(), today = todayKst();
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   groups.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
-  const total = groups.length - counts['광고'];
+  const inBox = (r) => BOX[box].includes(r.status);
+  const boxN = { open: groups.filter((r) => BOX.open.includes(r.status)).length, closed: groups.filter((r) => BOX.closed.includes(r.status)).length };
+  const total = boxN[box];
+  syncInboxTabs(boxN);
   // 보기 선택 하나로 상태(전체·신규·…)와 내 담당·오늘 연락·미배정을 모두 고른다
   const opt = (value, label) => el('option', { value, text: label });
   const cur = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : filter.status ? 'st:' + filter.status : '';
-  $('scope').replaceChildren(opt('', `전체 ${total}건`), ...STATUSES.map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
+  $('scope').replaceChildren(opt('', `${box === 'open' ? '진행중' : '종료'} ${total}건`), ...STATUSES.filter((st) => BOX[box].includes(st) || (box === 'open' && st === '광고')).map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
     opt('mine', '내 담당'), opt('today', '오늘 연락할 문의'), opt('unassigned', '미배정'));
   $('scope').value = cur;
+  // 유입 채널 필터: 광고 UTM·클릭ID·직접 등록 값으로 정해진 채널 (없으면 '(미확인)')
+  const chOf = (r) => origin(r).channel || NO_CHANNEL, chCount = {};
+  groups.filter((r) => filter.status ? true : inBox(r)).forEach((r) => { const k = chOf(r); chCount[k] = (chCount[k] || 0) + 1; });
+  $('chSel').replaceChildren(opt('', '유입 전체'), ...Object.entries(chCount).sort((a, b) => b[1] - a[1]).map(([k, n]) => opt(k, `${k} ${n}건`)));
+  $('chSel').value = filter.channel && chCount[filter.channel] ? filter.channel : ''; if (!$('chSel').value) filter.channel = '';
   $('newBadge').hidden = !counts['신규']; $('newBadge').textContent = counts['신규'];
   document.title = (counts['신규'] ? `(${counts['신규']}) ` : '') + '문의함 — MUYI CRM';
 
   const q = filter.q.trim().toLowerCase();
-  const board = view === 'board'; // 보드는 상태별 열로 보여주니 상태 탭 필터는 쓰지 않는다
+  const board = view === 'board'; // 검색어가 있으면 진행중·종료 모두에서 찾는다
   $('tableCard').hidden = board; $('board').hidden = !board;
   const shown = groups.filter((r) =>
-    (board || (filter.status ? r.status === filter.status : !isAd(r))) &&
+    (filter.status ? r.status === filter.status : (q ? !isAd(r) : inBox(r))) &&
     (!filter.source || r.source === filter.source) &&
+    (!filter.channel || chOf(r) === filter.channel) &&
     (!filter.mine || r.assignee === me) &&
     (!filter.unassigned || !r.assignee) &&
     (!filter.today || (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료'].includes(r.status))) &&
@@ -837,13 +870,13 @@ function render() {
     .sort((a, b) => { const pa = priority(a, today), pb = priority(b, today); return pa[0] - pb[0] || pa[1] - pb[1]; });
   shownIds = shown.map((r) => r.id);
   const late = groups.filter(isLate).length;
-  $('desc').textContent = shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
+  $('desc').textContent = q ? `검색 ${shown.length}건 (진행중·종료 전체)` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
   $('lateAlert').hidden = !late; $('lateAlert').lastChild.textContent = `2시간 넘게 방치된 신규 ${late}건`;
 
   if (board) { renderBoard(shown); return; }
   $('list').replaceChildren(...(shown.length
     ? shown.flatMap((r) => r.id === openId ? [row(r), panelRow(r)] : [row(r)])
-    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
+    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
   // 모바일: 표가 화면보다 넓어도 펼친 상담 칸은 화면 폭에 맞춘다
   const pn = document.querySelector('.panel');
   if (pn) pn.style.width = matchMedia('(max-width:900px)').matches ? ($('tableCard').clientWidth - 6) + 'px' : '';
@@ -852,7 +885,7 @@ function render() {
 // ── 보드(칸반): 카드를 다른 열로 끌어 상태 변경. 카드를 누르면 표로 돌아가 그 문의를 펼친다 ──
 let view = 'table';
 function renderBoard(shown) {
-  $('board').replaceChildren(...STATUSES.map((s) => {
+  $('board').replaceChildren(...STATUSES.filter((s) => BOX[box].includes(s)).map((s) => {
     const cards = shown.filter((r) => r.status === s);
     const col = el('div', { className: 'col',
       ondragover: (e) => { e.preventDefault(); col.classList.add('over'); },
@@ -1078,10 +1111,11 @@ $('forgot').onclick = async () => {
 };
 $('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; $('list').replaceChildren(); start(); };
 $('q').oninput = (e) => { filter.q = e.target.value; render(); };
+$('chSel').onchange = (e) => { filter.channel = e.target.value; openId = null; render(); };
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과']];
+const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과'], ['inflow', '문의 유입 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1203,7 +1237,7 @@ setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState
 // ── 메뉴 ──
 // ── 화면 이동 = 주소(#calendar · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
 // 오늘 할 일 화면은 2026-12-10 없앰 → 예전 주소 #today = 캘린더 > 사이드 탭 · 기본 화면 = 캘린더(마지막에 보던 탭)
-const PAGES = ['inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'check', 'ai', 'settle', 'import', 'accounts'];
+const PAGES = ['inbox', 'calendar', 'renew', 'leads', 'clients', 'perf', 'inflow', 'check', 'ai', 'settle', 'import', 'accounts'];
 let page = 'calendar';
 // 마스터 전용 화면(정산·가져오기·계정 관리): 메뉴만 숨기면 주소(#settle 등)로 열 수 있었음 → 마스터 확인 전엔 오늘 할 일로 (확인되면 그 화면으로 다시 이동)
 const MASTER_PAGES = ['settle', 'import', 'accounts'];
@@ -1251,7 +1285,7 @@ function showPage(p, { push = true } = {}) {
   if (window.CRM_COMPANIES?.guard && !window.CRM_COMPANIES.guard()) return;
   if (p !== 'calendar') window.CRM_COMPANIES?.closeOverlay?.(); // 캘린더 위에 연 업체 패널은 다른 화면으로 가면 닫음
   if (p !== page) window.scrollTo(0, 0);
-  page = p;
+  page = p; if (typeof syncInboxTabs === 'function') syncInboxTabs();
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
@@ -1269,6 +1303,7 @@ function showPage(p, { push = true } = {}) {
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=1').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
+  if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=5').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=5').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
@@ -1293,7 +1328,7 @@ window.addEventListener('popstate', () => { if (me) routeFromHash(); });
 // 문의 하나를 문의함에서 펼쳐 열기 (Ctrl K 검색 등)
 function openFromToday(id) {
   filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false }; $('q').value = '';
-  view = 'table'; openId = id; showPage('inbox'); render();
+  view = 'table'; openId = id; { const t = rows.find((r) => r.id === id); if (t) box = boxOf(t); } showPage('inbox'); render();
   document.querySelector('tr.open')?.scrollIntoView({ block: 'center' });
 }
 // 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose
