@@ -8,6 +8,8 @@ const TO_EMAIL = 'info@muyi.co.kr';
 // 박람회 무료 이벤트(expo-event.html) 신청은 담당자도 함께 받는다
 // ryan@muyi.co.kr은 메일함이 없어 수신이 안 됨(2026-12-15 확인) → 실제 받는 주소로
 const EXPO_CC = ['stkdwh0@daum.net'];
+// 박람회 계정 진단(/expo-event 진단 신청, source 'expo-diagnosis') 값: 알려진 키만, 길이 제한
+const DIAG_TYPES = ['place', 'insta'];
 // 광고 성과 추적용. 알려진 키만, 길이 제한해서 저장
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 // 클릭ID/쿠키: 메타 Conversions API·구글 오프라인 전환에서 리드를 광고 클릭과 매칭할 때 쓴다
@@ -267,16 +269,31 @@ Deno.serve(async (req: Request) => {
     const {
       name, email, phone, type, message, source, company, business, project, budget,
       duration, files, expo, hashtags, instagram, consents, utm, click, event_id, page_url,
+      place_url, diag,
     } = body;
     lead = { name, phone, email, type, source };
     const org = company || business || project || null;
     const isExpo = source === 'expo-event';
+    const isDiag = source === 'expo-diagnosis';
+    // 진단 신청 값 정리 (프론트 검증과 별개로 서버에서도)
+    const str = (v: unknown, n = 100) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const strs = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean).slice(0, 10) : []);
+    const cleanDiag = isDiag && diag && typeof diag === 'object'
+      ? {
+        types: strs(diag.types).filter((t) => DIAG_TYPES.includes(t)),
+        goal: str(diag.goal), concerns: strs(diag.concerns), ops: str(diag.ops), budget: str(diag.budget),
+      }
+      : null;
+    const placeUrl = isDiag && /^https?:\/\//i.test(str(place_url, 500)) ? str(place_url, 500) : '';
 
     if (!name || (!email && !phone)) {
       return json({ error: '이름과 연락처(이메일 또는 전화) 중 하나는 필수입니다' }, 400);
     }
     if (isExpo && (!company || !phone || !expo || !instagram || !message || !Array.isArray(hashtags) || !hashtags.length || !consents?.privacy || !consents?.content)) {
       return json({ error: '박람회 신청 필수 항목이 누락되었습니다' }, 400);
+    }
+    if (isDiag && (!company || !phone || !expo || !consents?.privacy || !cleanDiag?.types.length)) {
+      return json({ error: '계정 진단 신청 필수 항목이 누락되었습니다' }, 400);
     }
 
     const cleanUtm = pickStrings(utm, UTM_KEYS, 100);
@@ -364,6 +381,7 @@ Deno.serve(async (req: Request) => {
         ...(eventId ? { event_id: eventId } : {}),
         ...(consents ? { consents } : {}),
         ...(isExpo ? { expo, hashtags, instagram, consents } : {}),
+        ...(isDiag ? { expo, instagram: str(instagram) || null, place_url: placeUrl || null, diag: cleanDiag, consents } : {}),
       },
     }).select('id').maybeSingle();
     if (insertError) {
@@ -395,6 +413,14 @@ Deno.serve(async (req: Request) => {
         `[홍보 문구]`,
         String(message),
       ].join('\n');
+    } else if (isDiag) {
+      // 진단 항목은 프론트가 보낸 message에 정리돼 있음 → 박람회·뉴스레터만 앞에 붙인다
+      mailMessage = [
+        `참가 박람회: ${expo}`,
+        `뉴스레터 수신 동의: ${consents?.newsletter ? '동의' : '미동의'}`,
+        ``,
+        String(message || ''),
+      ].join('\n');
     }
 
     const receivedAt = new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
@@ -421,11 +447,13 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         from: 'MUYI 알림 <noreply@muyi.co.kr>',
         to: [TO_EMAIL],
-        ...(isExpo ? { cc: EXPO_CC } : {}),
+        ...(isExpo || isDiag ? { cc: EXPO_CC } : {}),
         reply_to: email || undefined,
         // 박람회 건은 제목 앞 태그로 받은편지함에서 바로 필터링
         subject: isExpo
           ? `[박람회 무료 이벤트] ${company} · ${expo}`
+          : isDiag
+          ? `[박람회 계정 진단] ${company} · ${expo}`
           : `[MUYI 새 문의] ${name} · ${type || '일반 문의'}`,
         html: buildEmailHtml(emailPayload),
         text: buildEmailText(emailPayload),
