@@ -850,7 +850,7 @@ function render() {
   $('scope').value = cur;
   // 유입 채널 필터: 광고 UTM·클릭ID·직접 등록 값으로 정해진 채널 (없으면 '(미확인)')
   const chOf = (r) => origin(r).channel || NO_CHANNEL, chCount = {};
-  groups.filter((r) => filter.status ? true : !isAd(r)).forEach((r) => { const k = chOf(r); chCount[k] = (chCount[k] || 0) + 1; });
+  groups.filter((r) => filter.status ? true : inBox(r)).forEach((r) => { const k = chOf(r); chCount[k] = (chCount[k] || 0) + 1; });
   $('chSel').replaceChildren(opt('', '유입 전체'), ...Object.entries(chCount).sort((a, b) => b[1] - a[1]).map(([k, n]) => opt(k, `${k} ${n}건`)));
   $('chSel').value = filter.channel && chCount[filter.channel] ? filter.channel : ''; if (!$('chSel').value) filter.channel = '';
   $('newBadge').hidden = !counts['신규']; $('newBadge').textContent = counts['신규'];

@@ -15,7 +15,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: { contacts }, hash: '#inbox' });
       await p.waitForSelector('#list tr');
-      assert.equal(await p.locator('#list > tr').count(), 3);
+      assert.equal(await p.locator('#list > tr').count(), 2, '진행중 탭: 계약 건은 종료 보관함');
       await p.selectOption('#chSel', '네이버 검색');
       assert.equal(await p.locator('#list > tr').count(), 1);
       await p.selectOption('#chSel', '(미확인)');
