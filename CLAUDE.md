@@ -242,6 +242,7 @@ UX:
 - `contact`는 POST만 처리: GET(구글 AdsBot 크롤링 등)=405, 본문 없음/깨짐=400 → 장애 알림 안 보냄 (2026-11-19, 가짜 '문의 처리 서버 오류' 알림 원인)
 - AI 노출 모니터링(`assets/crm-ai.js`, 사이드바 관리 > AI 노출): Edge Function `ai-visibility`가 질문(`crm_settings 'ai_vis_questions'`)을 웹 검색 켠 ChatGPT·Gemini·Claude에 던져 '무이' 언급 여부·순위·인용 URL을 `ai_visibility`에 저장(RLS 읽기 `is_admin()`, 쓰기는 함수만). 모델·언급 정규식 `crm_settings 'ai_vis_config'`
   pg_cron 매주 월 KST 07:30 openai · 07:40 gemini · 07:50 claude → 08:10 `{report:true}` 마스터에게 카카오워크 1:1. 인증 = 헤더 `x-ai-vis-key`(`ai_vis_secret` 'cron', 서비스 역할만 읽음) 또는 관리자 로그인([지금 실행]). Secret `OPENAI_API_KEY`·`GEMINI_API_KEY` 없으면 그 엔진은 건너뜀
+- 뉴스레터(`assets/crm-news.js`, 사이드바 업무 > 뉴스레터, 2026-12-17~): `newsletter_subscribers`(RLS `is_admin()`, 이메일 소문자·한 줄, 마이그레이션 `supabase/migrations/20261217_newsletter_subscribers.sql`). 자동 등록 = `contacts` insert 트리거 `newsletter_from_contact`(meta.consents.newsletter=true + 이메일 → upsert, 수신거부였으면 다시 구독 중. 오류가 나도 문의 저장은 막지 않음). 화면: 구독 중·이번 달 신규·수신거부·재확인 필요(동의/재확인 후 2년 − 30일) 타일 · 검색·상태 필터 · [수신거부](사유) · [재확인 완료] · [구독자 추가](동의 경로 필수) · 발송용 CSV(구독 중만). 정보통신망법 50조: 동의 증빙·수신거부 즉시 반영·2년 재확인 → **동의 경로 필수·수신거부 처리 제거 금지**
 - `naver-place`: 네이버 지도 URL → 업체명·주소·전화·업종 (관리자만, 저장 안 함)
 - 기타: `expo-gate`, `expo-copy`, `call-dispatch`(AI 1차 통화, 매분), `retell-webhook`, `capi-purchase`, `notify-assign`(담당 배정 1:1 알림), `daily-digest`(아침 요약 1:1), `meta-spend`
 - `push-crm`: 옛 CRM 연동, 410 비활성 — 대시보드에서 삭제 대상
@@ -262,7 +263,8 @@ UX:
 | 예전 명단 텍스트 붙여넣기 | `crm-camp.js` `parseRosterText`·`saveTxtRounds`·`rosterText` |
 | 2차마감 수정 요청 · 링크 확인 | `crm-camp.js` `fixReq` · `closeCheck` |
 | 아침 요약 | `supabase/functions/daily-digest/` (달력 `campEvents`와 규칙 따로) |
-| 테스트 | `tests/cases/*.js` (calendar·camp·bookmark·merge·rounds·guides·sms·settle·master·versions), 가짜 DB `tests/sb-stub.js` |
+| 뉴스레터 구독자 | `assets/crm-news.js` · DB·트리거 `supabase/migrations/20261217_newsletter_subscribers.sql` |
+| 테스트 | `tests/cases/*.js` (calendar·camp·bookmark·merge·rounds·guides·sms·settle·master·versions·news), 가짜 DB `tests/sb-stub.js` |
 
 ### 핵심 규칙 (어기면 사용자가 바로 알아챔)
 - **회차는 북마크 실행 시에만 +1.** 달마다 +1/−1 계산 금지 — 모집 칩 회차·모|완은 업체의 '지금 회차' 하나를 모든 달에서 같게 표시(`fillRounds`/`CRM_ROUNDS.roundNo`)
