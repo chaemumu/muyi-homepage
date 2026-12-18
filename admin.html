@@ -687,18 +687,20 @@ const fmtMin = (m) => m == null ? '-' : m < 60 ? `${m}분` : m < 1440 ? `${Math.
 
 // 유입 = '어떤 채널로 알게 됐나' → '어떤 경로로 들어왔나'. 광고 UTM·클릭ID가 있으면 자동, 직접 등록은 등록할 때 고른 값(meta.channel·route)
 const ROUTE_LABEL = { 'local-business': '소상공인 페이지 폼', 'local-business-diagnosis': '무료진단 폼', 'shortform-order': '숏폼 의뢰 폼', 'index-b2b-contact': '메인 문의 폼',
-  'expo-event': '박람회 이벤트 폼', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
+  'expo-event': '박람회 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 계정 진단 신청', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
+// 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 필터에서 '박람회 이벤트'로 묶어 본다
+const EXPO_SOURCES = ['expo-event', 'expo-diagnosis'];
 const UTM_CHANNEL = { naver: '네이버', meta: '메타 광고', facebook: '메타 광고', instagram: '인스타그램', ig: '인스타그램', google: '구글 광고', youtube: '유튜브', kakao: '카카오', blog: '블로그' };
 function origin(r) {
   const m = r.meta || {}, u = m.utm || {}, c = m.click || {};
   const us = String(u.utm_source || '').toLowerCase();
-  const channel = m.channel || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
+  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && '박람회 이벤트') || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
 const NO_CHANNEL = '(미확인)';
 const originText = (r) => { const o = origin(r); return [o.channel, o.route].filter(Boolean).join(' → '); };
-// 종료 규칙: 컨택(결과를 누른 통화·카톡·문자 기록) 3회 이상이어야 '종료' 가능. '메모만 저장'은 컨택으로 세지 않는다.
+// 종료 규칙: 컨택(통화·카톡·문자 기록 — [기록 저장]=연결, 부재·무응답·거절) 3회 이상이어야 '종료' 가능.
 // 고객이 거절한 경우(가장 최근 결과가 '거절')는 예외
 const MIN_CONTACTS = 3;
 const contactCount = (id) => (events[id] || []).filter((x) => x.actor && x.kind === 'call').length;
@@ -954,11 +956,16 @@ function toggle(id) { openId = openId === id ? null : id; render(); }
 // 상담 기록: 채널(통화·카톡·문자)을 고르고 결과 한 번 → 상태·다음 연락일은 자동. 메모는 선택
 const CHANNELS = ['통화', '카톡', '문자'];
 const RESULTS = {
-  통화: [{ key: '통화성공', label: '연결됨', color: '#16A34A', status: '상담중', days: 3 }, { key: '부재', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
-  카톡: [{ key: '답장', label: '답장 받음', color: '#16A34A', status: '상담중', days: 3 }, { key: '무응답', label: '무응답', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+  통화: [{ key: '부재', label: '부재', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+  카톡: [{ key: '무응답', label: '무응답', color: '#D97706', status: '부재', days: 1 }, { key: '거절', label: '거절', color: '#71717A', status: '종료', days: null }],
+};
+// '연결됨'·'답장 받음' 버튼은 없앰(2026-12-18): 내용을 적어 [기록 저장] = 연결된 것. 기록은 예전처럼 '통화성공'·'답장'으로 남아 연결률 집계 그대로
+const CONNECTED = {
+  통화: { key: '통화성공', label: '연결', color: '#16A34A', status: '상담중', days: 3 },
+  카톡: { key: '답장', label: '답장', color: '#16A34A', status: '상담중', days: 3 },
 };
 RESULTS.문자 = RESULTS.카톡;
-const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡];
+const ALL_RESULTS = [...RESULTS.통화, ...RESULTS.카톡, CONNECTED.통화, CONNECTED.카톡];
 const NEEDS_NEXT = ['부재', '상담중'];
 const addDays = (n) => { const d = new Date(Date.now() + 9 * 3600e3); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -970,7 +977,7 @@ function panelRow(r) {
   const draft = recDraft[r.id] ||= { memo: '', channel: CHANNELS[0] };
   const channelSel = el('select', { className: 'fi', ariaLabel: '채널' }, CHANNELS.map((c) => el('option', { value: c, text: c, selected: draft.channel === c })));
   const err = el('div', { className: 'err' });
-  const memo = el('textarea', { rows: 3, placeholder: '메모 — 통화 내용, 다음 할 일', value: draft.memo });
+  const memo = el('textarea', { rows: 3, placeholder: '상담 내용 — 적고 [기록 저장] · 연락이 안 됐으면 부재·거절', value: draft.memo });
   memo.addEventListener('input', () => { draft.memo = memo.value; });
   const recIn = el('div', { className: 'rec-in' });
   const setBusy = (on) => { recBusy = on; recIn.querySelectorAll('button').forEach((b) => { b.disabled = on; }); };
@@ -980,11 +987,11 @@ function panelRow(r) {
     if (recBusy) return;
     const text = memo.value.trim();
     const channel = channelSel.value;
+    if (!x) { if (!text) { err.textContent = '상담 내용을 적어주세요.'; return; } x = CONNECTED[channel === '통화' ? '통화' : '카톡']; }
     if (x && x.status === '종료') {
       const bad = closeBlock(r, 1, true); if (bad) { err.textContent = bad; return; }
       if (!confirm(`'거절'로 기록하고 ${r.name || '이 문의'}을(를) 종료할까요?`)) return;
     }
-    if (!x && !text) { err.textContent = '메모를 적거나 결과를 눌러주세요.'; return; }
     setBusy(true);
     try {
       const patch = {};
@@ -1014,7 +1021,7 @@ function panelRow(r) {
     resBox.replaceChildren(...RESULTS[channelSel.value].map((x) => { const b = el('button', { type: 'button', text: x.label, disabled: recBusy, onclick: () => record(x) }); b.style.setProperty('--c', x.color); return b; }));
   };
   channelSel.onchange = () => { draft.channel = channelSel.value; setResults(); }; setResults();
-  const memoBtn = el('button', { className: 'btn', type: 'button', text: '메모만 저장', disabled: recBusy, onclick: () => record(null) });
+  const memoBtn = el('button', { className: 'btn primary', type: 'button', text: '기록 저장', title: '적은 내용으로 저장 = 연결된 것으로 기록', disabled: recBusy, onclick: () => record(null) });
 
   // 상담 기록: 오래된 기록이 위, 최신이 아래
   const chatList = el('div', { className: 'chat-list' });
@@ -1064,7 +1071,7 @@ function panelRow(r) {
       field('다음 연락일', nextDate),
       el('div', {}, [el('span', { className: 'lbl', text: '기록 남기기' }),
         (recIn.append(memo, el('div', { className: 'rec-top' }, [channelSel, memoBtn]), resBox), recIn),
-        el('div', { className: 'sub', text: '결과를 누르면 메모와 함께 저장되고 상태가 자동으로 바뀝니다. 다음 연락일은 비어 있거나 지났을 때만 자동으로 잡힙니다.' })]),
+        el('div', { className: 'sub', text: '[기록 저장] = 연결된 것으로 저장, 연락이 안 됐으면 부재·거절. 상태는 자동으로 바뀝니다. 다음 연락일은 비어 있거나 지났을 때만 자동으로 잡힙니다.' })]),
       err,
     ]),
   ]);
@@ -1291,7 +1298,7 @@ function showPage(p, { push = true } = {}) {
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
-    loadScript('/assets/crm-companies.js?v=29').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
+    loadScript('/assets/crm-companies.js?v=30').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
   if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=93').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
@@ -1334,7 +1341,7 @@ function openFromToday(id) {
 }
 // 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose
 function openCompanyPanel(id, onClose) {
-  loadScript('/assets/crm-companies.js?v=29').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
+  loadScript('/assets/crm-companies.js?v=30').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
     .catch(() => toast('업체 화면을 불러오지 못했습니다'));
 }
 function openCompanyFromToday(id) { history.pushState(null, '', '#co-' + id); routeFromHash(); }

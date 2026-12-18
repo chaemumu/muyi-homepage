@@ -208,6 +208,7 @@ UX:
 - 구글 광고 리드 전환: `AW-11170573795/eEDoCKW5_rkdEOPbxc4p` (전환 액션 '홈페이지 무료진단 문의 (소상공인)') — local-business·shortform 폼 성공 시 발화, `transaction_id` = 폼 event_id
 - 위 페이지 수정 시 `<head>`의 `/assets/muyi-monitor.js?v=N` 태그 유지 (수정하면 `v` 값 올리기 — `/assets`는 1년 캐시, 현재 v=2)
 - `admin.html` = 문의함: 목록·상태·담당자·다음 연락일·상담 기록(채팅)·**사업자등록증**·광고 성과·CSV
+  상담 기록(2026-12-18~): 결과 버튼은 부재(카톡·문자는 무응답)·거절만. 내용을 적고 [기록 저장] = 연결된 것(기록은 '통화성공'/'답장'으로 남아 컨택 수·연결률 집계 그대로)
 - 문의함 디자인 v2(2026-11-20, admin.html `<style>` 끝 '디자인 v2' 블록): Linear 기본(촘촘·회색·선 최소) + Attio 컬러 배지. 강조색은 차분한 파랑 `--accent`(#4A50D6, 다크 #7F85F0) 하나 — 버튼·선택·링크·포커스. 주황 `--brand`는 로고·경고에만(`.btn.brand`도 파랑). 모듈 JS에서 색을 쓸 땐 `#1E10C7` 대신 `var(--accent)` (예외: 리뷰노트 북마크 창·일정 이미지 캔버스는 브랜드 #1E10C7). 메인(오늘 할 일) 인사 배너에 문어 캐릭터(`muyi-char.webp`, 할 일 없으면 `-idea`)
 
 ### Supabase (`pacyhanuwuizcxwoggen`) — 유일한 백엔드
@@ -219,8 +220,10 @@ UX:
 - 백업: `backup-export`(헤더 `x-backup-key` = Secret `BACKUP_KEY`) ← 구글 Apps Script가 매일 03시 호출
   (코드 `backup/google-apps-script.js`, 드라이브 `MUYI 문의함 백업/db`(30일) + `files`(첨부·사업자등록증, 누적))
 - 권한: `admins` 테이블에 있는 계정만 문의함 사용(`is_admin()`). anon은 `contact/` 경로 첨부 업로드만 가능(문의 insert는 `contact` 함수만)
+- **DB 삭제는 마스터 전용**(2026-12-18~): `companies`·`company_events`·`contracts`에 RESTRICTIVE DELETE 정책 `is_master()`. `contacts`·`contact_events`는 DELETE 정책 자체가 없어 앱에서 아무도 못 지움. 새 테이블에 삭제를 열 때도 마스터만
 - 업체 DB: 가망 = 출처 탭(매장 영업·박람회·홈페이지 문의), 박람회는 `expo_events`(행사·기간) + `founder_status`. 뿌러짐은 `archived` 보관.
-  박람회 이벤트(2026-12-17~, `lead_source='expo-event'`): /expo-event 신청서 → `contacts` insert 트리거 `contacts_expo_event_lead`(`lead_from_expo_event`)가 가망 1건 자동 생성(브랜드·담당자·연락처·이메일, 태그 ['박람회 이벤트', 박람회 회차], 메모 = 인스타그램·해시태그·뉴스레터 동의·홍보 문구, `contact_id` 연결). 현장 상담 '박람회' 탭과 별개
+  **문의함 = 인바운드 DB, 가망 업체 = 아웃바운드 DB**(2026-12-18~). 고객이 직접 남긴 신청·문의는 문의함(`contacts`)에만 쌓는다.
+  박람회 이벤트(/expo-event 인스타그램 홍보 `expo-event` · 계정 진단 `expo-diagnosis`): 문의함에만. 유입 = '박람회 이벤트 → … 신청'(`EXPO_SOURCES`). 2026-12-17에 만든 가망 자동 등록 트리거(`lead_from_expo_event`)는 2026-12-18 삭제 — 그때 생긴 가망(`lead_source='expo-event'`)은 남아 있음(삭제는 마스터 판단). `contact`는 진단 신청을 meta `{expo, instagram, place_url, diag, consents}`로 저장, 메일 제목 `[무이-Expo Event] 계정 진단 · 업체 · 박람회`(홍보는 `[무이-Expo Event] 인스타그램 홍보 · …`), 담당자 CC
   계약 업체 = `service_type`(체험단 패키지·프로젝트·ETC) × 상태. 애매한 건 `needs_review`+`review_reason` → 담당자가 [확인 완료]
 - 정산(대표 전용, `assets/crm-settle.js`): `ledger`(매출 원장, 결제 등록 시 트리거로 자동 기록) · `settle_people`(김동환 60%, 4대보험 가입 보수 100만원) · `settlements`(월 확정) · `settle_prices`(정산계산기 실비 단가). RLS = `is_master()`
   월 정산 = 인센 합계 − 4대보험 가입 보수 → 3.3% 처리분(음수면 그대로 −표기), 원천세 = 3% + 0.3% 각 10원 절사
