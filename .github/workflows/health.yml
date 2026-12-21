@@ -18,7 +18,7 @@ jobs:
         id: checks
         run: |
           SB_URL='https://pacyhanuwuizcxwoggen.supabase.co'
-          SB_KEY=$(grep -oP "var HP_KEY = '\K[^']+" assets/muyi-monitor.js)
+          SB_KEY=$(grep -oP "var HP_KEY = '\K[^']+" scripts/src/muyi-monitor.js)
           FAILS=""
           check() { # name, expected code regex, url, [curl args...]
             local name="$1" expect="$2" url="$3"; shift 3
