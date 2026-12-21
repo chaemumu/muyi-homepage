@@ -237,7 +237,7 @@ UX:
   광고 문자는 서버에서 강제: `(광고)` 표기 + 080 무료수신거부 문구(`crm_settings 'sms_config'`) + 밤 9시~아침 8시 차단. `sms_optout` 번호·중복·유선 자동 제외, 전부 `sms_logs` 기록 → **안전장치 제거 금지**(정보통신망법 50조)
   템플릿 `crm_settings 'sms_templates'`, `#{업체명}` 자동 치환
 - 카카오(2026-12-02~, 문자 창 위 탭 [카카오 친구톡/알림톡]): Edge Function `kakao-send`(`supabase/functions/kakao-send/`, 관리자만, 알리고 카카오 API). Secret `KAKAO_SENDER_KEY`(발신 프로필 키) + 문자와 같은 `ALIGO_*`. **실발송 스위치 `crm_settings 'kakao_config'.enabled`(기본 꺼짐)** — 꺼져 있으면 테스트(내 번호 1건)만. 친구톡 = 광고(광고 표기·080·야간 차단 강제), 알림톡 = 승인 템플릿 코드(`kakao_config.tpls`)만·광고 문구 금지. 수신거부·중복·휴대폰 아님(0507 안심번호 포함) 제외, 기록은 `sms_logs`(msg_type FT/AT)
-- 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, 빈 화면·오류·완료 안내에만 사용)
+- 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, CRM에선 빈 화면·오류·완료 안내에만 사용). 칼럼(/insights, 2026-12-21~)은 문오(남, 묻는 쪽)·문아(여, 답하는 쪽) 대화에 작은 사본 `assets/insights/char/` 사용 — 형식은 `docs/weekly-column.md` 3-0
 - 계정 관리(`assets/crm-accounts.js`, 사이드바 관리 > 계정 관리, 마스터 전용): 관리자 목록 · [재설정 메일](본인이 새 비밀번호 설정) · [임시 비밀번호](바로 변경, 8자 이상)
   Edge Function `admin-users`(verify_jwt=true, 서버에서 `admins.role='master'` 재확인, 대상은 `admins`에 있는 계정만)
   재설정 메일(2026-11-20~): Supabase 기본 메일 안 씀. Edge Function `pw-reset-mail`(verify_jwt=false)이 `generateLink(recovery)`로 링크를 만들고 Resend `noreply@muyi.co.kr`로 한국어 메일 발송. admins에 있는 이메일만, 같은 계정 1분 1통(`admins.reset_mail_at`). 받는 곳 = 로그인 이메일 + `admins.email`(실제 연락 메일) 둘 다 — 로그인 아이디 @muyi.co.kr(다음 스마트워크)은 실제 메일함이 없는 계정이 있어 메일이 사라짐(2026-11-20 유기림 미수신 원인). 링크는 로그인 계정 기준 공개 호출(로그인 화면 '비밀번호를 잊으셨나요?')은 항상 {ok:true}(계정 존재 노출 방지), 내부 호출(admin-users, 헤더 x-internal=service role)은 실제 결과

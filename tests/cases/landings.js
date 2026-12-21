@@ -126,4 +126,23 @@ module.exports = [
       await hub.context().close();
     },
   },
+  {
+    name: '칼럼 v2: 문오·문아 대화 · 그림(크기·파일) · 정리 상자 · 중간 배너 · 소제목 번호는 글자로도 남음',
+    run: async () => {
+      const { md } = require('../../scripts/build-landings');
+      const r = md('# 제목\n\n## 1. 첫 소제목\n\n**문오(울음)**: 이거 왜 그래?\n**문아**: **이유**가 있어.\n\n![요약](/assets/insights/char/muno-lg.webp)\n*캡션*\n\n::: 한눈에 정리\n- 하나\n:::\n\n문단');
+      assert.match(r.html, /<div class="talk"><p class="say say-muno"><img src="\/assets\/insights\/char\/muno-cry\.webp"[^>]*><span class="bub"><b>문오<\/b>이거 왜 그래\?<\/span><\/p><p class="say say-muna">/);
+      assert.match(r.html, /<strong>이유<\/strong>/);
+      assert.match(r.html, /<figure class="fig"><img src="\/assets\/insights\/char\/muno-lg\.webp" width="320" height="320" alt="요약" loading="lazy"[^>]*><figcaption>캡션<\/figcaption><\/figure>/);
+      assert.match(r.html, /<aside class="box"><b class="box-t">한눈에 정리<\/b><ul><li>하나<\/li><\/ul><\/aside>/);
+      assert.match(r.html, /<h2 id="s1"><span class="h2-n" aria-hidden="true">01<\/span><span class="vh">1\. <\/span>첫 소제목<\/h2>/);
+      assert.match(r.html, /<p>문단<\/p>$/);
+      for (const a of D.ARTICLES) {
+        const html = read(`insights/${a.slug}.html`);
+        for (const [, src] of html.matchAll(/<img src="(\/assets\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(ROOT, src)), `${a.slug}: 그림 없음 ${src}`);
+        for (const [tag] of html.matchAll(/<img [^>]*>/g)) assert.ok(/width="\d+" height="\d+"/.test(tag) || /muyi-mark/.test(tag), `${a.slug}: 크기 없는 그림 ${tag}`);
+        if ((html.match(/<h2 id="s\d+"/g) || []).length >= 3) assert.equal((html.match(/class="mid-cta"/g) || []).length, 1, `${a.slug}: 중간 배너`);
+      }
+    },
+  },
 ];

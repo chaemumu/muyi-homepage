@@ -9,7 +9,7 @@ const D = require('./landings-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
-const V = { css: 1, js: 2, monitor: 2, track: 4 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const V = { css: 2, js: 2, monitor: 2, track: 4 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -246,7 +246,27 @@ function inline(s) {
     .replace(/(^|[^*])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => `<a href="${u}"${/^https?:/.test(u) && !u.startsWith(SITE) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`);
 }
+// 무이 캐릭터(칼럼 대화·히어로·배너) — 이미지는 /assets/insights/char/<키>.webp(128px) · <키>-lg.webp(320px)
+const CHARS = { 문오: 'muno', 문아: 'muna' };
+const POSES = { 기본: '', 아이디어: '-idea', 울음: '-cry' }; // 문오만 표정 3종. 문아 전용 그림이 생기면 파일만 바꾸면 됨
+const charImg = (name, pose = '기본', lg = false) => `/assets/insights/char/${CHARS[name]}${name === '문오' ? (POSES[pose] || '') : ''}${lg ? '-lg' : ''}.webp`;
+// 본문 이미지 크기(CLS 방지) — png·jpg·webp 헤더에서 읽음
+function imgSize(src) {
+  const f = path.join(__dirname, '..', src.replace(/^\//, ''));
+  const b = fs.readFileSync(f);
+  if (b.toString('ascii', 1, 4) === 'PNG') return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  if (b.toString('ascii', 8, 12) === 'WEBP') {
+    const t = b.toString('ascii', 12, 16);
+    if (t === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+    if (t === 'VP8L') { const n = b.readUInt32LE(21); return [1 + (n & 0x3fff), 1 + ((n >> 14) & 0x3fff)]; }
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  }
+  for (let i = 2; i < b.length;) { const m = b[i + 1], len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + len; }
+  throw new Error('이미지 크기를 못 읽음: ' + src);
+}
+const TALK = /^\*\*(문오|문아)(?:\((\S+?)\))?\*\*: ?(.+)$/;
 // 원고용 최소 마크다운: ## ### 문단 - 1. > 표 --- **굵게** *기울임* [링크](주소)
+// 칼럼 확장(2026-12-21~): **문아**: 대사 / **문오(아이디어)**: 대사 → 캐릭터 대화 · ![설명](/assets/…) + 다음 줄 *캡션* → 그림 · ::: 제목 … ::: → 정리 상자
 function md(src) {
   const lines = src.replace(/\r/g, '').split('\n');
   let title = '', sub = '', out = [], toc = [], i = 0, n = 0;
@@ -256,7 +276,27 @@ function md(src) {
     if (/^# /.test(l)) { title = l.slice(2).trim(); i++; continue; }
     if (!sub && !out.length && /^\*[^*].*\*$/.test(l.trim())) { sub = l.trim().slice(1, -1); i++; continue; }
     if (/^---+$/.test(l.trim())) { if (out.length) out.push('<hr>'); i++; continue; }
-    if (/^## /.test(l)) { const t = l.slice(3).trim(); const id = 's' + (++n); toc.push([id, t]); out.push(`<h2 id="${id}">${inline(t)}</h2>`); i++; continue; }
+    if (/^## /.test(l)) { const t = l.slice(3).trim(); const id = 's' + (++n); toc.push([id, t]); const nm = t.match(/^(\d+)\. (.+)$/); out.push(`<h2 id="${id}">${nm ? `<span class="h2-n" aria-hidden="true">${nm[1].padStart(2, '0')}</span><span class="vh">${nm[1]}. </span>${inline(nm[2])}` : inline(t)}</h2>`); i++; continue; }
+    if (TALK.test(l)) {
+      const b = []; while (i < lines.length && TALK.test(lines[i])) b.push(lines[i++].match(TALK));
+      out.push(`<div class="talk">${b.map(([, who, pose, t]) => `<p class="say say-${CHARS[who]}"><img src="${charImg(who, pose)}" width="56" height="56" alt="" loading="lazy" decoding="async"><span class="bub"><b>${who}</b>${inline(t)}</span></p>`).join('')}</div>`);
+      continue;
+    }
+    if (/^!\[[^\]]*\]\(\/[^)\s]+\)$/.test(l.trim())) {
+      const [, alt, src] = l.trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/); i++;
+      while (i < lines.length && !lines[i].trim()) i++;
+      let cap = ''; if (i < lines.length && /^\*[^*].*\*$/.test(lines[i].trim())) cap = lines[i++].trim().slice(1, -1);
+      const [w, h] = imgSize(src);
+      out.push(`<figure class="fig"><img src="${src}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`);
+      continue;
+    }
+    if (/^:::/.test(l)) {
+      const t = l.replace(/^:::\s*/, '').trim(); const b = []; i++;
+      while (i < lines.length && !/^:::\s*$/.test(lines[i])) b.push(lines[i++]); i++;
+      const inner = md(b.join('\n'));
+      out.push(`<aside class="box">${t ? `<b class="box-t">${inline(t)}</b>` : ''}${inner.html}</aside>`);
+      continue;
+    }
     if (/^### /.test(l)) { out.push(`<h3>${inline(l.slice(4).trim())}</h3>`); i++; continue; }
     if (/^> /.test(l)) { const b = []; while (i < lines.length && /^> ?/.test(lines[i])) b.push(lines[i++].replace(/^> ?/, '')); out.push(`<blockquote><p>${inline(b.join(' '))}</p></blockquote>`); continue; }
     if (/^\|/.test(l)) {
@@ -268,7 +308,7 @@ function md(src) {
     }
     if (/^- /.test(l)) { const b = []; while (i < lines.length && /^- /.test(lines[i])) b.push(lines[i++].slice(2)); out.push(`<ul>${b.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); continue; }
     if (/^\d+\. /.test(l)) { const b = []; while (i < lines.length && /^\d+\. /.test(lines[i])) b.push(lines[i++].replace(/^\d+\. /, '')); out.push(`<ol>${b.map((x) => `<li>${inline(x)}</li>`).join('')}</ol>`); continue; }
-    const b = []; while (i < lines.length && lines[i].trim() && !/^(#|>|\||- |\d+\. |---)/.test(lines[i])) b.push(lines[i++].trim());
+    const b = []; while (i < lines.length && lines[i].trim() && !/^(#|>|\||- |\d+\. |---|:::|!\[)/.test(lines[i]) && !TALK.test(lines[i])) b.push(lines[i++].trim());
     out.push(`<p>${inline(b.join(' '))}</p>`);
   }
   const text = out.join('').replace(/<[^>]+>/g, '');
@@ -276,6 +316,14 @@ function md(src) {
 }
 
 const kdate = (d) => d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, dd) => `${y}년 ${+m}월 ${+dd}일`);
+
+// 본문 중간(3번째 소제목 앞) 상담 배너 — 소제목이 3개 미만이면 넣지 않음
+function midBanner(html, a) {
+  const at = html.split('<h2 id=').slice(0, 3).join('<h2 id=').length;
+  if ((html.match(/<h2 id=/g) || []).length < 3) return html;
+  const ban = `<a class="mid-cta" href="${a.cta.href}"><img src="${charImg('문오', '기본', true)}" width="320" height="320" alt="" loading="lazy" decoding="async"><span><small>${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</small><b>${esc(a.cta.h)}</b><em>${esc(a.cta.label)} →</em></span></a>`;
+  return html.slice(0, at) + ban + '\n' + html.slice(at);
+}
 
 function articlePage(a) {
   const m = md(mdSrc(a.slug));
@@ -304,12 +352,13 @@ function articlePage(a) {
       <h1 class="rv in d1">${esc(m.title)}</h1>
       ${m.sub ? `<p class="art-sub rv in d2">${esc(m.sub)}</p>` : ''}
       <div class="byline"><span><b>이채원</b> · 무이코퍼레이션 대표</span><time datetime="${a.date}">${kdate(a.date)}</time><span>${m.minutes}분 읽기</span></div>
+      <img class="art-char" src="${charImg('문오', '아이디어', true)}" width="320" height="320" alt="" fetchpriority="low">
     </div>
   </header>
   <div class="wrap art-g">
     <div>
       <div class="prose">
-${m.html}
+${midBanner(m.html, a)}
       </div>
       <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>MUYI(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 누적 클라이언트 2,800곳+. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
       <section class="art-cta rv" aria-label="상담 신청">
