@@ -2210,18 +2210,26 @@ document.getElementById('bizGrid').addEventListener('click',function(e){
   if(!e.isTrusted&&window.__bizFromTab)return; /* 업종 탭에서 미리 고른 경우: 폼으로 끌고 가지 않음 */
   storeEl.focus();
 });
-/* 히어로 업종 탭 · ?biz=fnb|clinic|beauty|etc → 폼 업종 미리 선택(2단계 연락처 바로 열림) */
+/* 히어로 업종 탭 · ?biz= → 폼 업종 미리 선택(2단계 연락처 바로 열림)
+   광고 업종별 캠페인용: fnb·clinic·beauty·etc(히어로 탭) + fitness·pro·edu(폼 업종만) + 별칭 */
 (function(){
   var tabs=document.getElementById('bizTabs');if(!tabs)return;
-  function pick(t){
-    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
-    var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+t.dataset.biz+'"]');
+  var ALIAS={restaurant:'fnb',food:'fnb',cafe:'fnb',hospital:'clinic',medical:'clinic',hair:'beauty',salon:'beauty',gym:'fitness',pt:'fitness',pilates:'fitness',law:'pro',lawyer:'pro',tax:'pro',labor:'pro'};
+  var FORM_ONLY={fitness:'피트니스',pro:'전문직',edu:'학원·교육'};
+  function pickForm(biz){
+    var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+biz+'"]');
     if(fb){window.__bizFromTab=true;fb.click();window.__bizFromTab=false;}
   }
+  function pick(t){
+    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
+    pickForm(t.dataset.biz);
+  }
   tabs.addEventListener('click',function(e){var t=e.target.closest('.bt-b');if(t)pick(t);});
-  var k=new URLSearchParams(location.search).get('biz');
-  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k.toLowerCase()+'"]');
-  if(t0)setTimeout(function(){pick(t0);},0); /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
+  var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=ALIAS[k]||k;
+  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k+'"]');
+  /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
+  if(t0)setTimeout(function(){pick(t0);},0);
+  else if(FORM_ONLY[k])setTimeout(function(){pickForm(FORM_ONLY[k]);},0);
 })();
 /* 칩 클릭 → 업종 다시 선택 */
 document.getElementById('chipBtn').addEventListener('click',function(){
