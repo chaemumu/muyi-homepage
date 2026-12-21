@@ -9,7 +9,7 @@ const D = require('./landings-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
-const V = { css: 1, js: 2, monitor: 2, track: 3 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const V = { css: 1, js: 2, monitor: 2, track: 4 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -65,7 +65,7 @@ ${extra}<link rel="icon" href="/favicon.ico?v=4" sizes="48x48">
 <script type="application/ld+json">${json({ '@context': 'https://schema.org', '@graph': graph })}</script>
 <script>
 window.MUYI_PIXEL_ID='1587710412407596';window.MUYI_GA4_ID='G-GMHE5GQDBV';
-window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_LEAD_LABEL='eEDoCKW5_rkdEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) */
+window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_LEAD_LABEL='eEDoCKW5_rkdEOPbxc4p';window.MUYI_GADS_CONTACT_LABEL='l6LICKLijs8dEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) · 전화·카톡 클릭(라벨 비면 안 보냄) */
 window.MUYI_NAVER_WA='${wa}';window.MUYI_CLARITY_ID='znk8kp92ug';
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init',window.MUYI_PIXEL_ID);fbq('track','PageView');

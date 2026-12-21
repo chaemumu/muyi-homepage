@@ -3,7 +3,8 @@
 <head>
 <!-- Google Analytics 4 (www.muyi.co.kr) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GMHE5GQDBV"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GMHE5GQDBV');</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GMHE5GQDBV');gtag('config','AW-11170573795');
+window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_B2B_LABEL='';window.MUYI_GADS_CONTACT_LABEL='l6LICKLijs8dEOPbxc4p';/* 구글 광고 전환 라벨: B2B 문의 · 전화·카톡 클릭 — 비어 있으면 안 보냄 */</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"><meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="facebook-domain-verification" content="zoafqvv7wnbt9r22ssh1773aowtxiz" />
 <title>MUYI | 마케팅 대행사 · 브랜드 전략 컨설팅 · 퍼포먼스 마케팅</title>
@@ -1432,7 +1433,7 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
 </style>
 <script src="/assets/muyi-monitor.js?v=2"></script>
 <script>window.MUYI_NAVER_WA='1ff79846bc86080';window.MUYI_CLARITY_ID='znk8kp92ug';/* 네이버 애널리틱스: 엔터프라이즈(메인) 사이트 */</script>
-<script src="/assets/muyi-track.js?v=3" defer></script>
+<script src="/assets/muyi-track.js?v=4" defer></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -4127,6 +4128,7 @@ function showFormMsg(st,msg,type,autoClear){
       .then(function(r){
         if(!r.ok)throw new Error('fail');
         try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
+        try{trackEvent('generate_lead',{event_category:'form',method:'index-b2b-contact'});if(window.MUYI_GADS_B2B_LABEL)trackEvent('conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_B2B_LABEL});}catch(_){} /* GA4 리드 + 구글 광고 B2B 전환 */
         form.style.transition='opacity .4s';
         form.style.opacity='0';
         setTimeout(function(){
