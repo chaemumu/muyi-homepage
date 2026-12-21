@@ -106,8 +106,13 @@ module.exports = [
       await p2.waitForFunction(() => document.getElementById('f-industry').value === '병의원');
       assert.ok(await p2.evaluate(() => document.querySelector('#bizTabs .bt-b[data-k="clinic"]').classList.contains('sel')));
       assert.ok(await p2.evaluate(() => document.documentElement.scrollWidth <= 360), '360px 가로 넘침 없음');
-      assert.deepEqual([...page.errors, ...p2.errors], []);
-      await page.context().close(); await p2.context().close();
+      // 광고 업종별 캠페인: 히어로 탭 없는 업종(?biz=pro|fitness)·별칭(?biz=hair)도 폼 업종 미리 선택
+      const p3 = await open(browser, base, 'local-business.html?biz=pro', { viewport: { width: 360, height: 780 } });
+      await p3.waitForFunction(() => document.getElementById('f-industry').value === '전문직');
+      const p4 = await open(browser, base, 'local-business.html?biz=hair', { viewport: { width: 360, height: 780 } });
+      await p4.waitForFunction(() => document.getElementById('f-industry').value === '미용·뷰티');
+      assert.deepEqual([...page.errors, ...p2.errors, ...p3.errors, ...p4.errors], []);
+      await page.context().close(); await p2.context().close(); await p3.context().close(); await p4.context().close();
     },
   },
   {

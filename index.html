@@ -3938,6 +3938,9 @@ function showFormMsg(st,msg,type,autoClear){
     c.addEventListener('blur',function(){light(null);});
     c.addEventListener('click',function(){if(touch)light(c.classList.contains('on')?null:cat);});
   });
+  /* 광고 업종별 랜딩: ?cat=fnb|corp|gov|expo → 그 분야 로고를 켠 채로 시작 */
+  var c0=new URLSearchParams(location.search).get('cat');
+  if(c0&&document.querySelector('.cli-case[data-cat="'+c0.replace(/[^a-z]/g,'')+'"]'))light(c0.replace(/[^a-z]/g,''));
 })();
 
 // CONTACT — 4단계 스텝 폼 (문의종류 다중선택 → 기간·예산 → 담당자정보 → 첨부파일)
