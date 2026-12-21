@@ -13,7 +13,8 @@ const ROOT = path.resolve(__dirname, '..');
 const FONT_DIR = process.env.FONT_DIR;
 if (!FONT_DIR || !fs.existsSync(path.join(FONT_DIR, '900.css'))) { console.error('FONT_DIR(@fontsource/noto-sans-kr 폴더)가 필요합니다'); process.exit(1); }
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const POSE = { 기본: 'muno', 아이디어: 'muno-idea', 울음: 'muno-cry', 문아: 'muna' };
+// pose = '아이디어'(문오) · '문아' · '문아 아이디어' 등 — 파일은 assets/insights/char/
+const POSE = { 기본: 'muno', 아이디어: 'muno-idea', 울음: 'muno-cry', 놀람: 'muno-wow', 물음표: 'muno-ask', 윙크: 'muno-wink', 화남: 'muno-angry', 문아: 'muna', '문아 아이디어': 'muna-idea' };
 
 const only = process.argv[2];
 const jobs = fs.readdirSync(path.join(__dirname, 'insights')).filter((f) => f.endsWith('.cards.json') && (!only || f === only + '.cards.json'))

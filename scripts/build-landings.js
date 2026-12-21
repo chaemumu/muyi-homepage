@@ -248,8 +248,10 @@ function inline(s) {
 }
 // 무이 캐릭터(칼럼 대화·히어로·배너) — 이미지는 /assets/insights/char/<키>.webp(128px) · <키>-lg.webp(320px)
 const CHARS = { 문오: 'muno', 문아: 'muna' };
-const POSES = { 기본: '', 아이디어: '-idea', 울음: '-cry' }; // 문오만 표정 3종. 문아 전용 그림이 생기면 파일만 바꾸면 됨
-const charImg = (name, pose = '기본', lg = false) => `/assets/insights/char/${CHARS[name]}${name === '문오' ? (POSES[pose] || '') : ''}${lg ? '-lg' : ''}.webp`;
+// 표정: 문오 = 기본·아이디어·울음·놀람·물음표·윙크·화남 / 문아 = 기본·아이디어 (없는 표정은 기본으로)
+const POSES = { 기본: '', 아이디어: '-idea', 울음: '-cry', 놀람: '-wow', 물음표: '-ask', 윙크: '-wink', 화남: '-angry' };
+const HAS = { 문오: ['기본', '아이디어', '울음', '놀람', '물음표', '윙크', '화남'], 문아: ['기본', '아이디어'] };
+const charImg = (name, pose = '기본', lg = false) => `/assets/insights/char/${CHARS[name]}${HAS[name].includes(pose) ? POSES[pose] : ''}${lg ? '-lg' : ''}.webp`;
 // 본문 이미지 크기(CLS 방지) — png·jpg·webp 헤더에서 읽음
 function imgSize(src) {
   const f = path.join(__dirname, '..', src.replace(/^\//, ''));
@@ -321,7 +323,7 @@ const kdate = (d) => d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, dd) => `${
 function midBanner(html, a) {
   const at = html.split('<h2 id=').slice(0, 3).join('<h2 id=').length;
   if ((html.match(/<h2 id=/g) || []).length < 3) return html;
-  const ban = `<a class="mid-cta" href="${a.cta.href}"><img src="${charImg('문오', '기본', true)}" width="320" height="320" alt="" loading="lazy" decoding="async"><span><small>${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</small><b>${esc(a.cta.h)}</b><em>${esc(a.cta.label)} →</em></span></a>`;
+  const ban = `<a class="mid-cta" href="${a.cta.href}"><img src="${charImg('문아', '기본', true)}" width="320" height="320" alt="" loading="lazy" decoding="async"><span><small>${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</small><b>${esc(a.cta.h)}</b><em>${esc(a.cta.label)} →</em></span></a>`;
   return html.slice(0, at) + ban + '\n' + html.slice(at);
 }
 
@@ -352,7 +354,7 @@ function articlePage(a) {
       <h1 class="rv in d1">${esc(m.title)}</h1>
       ${m.sub ? `<p class="art-sub rv in d2">${esc(m.sub)}</p>` : ''}
       <div class="byline"><span><b>이채원</b> · 무이코퍼레이션 대표</span><time datetime="${a.date}">${kdate(a.date)}</time><span>${m.minutes}분 읽기</span></div>
-      <img class="art-char" src="${charImg('문오', '아이디어', true)}" width="320" height="320" alt="" fetchpriority="low">
+      <div class="art-char" aria-hidden="true"><img src="${charImg('문오', '물음표', true)}" width="320" height="320" alt="" fetchpriority="low"><img src="${charImg('문아', '아이디어', true)}" width="320" height="320" alt="" fetchpriority="low"></div>
     </div>
   </header>
   <div class="wrap art-g">

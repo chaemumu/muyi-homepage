@@ -302,9 +302,11 @@ body.t-light .mq img{filter:grayscale(1);opacity:.6}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* 칼럼 v2(2026-12-21): 뉴스레터처럼 읽기 쉬운 본문 + 무이 캐릭터 */
 .art-hero .wrap{position:relative}
-.art-char{position:absolute;right:var(--gut);bottom:-36px;width:clamp(92px,15vw,168px);height:auto;animation:bob 4s ease-in-out infinite alternate;pointer-events:none}
+.art-char{position:absolute;right:var(--gut);bottom:-36px;display:flex;pointer-events:none}
+.art-char img{width:clamp(64px,11vw,132px);height:auto;animation:bob 4s ease-in-out infinite alternate}
+.art-char img+img{margin-left:-14px;animation-delay:-2s}
 @keyframes bob{to{transform:translateY(-10px) rotate(-4deg)}}
-@media (max-width:640px){.art-hero h1,.art-sub{padding-right:84px}.art-char{bottom:auto;top:96px}}
+@media (max-width:640px){.art-char{position:static;margin-top:16px}.art-char img{width:64px}}
 .prose{max-width:680px}
 .prose>p{word-break:keep-all}
 .prose h2{display:flex;align-items:flex-start;gap:12px}
