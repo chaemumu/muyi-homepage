@@ -28,7 +28,8 @@
     { "source": "/insights/b2b-marketing-funnel.html", "destination": "/insights/b2b-marketing-funnel", "permanent": true },
     { "source": "/insights/naver-place-ranking.html", "destination": "/insights/naver-place-ranking", "permanent": true },
     { "source": "/insights/pre-opening-marketing-checklist.html", "destination": "/insights/pre-opening-marketing-checklist", "permanent": true },
-    { "source": "/insights/shortform-views-to-visits.html", "destination": "/insights/shortform-views-to-visits", "permanent": true }
+    { "source": "/insights/shortform-views-to-visits.html", "destination": "/insights/shortform-views-to-visits", "permanent": true },
+    { "source": "/insights/naver-review-reply.html", "destination": "/insights/naver-review-reply", "permanent": true }
   ],
   "rewrites": [
     { "source": "/local-business", "destination": "/local-business.html" },
@@ -52,7 +53,8 @@
     { "source": "/insights/b2b-marketing-funnel", "destination": "/insights/b2b-marketing-funnel.html" },
     { "source": "/insights/naver-place-ranking", "destination": "/insights/naver-place-ranking.html" },
     { "source": "/insights/pre-opening-marketing-checklist", "destination": "/insights/pre-opening-marketing-checklist.html" },
-    { "source": "/insights/shortform-views-to-visits", "destination": "/insights/shortform-views-to-visits.html" }
+    { "source": "/insights/shortform-views-to-visits", "destination": "/insights/shortform-views-to-visits.html" },
+    { "source": "/insights/naver-review-reply", "destination": "/insights/naver-review-reply.html" }
   ],
   "headers": [
     {

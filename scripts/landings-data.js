@@ -393,6 +393,16 @@ const ARTICLES = [
     related: [['/shortform-marketing', '숏폼 마케팅'], ['/shortform-marketing#cost', '숏폼 제작 비용'], ['/studio', '무이 스튜디오 영상 촬영'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
     brunch: '',
   },
+  {
+    slug: 'naver-review-reply',
+    cat: '사장님 마케팅 첫 단추',
+    desc: '네이버 리뷰 답글은 다음 손님이 읽는 가게 소개입니다. 좋은 리뷰·나쁜 리뷰 답글 쓰는 순서, 하지 말아야 할 답글, 바쁜 사장님을 위한 리뷰 답글 체크리스트.',
+    keywords: '네이버 리뷰 답글,플레이스 리뷰 관리,리뷰 답글 예시,악성 리뷰 대처,네이버 플레이스 리뷰,가게 리뷰 관리',
+    date: '2026-12-21', og: 'insight-naver-review-reply',
+    cta: { h: '우리 가게 리뷰, 옆 가게와 비교해 보셨나요?', p: '같은 상권 경쟁 가게 3곳과 플레이스·리뷰 비교 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
+    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유'], ['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    brunch: '',
+  },
 ];
 
 module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, ARTICLES };
