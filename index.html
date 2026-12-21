@@ -2175,6 +2175,47 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
     </form>
   </div>
   <div class="ct-footer">
+<!-- insights:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->
+<section id="insights" class="icol-s icol-main" aria-labelledby="icol-h">
+<style>
+.icol-s{padding:clamp(48px,8vw,88px) 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}
+.icol-w{max-width:var(--max,1180px);margin:0 auto;padding:0 var(--gut,clamp(20px,4vw,40px))}
+.icol-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.icol-ey{display:block;font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand,#EE4E00)}
+.icol-hd h2{font-size:clamp(1.3rem,3.4vw,1.75rem);font-weight:800;letter-spacing:-.03em;line-height:1.3;margin:.4rem 0 0}
+.icol-all{font-size:.88rem;font-weight:700;color:inherit;text-decoration:none;opacity:.75;transition:opacity .2s,color .2s}
+.icol-all:hover{opacity:1;color:var(--brand,#EE4E00)}
+.icol-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:24px}
+.icol-c{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:14px;border:1px solid var(--line-str,rgba(127,127,127,.28));color:inherit;text-decoration:none;transition:border-color .25s,transform .35s cubic-bezier(.16,1,.3,1),background .25s}
+.icol-c[hidden]{display:none}
+.icol-c:hover,.icol-c:focus-visible{border-color:var(--brand,#EE4E00);transform:translateY(-3px);background:var(--brand-tint,rgba(238,78,0,.08))}
+.icol-m{font-size:.76rem;font-weight:700;color:var(--brand,#EE4E00)}
+.icol-m time{font-weight:400;opacity:.7;margin-left:6px;color:var(--text-mute,inherit)}
+.icol-c h3{font-size:1.06rem;font-weight:800;line-height:1.42;letter-spacing:-.02em;margin:0}
+.icol-c p{font-size:.88rem;line-height:1.6;margin:0;color:var(--text-sub,inherit);opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.icol-go{margin-top:auto;padding-top:6px;font-size:.84rem;font-weight:700}
+.icol-go::after{content:" →";color:var(--brand,#EE4E00);display:inline-block;transition:transform .25s}
+.icol-c:hover .icol-go::after{transform:translateX(4px)}
+html.lp-only #insights{display:none!important}
+.icol-main{padding:4px 0 18px;border-top:0}
+.icol-main .icol-w{max-width:none;padding:0}
+.icol-main .icol-hd{align-items:center}
+.icol-main .icol-ey{display:none}
+.icol-main .icol-hd h2{font-size:.95rem;margin:0}
+.icol-main .icol-all{font-size:.8rem}
+.icol-main .icol-g{margin-top:10px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.icol-main .icol-c{padding:12px 16px;gap:4px;border-radius:10px;border-color:rgba(10,10,26,.1)}
+.icol-main .icol-c:hover{background:rgba(30,16,199,.04);border-color:#1E10C7}
+.icol-main .icol-m{color:#1E10C7;font-size:.7rem}
+.icol-main .icol-c h3{font-size:.9rem}
+.icol-main .icol-c p,.icol-main .icol-go{display:none}
+</style>
+<div class="icol-w">
+  <div class="icol-hd"><div><span class="icol-ey">Insights</span><h2 id="icol-h">광고비를 쓰기 전에 읽는 마케팅 칼럼</h2></div><a class="icol-all" href="/insights#t-b2b">칼럼 전체 보기 →</a></div>
+  <div class="icol-g"><a class="icol-c" href="/insights/b2b-marketing-funnel"><span class="icol-m">팔리는 구조를 설계하는 마케팅<time datetime="2026-12-04">2026년 12월 4일</time></span><h3>광고 리포트에 '클릭'만 있다면, 매출은 아무도 안 보고 있는 겁니다</h3><p>광고는 잘 돌아가는데 문의가 늘지 않는 회사들의 공통점 — 퍼널을 거꾸로 설계하는 법</p><span class="icol-go">칼럼 읽기</span></a></div>
+</div>
+</section>
+<!-- insights:end -->
     <div class="ct-ft-top">
       <div class="ct-ft-cards">
         <a class="ct-ft-card" href="/case-studies" style="--hc:#EE4E00">

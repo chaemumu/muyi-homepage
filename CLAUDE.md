@@ -201,6 +201,7 @@ UX:
 ### 페이지
 - 문의 폼이 있는 페이지: `index.html`, `public-sector.html`, `expo-event.html`, `local-business.html`, `shortform-marketing.html`(숏폼 제작 의뢰, source `shortform-order`)
 - 업종별 가이드(2026-11-27~, GEO·AEO용 — ai-visibility '추천' 질문 대응): `local-business` `#guide` 섹션(업종 탭, 주소 `#guide-<slug>`: restaurant·cafe·hair-salon·clinic·pilates·academy·franchise·naver-place) + `local-business` `#studio`(무이 스튜디오 영상 촬영: 촬영 종류·시작가·영상·FAQ + Service JSON-LD, 2026-11-27~, 내용 `STUDIO`) + `shortform-marketing` `#cost`(숏폼 제작 비용). 가격은 시작가만 공개(숏폼 20만 · 브랜드 필름 40만 · 광고 60만 · 행사 35만 원부터 — 뒤 셋은 크몽 최저 시작가 기준), 나머지는 '상담 후 안내'. **생성 구간**(`<!-- guide:… -->`): 내용은 `scripts/guides-data.js` → `node scripts/build-guides.js`(구간·FAQPage JSON-LD의 `#faq-g-` 질문만 다시 씀, 이미 있는 질문은 건너뜀). [무료 진단 신청] = 그 페이지 폼으로 이동 + 업종 버튼 선택. 공개된 사실·가격만 쓸 것(지어낸 수치 금지)
+- 칼럼 업종 분류(2026-12-21~): `landings-data.js` `ARTICLES[].tags`(키 = `TOPICS`) → `/insights` 업종 필터 + 업종 랜딩·`local-business`(?biz=)·메인 문의 아래 '최신 칼럼 3개' 카드. 손으로 쓰는 두 페이지는 `<!-- insights:start -->` 구간만 `build-landings.js`가 씀. 규칙 `docs/weekly-column.md`
 - B2B 페이지(`b2b-marketing`)는 2026-12-03 삭제 → `/b2b-marketing`·`/enterprise`는 메인(/)으로 301. "엔터프라이즈" = 메인 페이지
 - 네이버 애널리틱스(`assets/muyi-track.js`, 페이지별 `MUYI_NAVER_WA`): 메인 `1ff79846bc86080` · local-business `1ff7979f9735e70`
 - Microsoft Clarity(2026-12-04~, 같은 `muyi-track.js`가 load 후 async): 페이지별 `MUYI_CLARITY_ID`=`znk8kp92ug` — 메인·local-business·shortform·public-sector·expo-event·case-studies·brochure (brand·admin 제외)

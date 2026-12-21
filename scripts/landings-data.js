@@ -80,7 +80,6 @@ const INDUSTRIES = [
       ['진단을 받으면 무엇을 주나요?', '광고비 누수 리포트, 같은 상권 경쟁 가게 3곳 비교, 30일 실행 체크리스트 3가지입니다. 비용은 0원이고 계약 의무가 없으며, 통화 없이 리포트만 받아보셔도 됩니다.'],
       ['서울이 아닌 지역 식당도 맡길 수 있나요?', '상담과 진단은 전국 어디서나 전화·화상으로 가능합니다. 방문 촬영은 지역과 일정을 상담 때 조율합니다.'],
     ],
-    insight: 'local-business-first-step',
   },
   {
     slug: 'clinic',
@@ -123,7 +122,6 @@ const INDUSTRIES = [
       ['병원 홈페이지 제작도 함께 하나요?', '네. 한가온 한방병원처럼 소개가 아니라 상담 신청으로 이어지는 홈페이지를 구축하고 검색·플레이스와 연결합니다.'],
       ['병원 마케팅 비용은 얼마인가요?', '진단은 무료입니다. 매체 광고비는 진료과·지역에 따라 다르며 대부분 월 10만 원대부터 시작할 수 있습니다. 대행 수수료는 진단 후 범위에 따라 안내합니다.'],
     ],
-    insight: 'b2b-marketing-funnel',
   },
   {
     slug: 'pilates',
@@ -165,7 +163,6 @@ const INDUSTRIES = [
       ['수업 영상도 촬영해 주나요?', '네. 무이 스튜디오(MUYI studio)가 센터에 방문해 강사·수업·시설 영상을 촬영·편집하고, 편집본과 촬영 원본을 모두 드립니다.'],
       ['성과는 무엇으로 확인하나요?', '노출이 아니라 체험 신청 수와 등록·재등록 흐름으로 보고, 3개월 단위로 점검합니다. 최소 계약 기간은 강요하지 않습니다.'],
     ],
-    insight: 'local-business-first-step',
   },
   // 2026-12-16 추가: AI 노출 체크에서 '카페·미용실·학원·프랜차이즈 마케팅 대행사 추천' 질문에 무이가 안 나옴 → 업종 전용 주소
   // 내용은 scripts/guides-data.js 같은 업종 항목(공개 사실)과 맞출 것
@@ -210,7 +207,6 @@ const INDUSTRIES = [
       ['개인 카페도 맡길 수 있나요?', '네. 1인 매장부터 다지점 브랜드까지 맡습니다. 작은 매장일수록 플레이스·인스타처럼 비용 효율이 높은 채널부터 설계합니다.'],
       ['촬영본은 우리가 가져도 되나요?', '네. 편집본과 촬영 원본을 모두 드리며, 같은 촬영본을 인스타 릴스·유튜브 쇼츠·틱톡 규격에 맞게 따로 편집합니다.'],
     ],
-    insight: 'shortform-views-to-visits',
   },
   {
     slug: 'hair-salon',
@@ -252,7 +248,6 @@ const INDUSTRIES = [
       ['1인 미용실·네일샵도 맡길 수 있나요?', '네. 1인 매장일수록 플레이스와 인스타그램처럼 비용이 적게 드는 채널부터 설계합니다.'],
       ['시술 영상 촬영도 해주나요?', '네. 무이 스튜디오(MUYI studio)가 매장에 방문해 시술·공간 영상을 촬영·편집합니다. 최소 계약 기간은 강요하지 않으며 3개월 단위로 성과를 점검합니다.'],
     ],
-    insight: 'naver-place-ranking',
   },
   {
     slug: 'academy',
@@ -294,7 +289,6 @@ const INDUSTRIES = [
       ['교습소·소규모 학원도 되나요?', '됩니다. 작은 곳일수록 플레이스와 지역 검색처럼 비용 효율이 높은 채널부터 설계합니다. 상담과 진단은 전국 어디서나 전화·화상으로 가능합니다.'],
       ['학원 마케팅 성과는 무엇으로 보나요?', '상담 신청 수와 등록 전환으로 보고 3개월 단위로 점검합니다. 최소 계약 기간은 강요하지 않습니다.'],
     ],
-    insight: 'local-business-first-step',
   },
   {
     slug: 'franchise',
@@ -337,7 +331,6 @@ const INDUSTRIES = [
       ['프랜차이즈 마케팅 비용은 얼마인가요?', '진단은 무료입니다. 지점 수와 채널 범위에 따라 달라 진단 후 범위별로 안내합니다. 매체 광고비는 지점당 대부분 월 10만 원대부터 시작할 수 있습니다.'],
       ['가맹점 모집 마케팅도 하나요?', 'COEX IFS 프랜차이즈 창업 박람회 릴스 채널을 운영했고, 창업 박람회 참가 브랜드 대상 광고 지원 프로그램도 운영합니다. 범위는 상담 때 안내합니다.'],
     ],
-    insight: 'pre-opening-marketing-checklist',
   },
   // 2026-12-21 추가: 구글 광고 '전문직(변호사·노무사·세무사)' 캠페인 전용 랜딩. 공개 사실만(전문직 고객 사례 수치 없음 → 상담 구조 사례 한가온만)
   {
@@ -381,14 +374,24 @@ const INDUSTRIES = [
       ['전문직 마케팅 비용은 얼마인가요?', '진단은 무료입니다. 매체 광고비는 업무 분야·지역 키워드 경쟁에 따라 다르며, 대행 수수료는 진단 후 범위에 따라 안내합니다. 최소 계약 기간은 강요하지 않습니다.'],
       ['진단을 받으면 무엇을 주나요?', '같은 지역 사무소 3곳 비교, 광고비가 새는 구간, 30일 실행 체크리스트를 드립니다. 비용은 0원이고 계약 의무가 없습니다.'],
     ],
-    insight: 'b2b-marketing-funnel',
   },
 ];
+
+// 칼럼 업종 분류(2026-12-21~): ARTICLES[].tags 에 아래 키를 달면 → /insights 업종 필터 + 그 업종 랜딩 하단 '최신 칼럼 3개' 카드에 자동으로 걸림
+//   local = 소상공인 공통(/local-business 기본), b2b = 기업(메인 /), 나머지 = 업종 랜딩 slug(/local-business/<slug>)
+//   카드 = 그 키가 달린 글 최신순 3개, 모자라면 같은 쪽(소상공인 → local, 전문직·기업 → b2b) 최신 글로 채움
+const B2B_SIDE = ['professional'];
+const TOPICS = {
+  local: { label: '소상공인 공통', url: '/local-business', side: 'local' },
+  ...Object.fromEntries(INDUSTRIES.map((p) => [p.slug, { label: p.label, url: `/local-business/${p.slug}`, side: B2B_SIDE.includes(p.slug) ? 'b2b' : 'local' }])),
+  b2b: { label: '기업·B2B', url: '/', side: 'b2b' },
+};
 
 // 칼럼: 원고 = scripts/insights/<slug>.md (첫 줄 '# 제목', 둘째 '*부제*', 본문). 브런치에 올린 뒤 brunch 에 주소를 넣으면 글 끝에 링크가 붙음
 const ARTICLES = [
   {
     slug: 'local-business-first-step',
+    tags: ['local', 'restaurant', 'cafe', 'hair-salon', 'clinic', 'pilates', 'academy', 'franchise'],
     cat: '사장님 마케팅 첫 단추',
     desc: '음식점·카페·미용실·병원·필라테스·학원·프랜차이즈 — 동네 가게 마케팅은 업종마다 무엇부터 해야 하는지 다릅니다. 네이버 플레이스·숏폼·지역 광고의 순서와 공개 비용 기준.',
     keywords: '소상공인 마케팅,동네 가게 마케팅,업종별 마케팅,네이버 플레이스,가게 홍보,숏폼 마케팅',
@@ -399,6 +402,7 @@ const ARTICLES = [
   },
   {
     slug: 'b2b-marketing-funnel',
+    tags: ['b2b', 'professional', 'clinic'],
     cat: '팔리는 구조를 설계하는 마케팅',
     desc: '광고 지표는 좋은데 문의가 늘지 않는다면 클릭 뒤 다섯 단계를 아무도 보지 않고 있는 겁니다. 목표 계약 수에서 거꾸로 세는 퍼널 설계와 대행사 리포트에 물어볼 세 가지 질문.',
     keywords: 'B2B 마케팅,퍼포먼스 마케팅,마케팅 퍼널,광고 대행사 리포트,전환율,마케팅 전략',
@@ -409,6 +413,7 @@ const ARTICLES = [
   },
   {
     slug: 'naver-place-ranking',
+    tags: ['local', 'restaurant', 'cafe', 'hair-salon', 'clinic', 'pilates', 'academy', 'franchise'],
     cat: '사장님 마케팅 첫 단추',
     desc: '네이버 플레이스 순위는 네이버가 정합니다. 상위노출 보장 영업을 조심해야 하는 이유와 사장님이 직접 점검할 플레이스 체크리스트 7가지, 순위 대신 봐야 할 숫자.',
     keywords: '네이버 플레이스 상위노출,플레이스 순위,스마트플레이스,네이버 지도 마케팅,가게 홍보,리뷰 관리',
@@ -419,6 +424,7 @@ const ARTICLES = [
   },
   {
     slug: 'pre-opening-marketing-checklist',
+    tags: ['local', 'restaurant', 'cafe', 'hair-salon', 'franchise'],
     cat: '사장님 마케팅 첫 단추',
     desc: '오픈하고 나서 마케팅을 시작하면 늦습니다. 예비 창업자를 위한 상권 마케팅 체크리스트 — 오픈 D-60 상권 검색부터 D-30 플레이스 등록, D-14 사진·숏폼 촬영, D+30 숫자 점검까지.',
     keywords: '창업 마케팅,오픈 준비,예비 창업자,상권 분석,네이버 플레이스 등록,가게 오픈 홍보',
@@ -429,6 +435,7 @@ const ARTICLES = [
   },
   {
     slug: 'shortform-views-to-visits',
+    tags: ['local', 'restaurant', 'cafe', 'hair-salon', 'pilates', 'franchise'],
     cat: '사장님 마케팅 첫 단추',
     desc: '릴스·쇼츠 조회수는 높은데 손님이 그대로라면 영상을 본 사람이 가게까지 오는 길이 끊긴 겁니다. 방문이 끊기는 세 지점과 매장 숏폼 체크리스트, 조회수 대신 봐야 할 숫자.',
     keywords: '매장 숏폼,숏폼 마케팅,릴스 마케팅,가게 홍보 영상,음식점 숏폼,숏폼 제작',
@@ -439,4 +446,4 @@ const ARTICLES = [
   },
 ];
 
-module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, ARTICLES };
+module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };

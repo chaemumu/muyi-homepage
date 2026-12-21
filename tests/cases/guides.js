@@ -78,7 +78,7 @@ module.exports = [
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'local-business.html');
       const ids = await page.$$eval('main > section, main > .fold > section', (ss) => ss.map((s) => s.id));
-      assert.deepEqual(ids, ['hero', 'pain', 'cred', 'creds', 'cases', 'studio', 'diag', 'cta', 'guide', 'faq'], '섹션 순서');
+      assert.deepEqual(ids, ['hero', 'pain', 'cred', 'creds', 'cases', 'studio', 'diag', 'cta', 'guide', 'faq', 'insights'], '섹션 순서');
       assert.ok(await page.isVisible('#gdt-cafe'), '탭은 보임');
       assert.ok(!(await page.isVisible('#guide-restaurant')), '상세 글은 접힘');
       assert.equal(await page.locator('#guide-restaurant .gd-q').count(), 1, '내용은 DOM에 그대로');
