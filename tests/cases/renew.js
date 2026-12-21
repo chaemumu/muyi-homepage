@@ -4,7 +4,7 @@ const { adminPage, writes } = require('../lib');
 
 const NOW = '2026-12-07T01:00:00Z';
 const day = (n) => new Date(Date.parse('2026-12-07') + n * 864e5).toISOString().slice(0, 10);
-const co = (id, name, owner, n) => ({ id, name, stage: '결제', run_status: '진행 중', manager_owner_name: owner, next_renew_due: day(n) });
+const co = (id, name, owner, n) => ({ id, name, stage: '결제', run_status: '진행 중', sales_owner_name: owner, next_renew_due: day(n) });
 const data = {
   companies: [co('c1', '가나다식당', '김동환', 3), co('c2', '라마바카페', '김동환', 20), co('c3', '사아자헤어', '유기림', -2), co('c4', '차카타치킨', null, 10), co('c5', '먼 업체', '김동환', 80)],
   renew_calls: [{ id: 'r1', company_id: 'c3', result: '확정', memo: '15회 재계약', created_by_name: '유기림', created_at: '2026-12-05T01:00:00Z' }],

@@ -40,7 +40,6 @@
     clients: [
       ['paid', '결제일', (c, ctx) => !ctx.paid.has(c.id)],
       ['sales', '영업 담당', (c) => !c.sales_owner && !c.sales_owner_name],
-      ['manager', '관리 담당', (c) => !c.manager_owner && !c.manager_owner_name],
       ['phone', '연락처', (c) => !c.phone && !c.store_phone],
       ['address', '주소', (c) => !c.address],
       ['svc', '구분', (c) => !c.service_type],
@@ -53,7 +52,7 @@
       ['category', '업종', (c) => !c.category],
     ],
   };
-  const COLS = 'id,name,address,phone,store_phone,category,service_type,customer_type,run_status,stage,sales_owner,sales_owner_name,manager_owner,manager_owner_name,last_paid_at,archived';
+  const COLS = 'id,name,address,phone,store_phone,category,service_type,customer_type,run_status,stage,sales_owner,sales_owner_name,last_paid_at,archived';
   let S = null;
 
   async function fetchAll(build) {
@@ -173,7 +172,7 @@
     name.append(el('button', { className: 'ck-name', text: c.name, title: '업체 상세 열기', onclick: () => { location.hash = '#co/' + c.id; } }),
       el('span', { className: 'ck-sub', text: [c.run_status, c.category].filter(Boolean).join(' · ') }));
     const cells = clients
-      ? [name, paidCell(c), ownerCell(c, 'sales_owner', 'sales_owner_name', '영업 담당'), ownerCell(c, 'manager_owner', 'manager_owner_name', '관리 담당'),
+      ? [name, paidCell(c), ownerCell(c, 'sales_owner', 'sales_owner_name', '영업 담당'),
         textCell(c, 'phone', '연락처', { tel: true }), textCell(c, 'address', '주소', { addr: true }), svcCell(c), ctCell(c)]
       : [name, ownerCell(c, 'sales_owner', 'sales_owner_name', '영업 담당'), textCell(c, 'phone', '연락처', { tel: true }), textCell(c, 'address', '주소', { addr: true }), catCell(c)];
     return el('tr', {}, cells);
@@ -195,7 +194,7 @@
     S.miss = new Map(S.rows.map((c) => [c.id, missOf(c)]));
     const list = visible();
     const clients = S.scope === 'clients';
-    const heads = clients ? ['업체', '결제일', '영업 담당', '관리 담당', '연락처', '주소', '구분', '고객 유형'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
+    const heads = clients ? ['업체', '결제일', '영업 담당', '연락처', '주소', '구분', '고객 유형'] : ['업체', '영업 담당', '연락처', '주소', '업종'];
     const body = list.length
       ? el('div', { className: 'ck-wrap card' }, el('table', { className: 'ck-tbl' }, [el('thead', {}, el('tr', {}, heads.map((h) => el('th', { text: h === '영업 담당' ? '영업 담당 👑' : h, title: h === '영업 담당' ? '마스터만 지정·변경' : '' })))), el('tbody', {}, list.slice(0, 300).map(rowOf))]))
       : el('div', { className: 'ck-empty card', text: '🎉 이 항목은 누락된 업체가 없습니다' });

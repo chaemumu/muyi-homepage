@@ -32,12 +32,12 @@
     "hash": "766af503c08ac452"
   },
   "assets/crm-check.js": {
-    "v": 5,
-    "hash": "450dd10b49e67cd0"
+    "v": 6,
+    "hash": "4f7cf546f5d9d4b9"
   },
   "assets/crm-companies.js": {
-    "v": 36,
-    "hash": "7bc0fca1812878f6"
+    "v": 37,
+    "hash": "5d75731be9ffc176"
   },
   "assets/crm-import.js": {
     "v": 3,
@@ -48,8 +48,8 @@
     "hash": "4b93a17cb2bfc302"
   },
   "assets/crm-renew.js": {
-    "v": 1,
-    "hash": "b2b890f82d14d17e"
+    "v": 2,
+    "hash": "9b44a24644235557"
   },
   "assets/crm-rounds.js": {
     "v": 2,
