@@ -23,12 +23,14 @@
     { "source": "/industry/hair-salon.html", "destination": "/local-business/hair-salon", "permanent": true },
     { "source": "/industry/academy.html", "destination": "/local-business/academy", "permanent": true },
     { "source": "/industry/franchise.html", "destination": "/local-business/franchise", "permanent": true },
+    { "source": "/industry/professional.html", "destination": "/local-business/professional", "permanent": true },
     { "source": "/insights/index.html", "destination": "/insights", "permanent": true },
     { "source": "/insights/local-business-first-step.html", "destination": "/insights/local-business-first-step", "permanent": true },
     { "source": "/insights/b2b-marketing-funnel.html", "destination": "/insights/b2b-marketing-funnel", "permanent": true },
     { "source": "/insights/naver-place-ranking.html", "destination": "/insights/naver-place-ranking", "permanent": true },
     { "source": "/insights/pre-opening-marketing-checklist.html", "destination": "/insights/pre-opening-marketing-checklist", "permanent": true },
-    { "source": "/insights/shortform-views-to-visits.html", "destination": "/insights/shortform-views-to-visits", "permanent": true }
+    { "source": "/insights/shortform-views-to-visits.html", "destination": "/insights/shortform-views-to-visits", "permanent": true },
+    { "source": "/insights/naver-review-reply.html", "destination": "/insights/naver-review-reply", "permanent": true }
   ],
   "rewrites": [
     { "source": "/local-business", "destination": "/local-business.html" },
@@ -47,12 +49,14 @@
     { "source": "/local-business/hair-salon", "destination": "/industry/hair-salon.html" },
     { "source": "/local-business/academy", "destination": "/industry/academy.html" },
     { "source": "/local-business/franchise", "destination": "/industry/franchise.html" },
+    { "source": "/local-business/professional", "destination": "/industry/professional.html" },
     { "source": "/insights", "destination": "/insights/index.html" },
     { "source": "/insights/local-business-first-step", "destination": "/insights/local-business-first-step.html" },
     { "source": "/insights/b2b-marketing-funnel", "destination": "/insights/b2b-marketing-funnel.html" },
     { "source": "/insights/naver-place-ranking", "destination": "/insights/naver-place-ranking.html" },
     { "source": "/insights/pre-opening-marketing-checklist", "destination": "/insights/pre-opening-marketing-checklist.html" },
-    { "source": "/insights/shortform-views-to-visits", "destination": "/insights/shortform-views-to-visits.html" }
+    { "source": "/insights/shortform-views-to-visits", "destination": "/insights/shortform-views-to-visits.html" },
+    { "source": "/insights/naver-review-reply", "destination": "/insights/naver-review-reply.html" }
   ],
   "headers": [
     {

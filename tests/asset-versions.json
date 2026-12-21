@@ -64,19 +64,19 @@
     "hash": "d342fe94edf8b56a"
   },
   "assets/lp.css": {
-    "v": 1,
-    "hash": "2552862e37c1d167"
+    "v": 2,
+    "hash": "e948edfbeac8c67f"
   },
   "assets/lp.js": {
     "v": 2,
     "hash": "9bc0ae33620f5512"
   },
   "assets/muyi-monitor.js": {
-    "v": 2,
-    "hash": "369400b2a2b0b652"
+    "v": 3,
+    "hash": "a52402862dff8144"
   },
   "assets/muyi-track.js": {
-    "v": 3,
-    "hash": "d8b011ad74b8e9fb"
+    "v": 5,
+    "hash": "1dde369e6c57696b"
   }
 }
