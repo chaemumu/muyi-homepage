@@ -68,7 +68,7 @@
     const box = el('div', { className: 'cat-pick' });
     const paint = () => box.replaceChildren(...CATS.map(([g, list]) => el('div', { className: 'cat-g' }, [el('span', { className: 'cat-gn', text: g }),
       ...list.map((c) => el('button', { type: 'button', className: 'chip' + (val === c ? ' on' : ''), text: c, onclick: () => { val = val === c ? '' : c; raw = val; paint(); } }))])),
-      raw && raw !== val ? el('div', { className: 'hint', text: `네이버 업종: ${raw}` }) : null);
+      ...(raw && raw !== val ? [el('div', { className: 'hint', text: `네이버 업종: ${raw}` })] : []));
     paint();
     return { el: box, get value() { return val || null; }, set(v) { raw = v || ''; val = catOf(v); paint(); } };
   }
@@ -394,7 +394,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
 
 
   const countCache = new Map(); // 같은 조건 건수 30초 재사용 (저장하면 비움)
-  const bust = () => countCache.clear();
+  let brandCache = null;
+  const bust = () => { countCache.clear(); brandCache = null; };
   async function reload() {
     const M = MODES[state.mode], tok = (state.tok = (state.tok || 0) + 1);
     state.rows = []; state.offset = 0; state.done = false;
@@ -1474,13 +1475,20 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     }
   }
   // 계약 업체 등록 창 브랜드 칸 자동완성: 기존 브랜드 목록(<datalist id=crm-brand-list>)을 창을 열 때 채움
-  // shortcut: 브랜드 있는 업체 1,000곳까지만 목록에 — 넘으면 fetchAll로
   async function brandList(input) {
     input.setAttribute('list', 'crm-brand-list');
     let dl = document.getElementById('crm-brand-list');
     if (!dl) { dl = el('datalist', { id: 'crm-brand-list' }); document.body.append(dl); }
-    const { data } = await sb.from('companies').select('brand').not('brand', 'is', null).order('brand').limit(1000);
-    dl.replaceChildren(...[...new Set((data || []).map((r) => String(r.brand || '').trim()).filter(Boolean))].map((b) => el('option', { value: b })));
+    brandCache ||= (async () => {
+      const out = [];
+      for (let from = 0; ; from += 1000) { // Supabase 1,000줄 상한 → 이어 읽기
+        const { data, error } = await sb.from('companies').select('brand').not('brand', 'is', null).order('id').range(from, from + 999);
+        if (error || !data) break;
+        out.push(...data); if (data.length < 1000) break;
+      }
+      return [...new Set(out.map((r) => String(r.brand || '').trim()).filter(Boolean))].sort();
+    })();
+    dl.replaceChildren(...(await brandCache).map((b) => el('option', { value: b })));
   }
   // ── 가망 등록 / 현장 상담 (휴대폰에서도 빠르게) ──
   function layerOf(title, bodyKids, footKids) {

@@ -25,6 +25,7 @@ module.exports = [
       assert.equal(await brand.getAttribute('list'), 'crm-brand-list');
       await p.waitForFunction(() => document.querySelectorAll('#crm-brand-list option').length === 2);
       assert.deepEqual(await p.$$eval('#crm-brand-list option', (o) => o.map((x) => x.value).sort()), ['가나다식당', '라마바']);
+      assert.ok(!/null/.test(await box.locator('.cat-pick').textContent()), '업종 칸에 null 글자 없음');
       await box.locator('input[placeholder="업체명 (네이버 링크로 자동)"]').fill('새 업체 테스트');
       await brand.fill('  새브랜드 ');
       await box.locator('label', { hasText: '대표 연락처' }).locator('input').fill('01012345678');
@@ -55,6 +56,17 @@ module.exports = [
       await box.locator('button', { hasText: /^재계약 등록$/ }).click(); await p.waitForTimeout(800);
       const up = (await writes(p, 'companies')).find((x) => x.op === 'update' && x.payload.stage === '결제');
       assert.ok(up && !('brand' in up.payload), '업체 브랜드 그대로');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '브랜드 자동완성: 브랜드 업체 1,000곳 넘어도 전부 목록에',
+    async run({ browser, base }) {
+      const companies = Array.from({ length: 1005 }, (_, i) => ({ id: 'b' + String(i).padStart(4, '0'), name: '업체' + i, brand: '브랜드' + i, stage: '결제', run_status: '진행 중' }));
+      const p = await adminPage(browser, base, { data: { ...DATA, companies }, hash: '#clients' });
+      const add = p.locator('button', { hasText: /^\+ 계약 업체 등록$/ });
+      await add.waitFor({ timeout: 8000 }); await add.click();
+      await p.waitForFunction(() => document.querySelectorAll('#crm-brand-list option').length === 1005, null, { timeout: 8000 });
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
