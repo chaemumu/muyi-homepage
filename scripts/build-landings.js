@@ -9,7 +9,7 @@ const D = require('./landings-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
-const V = { css: 2, js: 2, monitor: 2, track: 4 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const V = { css: 2, js: 2, monitor: 3, track: 5 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -114,11 +114,10 @@ function industryPage(p) {
   const url = `/local-business/${p.slug}`;
   const cases = (p.cases || []).map((k) => D.CASES[k]);
   const others = D.INDUSTRIES.filter((x) => x !== p);
-  const art = D.ARTICLES.find((a) => a.slug === p.insight);
-  const artTitle = art ? mdTitle(art.slug) : '';
+  const cols = columnsFor(p.slug);
   const graph = [
     ORG,
-    { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: p.title, description: p.desc, inLanguage: 'ko-KR', isPartOf: { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'MUYI' }, about: { '@id': `${SITE + url}#service` }, dateModified: D.UPDATED, primaryImageOfPage: `${SITE}/assets/og/${p.og}.png` },
+    { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: p.title, description: p.desc, inLanguage: 'ko-KR', isPartOf: { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'MUYI' }, about: { '@id': `${SITE + url}#service` }, dateModified: D.UPDATED, primaryImageOfPage: `${SITE}/assets/og/${p.og}.png`, significantLink: cols.map((a) => `${SITE}/insights/${a.slug}`) },
     crumbs([['MUYI', '/'], ['소상공인 마케팅', '/local-business'], [`${p.label} 마케팅`, url]]),
     { '@type': 'Service', '@id': `${SITE + url}#service`, name: `${p.label} 마케팅 대행`, serviceType: `${p.label} 마케팅`, provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: '대한민국' }, description: strip(p.sub),
       offers: [
@@ -228,12 +227,78 @@ function industryPage(p) {
 <section id="more" class="sec" style="padding-top:0">
   <div class="wrap">
     <h2 class="h2 rv" style="font-size:clamp(1.3rem,3.4vw,1.7rem)">다른 업종 · 더 읽을거리</h2>
-    <div class="more">${others.map((o) => `<a class="rv" href="/local-business/${o.slug}"><span>${esc(o.label)} 마케팅<small>${esc(strip(o.h1))}</small></span></a>`).join('')}<a class="rv" href="/local-business#guide"><span>업종별 마케팅 가이드<small>카페·미용실·학원·프랜차이즈 포함 8개 업종</small></span></a>${art ? `<a class="rv" href="/insights/${art.slug}"><span>칼럼<small>${esc(artTitle)}</small></span></a>` : ''}</div>
+    <div class="more">${others.map((o) => `<a class="rv" href="/local-business/${o.slug}"><span>${esc(o.label)} 마케팅<small>${esc(strip(o.h1))}</small></span></a>`).join('')}<a class="rv" href="/local-business#guide"><span>업종별 마케팅 가이드<small>카페·미용실·학원·프랜차이즈 포함 8개 업종</small></span></a></div>
   </div>
 </section>
+${colSection({ key: p.slug, h: `${p.label} 마케팅 칼럼`, list: cols })}
 </main>
 <div id="mbar"><a href="#cta" class="m-p">무료 진단받기</a><a href="${KAKAO}" target="_blank" rel="noopener" class="m-g">카카오톡</a></div>
 ` + footer(false);
+}
+
+/* ───────── 업종별 칼럼 카드 (랜딩 하단, 폼 아래 — 본문은 넣지 않고 제목·부제·링크만) ───────── */
+// 분류 키 = D.TOPICS (landings-data.js). 새 글은 tags 만 달면 여기서 자동 반영. 같은 쪽 글이 모자라면 3개보다 적게(엉뚱한 업종 글로 채우지 않음)
+for (const a of D.ARTICLES) for (const t of a.tags || []) if (!D.TOPICS[t]) throw new Error(`${a.slug}: 모르는 업종 태그 '${t}' (landings-data.js TOPICS)`);
+const byNew = () => D.ARTICLES.map((a, i) => ({ a, i })).sort((x, y) => y.a.date.localeCompare(x.a.date) || y.i - x.i).map((x) => x.a);
+function columnsFor(key, n = 3) {
+  const side = D.TOPICS[key].side;
+  const all = byNew();
+  const pick = [];
+  for (const f of [(a) => a.tags.includes(key), (a) => a.tags.includes(side)]) for (const a of all) if (pick.length < n && !pick.includes(a) && f(a)) pick.push(a);
+  return pick;
+}
+const COL_CSS = `<style>
+.icol-s{padding:clamp(48px,8vw,88px) 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}
+.icol-w{max-width:var(--max,1180px);margin:0 auto;padding:0 var(--gut,clamp(20px,4vw,40px))}
+.icol-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.icol-ey{display:block;font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand,#EE4E00)}
+.icol-hd h2{font-size:clamp(1.3rem,3.4vw,1.75rem);font-weight:800;letter-spacing:-.03em;line-height:1.3;margin:.4rem 0 0}
+.icol-all{font-size:.88rem;font-weight:700;color:inherit;text-decoration:none;opacity:.75;transition:opacity .2s,color .2s}
+.icol-all:hover{opacity:1;color:var(--brand,#EE4E00)}
+.icol-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:24px}
+.icol-c{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:14px;border:1px solid var(--line-str,rgba(127,127,127,.28));color:inherit;text-decoration:none;transition:border-color .25s,transform .35s cubic-bezier(.16,1,.3,1),background .25s}
+.icol-c[hidden]{display:none}
+.icol-c:hover,.icol-c:focus-visible{border-color:var(--brand,#EE4E00);transform:translateY(-3px);background:var(--brand-tint,rgba(238,78,0,.08))}
+.icol-m{font-size:.76rem;font-weight:700;color:var(--brand,#EE4E00)}
+.icol-m time{font-weight:400;opacity:.7;margin-left:6px;color:var(--text-mute,inherit)}
+.icol-c h3{font-size:1.06rem;font-weight:800;line-height:1.42;letter-spacing:-.02em;margin:0}
+.icol-c p{font-size:.88rem;line-height:1.6;margin:0;color:var(--text-sub,inherit);opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.icol-go{margin-top:auto;padding-top:6px;font-size:.84rem;font-weight:700}
+.icol-go::after{content:" →";color:var(--brand,#EE4E00);display:inline-block;transition:transform .25s}
+.icol-c:hover .icol-go::after{transform:translateX(4px)}
+html.lp-only #insights{display:none!important}
+.icol-main{padding:4px 0 18px;border-top:0}
+.icol-main .icol-w{max-width:none;padding:0}
+.icol-main .icol-hd{align-items:center}
+.icol-main .icol-ey{display:none}
+.icol-main .icol-hd h2{font-size:.95rem;margin:0}
+.icol-main .icol-all{font-size:.8rem}
+.icol-main .icol-g{margin-top:10px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.icol-main .icol-c{padding:12px 16px;gap:4px;border-radius:10px;border-color:rgba(10,10,26,.1)}
+.icol-main .icol-c:hover{background:rgba(30,16,199,.04);border-color:#1E10C7}
+.icol-main .icol-m{color:#1E10C7;font-size:.7rem}
+.icol-main .icol-c h3{font-size:.9rem}
+.icol-main .icol-c p,.icol-main .icol-go{display:none}
+</style>`;
+const colCard = (a, ks, off) => {
+  const m = md(mdSrc(a.slug));
+  return `<a class="icol-c" href="/insights/${a.slug}"${ks ? ` data-k="${ks.join(' ')}"` : ''}${off ? ' hidden' : ''}><span class="icol-m">${esc(a.cat)}<time datetime="${a.date}">${kdate(a.date)}</time></span><h3>${esc(m.title)}</h3><p>${esc(m.sub)}</p><span class="icol-go">칼럼 읽기</span></a>`;
+};
+// list = 보여 줄 글 / keys(선택) = 화면에서 업종을 바꿀 수 있는 페이지(local-business ?biz=)용: 업종별 상위 3개를 모두 넣고 data-k로 켜고 끔
+function colSection({ key, h, list, keys, cls = '' }) {
+  let cards;
+  if (keys) {
+    const map = new Map();
+    for (const k of keys) for (const a of columnsFor(k)) map.set(a, [...(map.get(a) || []), k]);
+    cards = byNew().filter((a) => map.has(a)).map((a) => colCard(a, map.get(a), !map.get(a).includes(key))).join('');
+  } else cards = list.map((a) => colCard(a)).join('');
+  return `<section id="insights" class="icol-s${cls}" aria-labelledby="icol-h">
+${COL_CSS}
+<div class="icol-w">
+  <div class="icol-hd"><div><span class="icol-ey">Insights</span><h2 id="icol-h">${esc(h)}</h2></div><a class="icol-all" href="/insights#t-${key}">칼럼 전체 보기 →</a></div>
+  <div class="icol-g">${cards}</div>
+</div>
+</section>`;
 }
 
 /* ───────── 칼럼 ───────── */
@@ -335,7 +400,7 @@ function articlePage(a) {
     ORG, AUTHOR,
     { '@type': 'BlogPosting', '@id': `${SITE + url}#article`, headline: m.title, alternativeHeadline: m.sub, description: a.desc, inLanguage: 'ko-KR',
       datePublished: a.date, dateModified: a.updated || a.date, author: { '@id': `${SITE}/#ceo` }, publisher: { '@id': `${SITE}/#organization` },
-      image: `${SITE}/assets/og/${a.og}.png`, mainEntityOfPage: SITE + url, articleSection: a.cat, keywords: a.keywords, isPartOf: { '@id': `${SITE}/insights#blog` },
+      image: `${SITE}/assets/og/${a.og}.png`, mainEntityOfPage: SITE + url, articleSection: a.cat, keywords: a.keywords, about: a.tags.map((t) => ({ '@type': 'Thing', name: D.TOPICS[t].label })), isPartOf: { '@id': `${SITE}/insights#blog` },
       ...(a.brunch ? { sameAs: a.brunch } : {}) },
     crumbs([['MUYI', '/'], ['마케팅 칼럼', '/insights'], [m.title, url]]),
   ];
@@ -368,6 +433,7 @@ ${midBanner(m.html, a)}
         <p>${esc(a.cta.p)}</p>
         <a class="btn btn-p" href="${a.cta.href}">${esc(a.cta.label)}${ARROW}</a>
       </section>
+      <p class="art-tags" style="margin-top:28px;font-size:.88rem;color:var(--text-sub)">이 칼럼이 맞는 업종: ${a.tags.map((t) => `<a class="tlink" href="${D.TOPICS[t].url}">${esc(D.TOPICS[t].label)}</a>`).join(' · ')}</p>
       <h2 class="h2" style="font-size:1.25rem;margin-top:48px">함께 보면 좋은 페이지</h2>
       <div class="more">${a.related.map(([h, t]) => `<a href="${h}"><span>${esc(t)}</span></a>`).join('')}</div>
     </div>
@@ -380,13 +446,14 @@ ${midBanner(m.html, a)}
 
 function hubPage() {
   const url = '/insights';
-  const items = D.ARTICLES.map((a) => ({ a, m: md(mdSrc(a.slug)) }));
+  const items = byNew().map((a) => ({ a, m: md(mdSrc(a.slug)) }));
+  const used = Object.keys(D.TOPICS).filter((k) => D.ARTICLES.some((a) => a.tags.includes(k)));
   const title = '마케팅 칼럼 | 소상공인·기업 마케팅 실전 가이드 — MUYI';
   const desc = '무이코퍼레이션 대표 이채원이 쓰는 마케팅 칼럼. 동네 가게의 네이버 플레이스·숏폼·지역 광고 순서부터 기업의 광고 퍼널 설계까지, 현장에서 바로 쓰는 체크리스트.';
   const graph = [
     ORG, AUTHOR,
     { '@type': 'Blog', '@id': `${SITE}/insights#blog`, url: SITE + url, name: 'MUYI 마케팅 칼럼', description: desc, inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#organization` },
-      blogPost: items.map(({ a, m }) => ({ '@type': 'BlogPosting', headline: m.title, url: `${SITE}/insights/${a.slug}`, datePublished: a.date, author: { '@id': `${SITE}/#ceo` } })) },
+      blogPost: items.map(({ a, m }) => ({ '@type': 'BlogPosting', headline: m.title, url: `${SITE}/insights/${a.slug}`, datePublished: a.date, author: { '@id': `${SITE}/#ceo` }, about: a.tags.map((t) => ({ '@type': 'Thing', name: D.TOPICS[t].label })) })) },
     crumbs([['MUYI', '/'], ['마케팅 칼럼', url]]),
   ];
   return head({ title, desc, keywords: '마케팅 칼럼,소상공인 마케팅,B2B 마케팅,네이버 플레이스,숏폼 마케팅,마케팅 퍼널', url, og: 'insights', ogAlt: 'MUYI 마케팅 칼럼', graph, wa: WA.main, light: true }) + `<header id="hd">
@@ -404,7 +471,9 @@ function hubPage() {
 </section>
 <section class="sec" style="padding-top:8px">
   <div class="wrap">
-    <div class="ins-list">${items.map(({ a, m }, i) => `<a class="ins-card rv d${i % 3}" href="/insights/${a.slug}"><span class="ins-cat">${esc(a.cat)}<br><time datetime="${a.date}" style="color:var(--text-mute);font-weight:400">${kdate(a.date)}</time></span><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p></div><span class="go" aria-hidden="true">${ARROW}</span></a>`).join('')}</div>
+    <nav class="ins-tags" id="insTags" aria-label="업종별 칼럼"><a href="/insights" data-t="" aria-current="true">전체 <small>${items.length}</small></a>${used.map((k) => `<a href="/insights#t-${k}" data-t="${k}">${esc(D.TOPICS[k].label)} <small>${items.filter(({ a }) => a.tags.includes(k)).length}</small></a>`).join('')}</nav>
+    <div class="ins-list" id="insList">${items.map(({ a, m }, i) => `<a class="ins-card rv d${i % 3}" href="/insights/${a.slug}" data-tags="${a.tags.join(' ')}"><span class="ins-cat">${esc(a.cat)}<br><time datetime="${a.date}" style="color:var(--text-mute);font-weight:400">${kdate(a.date)}</time></span><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p><span class="ins-tg">${a.tags.map((t) => esc(D.TOPICS[t].label)).join(' · ')}</span></div><span class="go" aria-hidden="true">${ARROW}</span></a>`).join('')}</div>
+    <p class="lead" id="insEmpty" hidden style="margin-top:24px">이 업종 칼럼은 준비 중입니다. 아래 소상공인 공통 칼럼부터 읽어 보세요.</p>
     <div class="more" style="margin-top:56px">
       <a class="rv" href="/local-business#cta"><span>소상공인 무료 매장 진단<small>광고비 누수 리포트 · 경쟁사 3곳 비교 · 30일 체크리스트</small></span></a>
       ${D.INDUSTRIES.map((p) => `<a class="rv" href="/local-business/${p.slug}"><span>${esc(p.label)} 마케팅<small>${esc(strip(p.h1))}</small></span></a>`).join('')}
@@ -412,8 +481,49 @@ function hubPage() {
     </div>
   </div>
 </section>
+<style>
+.ins-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ins-tags a{padding:8px 14px;border-radius:999px;border:1px solid var(--line-str);font-size:.86rem;font-weight:700;text-decoration:none;transition:background .2s,border-color .2s,color .2s}
+.ins-tags a small{font-weight:400;opacity:.65;margin-left:2px}
+.ins-tags a:hover{border-color:var(--blue)}
+.ins-tags a[aria-current="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.ins-tg{display:block;margin-top:10px;font-size:.76rem;color:var(--text-mute)}
+.ins-card[hidden]{display:none}
+@media (max-width:640px){.ins-tags{flex-wrap:nowrap;overflow-x:auto;margin:8px calc(-1 * var(--gut)) 0;padding:0 var(--gut) 4px;scrollbar-width:none}.ins-tags::-webkit-scrollbar{display:none}.ins-tags a{flex:0 0 auto}}
+</style>
+<script>
+(function(){var nav=document.getElementById('insTags'),cards=[].slice.call(document.querySelectorAll('#insList .ins-card')),empty=document.getElementById('insEmpty');
+function show(t){var n=0;cards.forEach(function(c){var on=!t||(' '+c.getAttribute('data-tags')+' ').indexOf(' '+t+' ')>-1;c.hidden=!on;if(on)n++;});
+[].forEach.call(nav.querySelectorAll('a'),function(a){a.setAttribute('aria-current',a.getAttribute('data-t')===t?'true':'false');});
+empty.hidden=n>0;if(!n)cards.forEach(function(c){if((' '+c.getAttribute('data-tags')+' ').indexOf(' local ')>-1)c.hidden=false;});}
+function fromHash(){var m=location.hash.match(/^#t-([a-z0-9-]+)$/);show(m?m[1]:'');}
+nav.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;e.preventDefault();var t=a.getAttribute('data-t');history.replaceState(null,'',t?'#t-'+t:location.pathname);show(t);});
+window.addEventListener('hashchange',fromHash);fromHash();})();
+</script>
 </main>
 ` + footer(true);
+}
+
+/* 손으로 쓰는 페이지(local-business.html · index.html)의 칼럼 카드 구간: <!-- insights:start --> … <!-- insights:end --> 만 다시 씀 */
+const LB_KEYS = ['local', 'restaurant', 'cafe', 'hair-salon', 'clinic', 'pilates', 'academy', 'professional', 'franchise'];
+// local-business ?biz= 값 · 업종 탭(data-k) → 칼럼 분류 키
+const LB_MAP = { fnb: 'restaurant', restaurant: 'restaurant', food: 'restaurant', cafe: 'cafe', clinic: 'clinic', hospital: 'clinic', medical: 'clinic', beauty: 'hair-salon', hair: 'hair-salon', salon: 'hair-salon', 'hair-salon': 'hair-salon', fitness: 'pilates', gym: 'pilates', pt: 'pilates', pilates: 'pilates', edu: 'academy', academy: 'academy', pro: 'professional', law: 'professional', lawyer: 'professional', tax: 'professional', labor: 'professional', professional: 'professional', franchise: 'franchise' };
+function regions() {
+  const lb = colSection({ key: 'local', h: '업종별 마케팅 칼럼', keys: LB_KEYS }) + `
+<script>
+(function(){var s=document.getElementById('insights');if(!s)return;var M=${json(LB_MAP)},all=s.querySelector('.icol-all');
+function show(k){var t=M[k]||'local';if(!s.querySelector('.icol-c[data-k~="'+t+'"]'))t='local';[].forEach.call(s.querySelectorAll('.icol-c'),function(c){c.hidden=(' '+c.getAttribute('data-k')+' ').indexOf(' '+t+' ')<0;});all.href='/insights#t-'+t;}
+show((new URLSearchParams(location.search).get('biz')||'').toLowerCase());
+var tabs=document.getElementById('bizTabs');if(tabs)tabs.addEventListener('click',function(e){var b=e.target.closest('.bt-b');if(b)show(b.getAttribute('data-k'));});})();
+</script>`;
+  const main = colSection({ key: 'b2b', h: '광고비를 쓰기 전에 읽는 마케팅 칼럼', list: columnsFor('b2b'), cls: ' icol-main' });
+  const put = (f, html) => {
+    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const re = /<!-- insights:start[^>]*-->[\s\S]*?<!-- insights:end -->/;
+    if (!re.test(src)) throw new Error(`${f}: <!-- insights:start --> 표시 없음`);
+    return src.replace(re, () => `<!-- insights:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->\n${html}\n<!-- insights:end -->`);
+  };
+  return { 'local-business.html': put('local-business.html', lb), 'index.html': put('index.html', main) };
 }
 
 function build() {
@@ -425,10 +535,10 @@ function build() {
 }
 
 if (require.main === module) {
-  for (const [f, html] of Object.entries(build())) {
+  for (const [f, html] of Object.entries({ ...build(), ...regions() })) {
     fs.mkdirSync(path.dirname(path.join(ROOT, f)), { recursive: true });
     fs.writeFileSync(path.join(ROOT, f), html);
     console.log('wrote', f, (html.length / 1024).toFixed(1) + 'KB');
   }
 }
-module.exports = { build, md };
+module.exports = { build, regions, md, columnsFor };

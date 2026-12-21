@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { build } = require('../../scripts/build-landings');
+const { build, regions, columnsFor } = require('../../scripts/build-landings');
 const D = require('../../scripts/landings-data');
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -121,7 +121,7 @@ module.exports = [
         await page.context().close();
       }
       const hub = await open(browser, base, 'insights/index.html', { width: 360, height: 800 });
-      assert.deepEqual(await hub.$$eval('.ins-card', (as) => as.map((x) => x.getAttribute('href'))), D.ARTICLES.map((a) => `/insights/${a.slug}`));
+      assert.deepEqual((await hub.$$eval('.ins-card', (as) => as.map((x) => x.getAttribute('href')))).sort(), D.ARTICLES.map((a) => `/insights/${a.slug}`).sort());
       assert.deepEqual(hub.errors, []);
       await hub.context().close();
     },
@@ -143,6 +143,42 @@ module.exports = [
         for (const [tag] of html.matchAll(/<img [^>]*>/g)) assert.ok(/width="\d+" height="\d+"/.test(tag) || /muyi-mark/.test(tag), `${a.slug}: 크기 없는 그림 ${tag}`);
         if ((html.match(/<h2 id="s\d+"/g) || []).length >= 3) assert.equal((html.match(/class="mid-cta"/g) || []).length, 1, `${a.slug}: 중간 배너`);
       }
+    },
+  },
+  {
+    name: '업종별 칼럼: 태그 유효 · 업종 랜딩 하단 카드 = 최신 같은 업종 글 · 허브 필터 · local-business ?biz= · 메인',
+    run: async ({ browser, base }) => {
+      for (const a of D.ARTICLES) { assert.ok(a.tags && a.tags.length, `${a.slug} tags 없음`); for (const t of a.tags) assert.ok(D.TOPICS[t], `${a.slug} 모르는 태그 ${t}`); }
+      for (const [f, html] of Object.entries(regions())) assert.equal(read(f), html, `${f} 칼럼 구간 바뀜 — node scripts/build-landings.js`);
+      // 카드: 그 업종 태그 글이 먼저, 최대 3개, 칼럼 본문은 안 들어감(폼 아래)
+      for (const p of D.INDUSTRIES) {
+        const want = columnsFor(p.slug);
+        assert.ok(want.length >= 1 && want.length <= 3);
+        assert.ok(want[0].tags.includes(p.slug) || want[0].tags.includes(D.TOPICS[p.slug].side), `${p.slug} 첫 카드 업종 불일치`);
+        const page = await open(browser, base, `industry/${p.slug}.html`, { width: 360, height: 800 });
+        const info = await page.evaluate(() => ({ hrefs: [...document.querySelectorAll('#insights .icol-c')].map((x) => x.getAttribute('href')), afterForm: !!(document.getElementById('cta').compareDocumentPosition(document.getElementById('insights')) & 4), prose: !!document.querySelector('#insights .prose'), sw: document.documentElement.scrollWidth }));
+        assert.deepEqual(info.hrefs, want.map((a) => `/insights/${a.slug}`), p.slug);
+        assert.ok(info.afterForm && !info.prose && info.sw <= 360, `${p.slug} 위치·넘침`);
+        await page.context().close();
+      }
+      const hub = await open(browser, base, 'insights/index.html#t-professional', { width: 390, height: 800 });
+      const vis = await hub.$$eval('.ins-card:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
+      assert.ok(vis.length >= 1 && vis.every((h) => D.ARTICLES.find((a) => `/insights/${a.slug}` === h).tags.includes('professional')));
+      assert.ok(await hub.evaluate(() => document.documentElement.scrollWidth <= 390));
+      await hub.click('#insTags a[data-t=""]');
+      assert.equal(await hub.$$eval('.ins-card:not([hidden])', (as) => as.length), D.ARTICLES.length);
+      assert.deepEqual(hub.errors, []);
+      await hub.context().close();
+      for (const [q, key] of [['', 'local'], ['?biz=clinic', 'clinic'], ['?biz=pro', 'professional']]) {
+        const lb = await open(browser, base, 'local-business.html' + q, { width: 360, height: 800 });
+        const shown = await lb.$$eval('#insights .icol-c:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
+        assert.deepEqual(shown.sort(), columnsFor(key).map((a) => `/insights/${a.slug}`).sort(), `local-business${q}`);
+        assert.equal(await lb.getAttribute('#insights .icol-all', 'href'), `/insights#t-${key}`);
+        assert.ok(await lb.evaluate(() => document.documentElement.scrollWidth <= 360));
+        await lb.context().close();
+      }
+      const main = read('index.html');
+      for (const a of columnsFor('b2b')) assert.ok(main.includes(`href="/insights/${a.slug}"`), `메인 카드 ${a.slug}`);
     },
   },
 ];

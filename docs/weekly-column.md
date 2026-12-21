@@ -34,7 +34,11 @@
    - 다듬은 뒤 분량(2,500~4,000자) 다시 확인
    - report.md에 '품질 점검 완료' + 확인한 출처 주소 + 주요 수정 3줄 이내
 4. `scripts/landings-data.js` `ARTICLES` 끝에 항목 추가 (slug·cat·desc·keywords·date=월요일 날짜·og=`insight-<slug>`·cta·related·brunch:''). 소상공인 글 cta = `/local-business#cta`, 기업 글 = `/`. related는 실제 있는 주소만
-5. `node scripts/build-landings.js` → `insights/<slug>.html`·`insights/index.html` 생성
+   - **`tags` 필수 (업종 분류, 2026-12-21~)**: `landings-data.js` `TOPICS` 키만 — `local`(소상공인 공통) · `restaurant` · `cafe` · `hair-salon` · `clinic` · `pilates` · `academy` · `franchise` · `professional`(변호사·노무사·세무사) · `b2b`(기업). 글이 실제로 도움이 되는 업종만 단다(전 업종 일괄 태그 금지). 소상공인 일반론이면 `local` + 해당 업종들, 기업 글은 `b2b`(+ 상담형이면 `professional`)
+   - 태그만 달면 자동 반영: `/insights` 업종 필터 · 각 업종 랜딩(`/local-business/<slug>`) 폼 아래 '최신 칼럼 3개' · `/local-business` 하단(?biz= 업종 따라 바뀜) · 메인(/) 문의 아래(`b2b`). 카드는 그 업종 최신순, 모자라면 같은 쪽(`local`/`b2b`) 최신 글로 채움(다른 쪽 글로는 안 채움)
+   - 칼럼 본문은 랜딩에 넣지 않는다(카드 = 제목·부제·링크만, 랜딩 가볍게)
+   - 주제 고를 때 카드가 1개뿐인 업종(현재 `professional`·`b2b`, `academy` 2개)을 우선 채운다
+5. `node scripts/build-landings.js` → `insights/<slug>.html`·`insights/index.html`·업종 랜딩 + `local-business.html`·`index.html`의 `<!-- insights:start -->` 구간까지 다시 씀(같이 커밋)
 6. OG 이미지: `npm pack @fontsource/noto-sans-kr@5.1.1` → 압축 풀기 → `FONT_DIR=<package 폴더> node scripts/og-images.js` (임시 폴더는 저장소 밖에)
 6-1. 카드 그림(3-0)도 같은 FONT_DIR로 `node scripts/insight-cards.js <slug>` → `node scripts/build-landings.js` 다시
 7. 주소 연결: `vercel.json` redirects(`/insights/<slug>.html` → `/insights/<slug>`)·rewrites(반대), `sitemap.xml`(기존 insights 항목 형식, lastmod=날짜), `llms.txt` 칼럼 목록에 한 줄
@@ -47,7 +51,7 @@
 - 숫자는 공개된 값만: **팀원 평균 마케팅 경력 10년+ · 누적 클라이언트 2,800곳+ · 무이 스튜디오 촬영 300건+**, 공개 시작가(숏폼 20만 · 브랜드 필름 40만 · 광고 60만 · 행사 35만 원부터), `CASES`에 있는 사례 설명(수치 없이)
 - 지어낸 고객 사례·전환율·매출 증가율·통계 금지. 외부 통계는 출처(기관·연도)를 본문에 적을 수 있을 때만
 - '상위노출 보장'·'100% 효과' 같은 보장 표현 금지, 리뷰 조작 권유 금지
-- 칼럼 외 파일(index.html, 폼, 추적 코드, CRM) 수정 금지. 생성 파일(`insights/*.html`)은 직접 고치지 말고 build로만
+- 칼럼 외 파일(index.html, 폼, 추적 코드, CRM) 수정 금지 — 단 build가 다시 쓰는 `<!-- insights:start -->` 구간 변경은 커밋. 생성 파일(`insights/*.html`·`industry/*.html`)은 직접 고치지 말고 build로만
 
 ## 사람이 할 일 (report.md에 적어 줄 것)
 - (중단 중) 브런치: `brunch.md` 붙여 넣어 발행 → 브런치 주소를 `landings-data.js` 해당 글 `brunch`에 넣으면 홈페이지 글 끝에 링크가 붙음(다음 주 자동 실행 때 같이 반영 가능 — report에 주소를 알려 주면 됨)
