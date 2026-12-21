@@ -55,6 +55,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://www.muyi.co.kr/local-business/professional</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://www.muyi.co.kr/insights</loc>
     <lastmod>2026-12-21</lastmod>
     <changefreq>weekly</changefreq>

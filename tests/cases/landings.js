@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { build } = require('../../scripts/build-landings');
+const { build, regions, columnsFor } = require('../../scripts/build-landings');
 const D = require('../../scripts/landings-data');
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -121,9 +121,64 @@ module.exports = [
         await page.context().close();
       }
       const hub = await open(browser, base, 'insights/index.html', { width: 360, height: 800 });
-      assert.deepEqual(await hub.$$eval('.ins-card', (as) => as.map((x) => x.getAttribute('href'))), D.ARTICLES.map((a) => `/insights/${a.slug}`));
+      assert.deepEqual((await hub.$$eval('.ins-card', (as) => as.map((x) => x.getAttribute('href')))).sort(), D.ARTICLES.map((a) => `/insights/${a.slug}`).sort());
       assert.deepEqual(hub.errors, []);
       await hub.context().close();
+    },
+  },
+  {
+    name: '칼럼 v2: 문오·문아 대화 · 그림(크기·파일) · 정리 상자 · 중간 배너 · 소제목 번호는 글자로도 남음',
+    run: async () => {
+      const { md } = require('../../scripts/build-landings');
+      const r = md('# 제목\n\n## 1. 첫 소제목\n\n**문오(울음)**: 이거 왜 그래?\n**문아**: **이유**가 있어.\n\n![요약](/assets/insights/char/muno-lg.webp)\n*캡션*\n\n::: 한눈에 정리\n- 하나\n:::\n\n문단');
+      assert.match(r.html, /<div class="talk"><p class="say say-muno"><img src="\/assets\/insights\/char\/muno-cry\.webp"[^>]*><span class="bub"><b>문오<\/b>이거 왜 그래\?<\/span><\/p><p class="say say-muna">/);
+      assert.match(r.html, /<strong>이유<\/strong>/);
+      assert.match(r.html, /<figure class="fig"><img src="\/assets\/insights\/char\/muno-lg\.webp" width="320" height="320" alt="요약" loading="lazy"[^>]*><figcaption>캡션<\/figcaption><\/figure>/);
+      assert.match(r.html, /<aside class="box"><b class="box-t">한눈에 정리<\/b><ul><li>하나<\/li><\/ul><\/aside>/);
+      assert.match(r.html, /<h2 id="s1"><span class="h2-n" aria-hidden="true">01<\/span><span class="vh">1\. <\/span>첫 소제목<\/h2>/);
+      assert.match(r.html, /<p>문단<\/p>$/);
+      for (const a of D.ARTICLES) {
+        const html = read(`insights/${a.slug}.html`);
+        for (const [, src] of html.matchAll(/<img src="(\/assets\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(ROOT, src)), `${a.slug}: 그림 없음 ${src}`);
+        for (const [tag] of html.matchAll(/<img [^>]*>/g)) assert.ok(/width="\d+" height="\d+"/.test(tag) || /muyi-mark/.test(tag), `${a.slug}: 크기 없는 그림 ${tag}`);
+        if ((html.match(/<h2 id="s\d+"/g) || []).length >= 3) assert.equal((html.match(/class="mid-cta"/g) || []).length, 1, `${a.slug}: 중간 배너`);
+      }
+    },
+  },
+  {
+    name: '업종별 칼럼: 태그 유효 · 업종 랜딩 하단 카드 = 최신 같은 업종 글 · 허브 필터 · local-business ?biz= · 메인',
+    run: async ({ browser, base }) => {
+      for (const a of D.ARTICLES) { assert.ok(a.tags && a.tags.length, `${a.slug} tags 없음`); for (const t of a.tags) assert.ok(D.TOPICS[t], `${a.slug} 모르는 태그 ${t}`); }
+      for (const [f, html] of Object.entries(regions())) assert.equal(read(f), html, `${f} 칼럼 구간 바뀜 — node scripts/build-landings.js`);
+      // 카드: 그 업종 태그 글이 먼저, 최대 3개, 칼럼 본문은 안 들어감(폼 아래)
+      for (const p of D.INDUSTRIES) {
+        const want = columnsFor(p.slug);
+        assert.ok(want.length >= 1 && want.length <= 3);
+        assert.ok(want[0].tags.includes(p.slug) || want[0].tags.includes(D.TOPICS[p.slug].side), `${p.slug} 첫 카드 업종 불일치`);
+        const page = await open(browser, base, `industry/${p.slug}.html`, { width: 360, height: 800 });
+        const info = await page.evaluate(() => ({ hrefs: [...document.querySelectorAll('#insights .icol-c')].map((x) => x.getAttribute('href')), afterForm: !!(document.getElementById('cta').compareDocumentPosition(document.getElementById('insights')) & 4), prose: !!document.querySelector('#insights .prose'), sw: document.documentElement.scrollWidth }));
+        assert.deepEqual(info.hrefs, want.map((a) => `/insights/${a.slug}`), p.slug);
+        assert.ok(info.afterForm && !info.prose && info.sw <= 360, `${p.slug} 위치·넘침`);
+        await page.context().close();
+      }
+      const hub = await open(browser, base, 'insights/index.html#t-professional', { width: 390, height: 800 });
+      const vis = await hub.$$eval('.ins-card:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
+      assert.ok(vis.length >= 1 && vis.every((h) => D.ARTICLES.find((a) => `/insights/${a.slug}` === h).tags.includes('professional')));
+      assert.ok(await hub.evaluate(() => document.documentElement.scrollWidth <= 390));
+      await hub.click('#insTags a[data-t=""]');
+      assert.equal(await hub.$$eval('.ins-card:not([hidden])', (as) => as.length), D.ARTICLES.length);
+      assert.deepEqual(hub.errors, []);
+      await hub.context().close();
+      for (const [q, key] of [['', 'local'], ['?biz=clinic', 'clinic'], ['?biz=pro', 'professional']]) {
+        const lb = await open(browser, base, 'local-business.html' + q, { width: 360, height: 800 });
+        const shown = await lb.$$eval('#insights .icol-c:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
+        assert.deepEqual(shown.sort(), columnsFor(key).map((a) => `/insights/${a.slug}`).sort(), `local-business${q}`);
+        assert.equal(await lb.getAttribute('#insights .icol-all', 'href'), `/insights#t-${key}`);
+        assert.ok(await lb.evaluate(() => document.documentElement.scrollWidth <= 360));
+        await lb.context().close();
+      }
+      const main = read('index.html');
+      for (const a of columnsFor('b2b')) assert.ok(main.includes(`href="/insights/${a.slug}"`), `메인 카드 ${a.slug}`);
     },
   },
 ];

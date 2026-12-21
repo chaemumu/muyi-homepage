@@ -201,12 +201,14 @@ UX:
 ### 페이지
 - 문의 폼이 있는 페이지: `index.html`, `public-sector.html`, `expo-event.html`, `local-business.html`, `shortform-marketing.html`(숏폼 제작 의뢰, source `shortform-order`)
 - 업종별 가이드(2026-11-27~, GEO·AEO용 — ai-visibility '추천' 질문 대응): `local-business` `#guide` 섹션(업종 탭, 주소 `#guide-<slug>`: restaurant·cafe·hair-salon·clinic·pilates·academy·franchise·naver-place) + `local-business` `#studio`(무이 스튜디오 영상 촬영: 촬영 종류·시작가·영상·FAQ + Service JSON-LD, 2026-11-27~, 내용 `STUDIO`) + `shortform-marketing` `#cost`(숏폼 제작 비용). 가격은 시작가만 공개(숏폼 20만 · 브랜드 필름 40만 · 광고 60만 · 행사 35만 원부터 — 뒤 셋은 크몽 최저 시작가 기준), 나머지는 '상담 후 안내'. **생성 구간**(`<!-- guide:… -->`): 내용은 `scripts/guides-data.js` → `node scripts/build-guides.js`(구간·FAQPage JSON-LD의 `#faq-g-` 질문만 다시 씀, 이미 있는 질문은 건너뜀). [무료 진단 신청] = 그 페이지 폼으로 이동 + 업종 버튼 선택. 공개된 사실·가격만 쓸 것(지어낸 수치 금지)
+- 칼럼 업종 분류(2026-12-21~): `landings-data.js` `ARTICLES[].tags`(키 = `TOPICS`) → `/insights` 업종 필터 + 업종 랜딩·`local-business`(?biz=)·메인 문의 아래 '최신 칼럼 3개' 카드. 손으로 쓰는 두 페이지는 `<!-- insights:start -->` 구간만 `build-landings.js`가 씀. 규칙 `docs/weekly-column.md`
 - B2B 페이지(`b2b-marketing`)는 2026-12-03 삭제 → `/b2b-marketing`·`/enterprise`는 메인(/)으로 301. "엔터프라이즈" = 메인 페이지
 - 네이버 애널리틱스(`assets/muyi-track.js`, 페이지별 `MUYI_NAVER_WA`): 메인 `1ff79846bc86080` · local-business `1ff7979f9735e70`
 - Microsoft Clarity(2026-12-04~, 같은 `muyi-track.js`가 load 후 async): 페이지별 `MUYI_CLARITY_ID`=`znk8kp92ug` — 메인·local-business·shortform·public-sector·expo-event·case-studies·brochure (brand·admin 제외)
 - IndexNow: 루트 `<키>.txt` + `scripts/indexnow.js` — `.github/workflows/indexnow.yml`이 main 푸시(페이지·sitemap·llms.txt) 후 운영 배포를 기다렸다가 sitemap 주소 전체를 Bing·네이버에 알림 (Actions에서 수동 실행도 가능)
 - 구글 광고 리드 전환: `AW-11170573795/eEDoCKW5_rkdEOPbxc4p` (전환 액션 '홈페이지 무료진단 문의 (소상공인)') — local-business·shortform 폼 성공 시 발화, `transaction_id` = 폼 event_id
-- 위 페이지 수정 시 `<head>`의 `/assets/muyi-monitor.js?v=N` 태그 유지 (수정하면 `v` 값 올리기 — `/assets`는 1년 캐시, 현재 v=2)
+- 위 페이지 수정 시 `<head>`의 `/assets/muyi-monitor.js?v=N` 태그 유지 (수정하면 `v` 값 올리기 — `/assets`는 1년 캐시, 현재 monitor v=3 · track v=5)
+- `muyi-track.js`·`muyi-monitor.js`는 **압축본**(2026-12-21~, Semrush 경고 대응). 고칠 땐 원본 `scripts/src/<이름>.js` → `node scripts/minify-assets.js` → v 올리기 + `node scripts/asset-versions.js --write`. `assets/` 쪽을 직접 고치지 말 것
 - `admin.html` = 문의함: 목록·상태·담당자·다음 연락일·상담 기록(채팅)·**사업자등록증**·광고 성과·CSV
   상담 기록(2026-12-18~): 결과 버튼은 부재(카톡·문자는 무응답)·거절만. 내용을 적고 [기록 저장] = 연결된 것(기록은 '통화성공'/'답장'으로 남아 컨택 수·연결률 집계 그대로)
 - 문의함 디자인 v2(2026-11-20, admin.html `<style>` 끝 '디자인 v2' 블록): Linear 기본(촘촘·회색·선 최소) + Attio 컬러 배지. 강조색은 차분한 파랑 `--accent`(#4A50D6, 다크 #7F85F0) 하나 — 버튼·선택·링크·포커스. 주황 `--brand`는 로고·경고에만(`.btn.brand`도 파랑). 모듈 JS에서 색을 쓸 땐 `#1E10C7` 대신 `var(--accent)` (예외: 리뷰노트 북마크 창·일정 이미지 캔버스는 브랜드 #1E10C7). 메인(오늘 할 일) 인사 배너에 문어 캐릭터(`muyi-char.webp`, 할 일 없으면 `-idea`)
@@ -237,7 +239,7 @@ UX:
   광고 문자는 서버에서 강제: `(광고)` 표기 + 080 무료수신거부 문구(`crm_settings 'sms_config'`) + 밤 9시~아침 8시 차단. `sms_optout` 번호·중복·유선 자동 제외, 전부 `sms_logs` 기록 → **안전장치 제거 금지**(정보통신망법 50조)
   템플릿 `crm_settings 'sms_templates'`, `#{업체명}` 자동 치환
 - 카카오(2026-12-02~, 문자 창 위 탭 [카카오 친구톡/알림톡]): Edge Function `kakao-send`(`supabase/functions/kakao-send/`, 관리자만, 알리고 카카오 API). Secret `KAKAO_SENDER_KEY`(발신 프로필 키) + 문자와 같은 `ALIGO_*`. **실발송 스위치 `crm_settings 'kakao_config'.enabled`(기본 꺼짐)** — 꺼져 있으면 테스트(내 번호 1건)만. 친구톡 = 광고(광고 표기·080·야간 차단 강제), 알림톡 = 승인 템플릿 코드(`kakao_config.tpls`)만·광고 문구 금지. 수신거부·중복·휴대폰 아님(0507 안심번호 포함) 제외, 기록은 `sms_logs`(msg_type FT/AT)
-- 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, 빈 화면·오류·완료 안내에만 사용)
+- 브랜드 이미지 `assets/brand/`: 로고(`muyi-logo-tagline*.png`, 일정 이미지용) · 캐릭터 4종(`muyi-char*.webp`, CRM에선 빈 화면·오류·완료 안내에만 사용). 칼럼(/insights, 2026-12-21~)은 문오(남, 묻는 쪽)·문아(여, 답하는 쪽) 대화에 작은 사본 `assets/insights/char/` 사용 — 형식은 `docs/weekly-column.md` 3-0
 - 계정 관리(`assets/crm-accounts.js`, 사이드바 관리 > 계정 관리, 마스터 전용): 관리자 목록 · [재설정 메일](본인이 새 비밀번호 설정) · [임시 비밀번호](바로 변경, 8자 이상)
   Edge Function `admin-users`(verify_jwt=true, 서버에서 `admins.role='master'` 재확인, 대상은 `admins`에 있는 계정만)
   재설정 메일(2026-11-20~): Supabase 기본 메일 안 씀. Edge Function `pw-reset-mail`(verify_jwt=false)이 `generateLink(recovery)`로 링크를 만들고 Resend `noreply@muyi.co.kr`로 한국어 메일 발송. admins에 있는 이메일만, 같은 계정 1분 1통(`admins.reset_mail_at`). 받는 곳 = 로그인 이메일 + `admins.email`(실제 연락 메일) 둘 다 — 로그인 아이디 @muyi.co.kr(다음 스마트워크)은 실제 메일함이 없는 계정이 있어 메일이 사라짐(2026-11-20 유기림 미수신 원인). 링크는 로그인 계정 기준 공개 호출(로그인 화면 '비밀번호를 잊으셨나요?')은 항상 {ok:true}(계정 존재 노출 방지), 내부 호출(admin-users, 헤더 x-internal=service role)은 실제 결과

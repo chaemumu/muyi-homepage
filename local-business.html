@@ -246,9 +246,10 @@
 /* 플레이스홀더 ID일 때는 로드하지 않는다 (개발 중 오탐 방지) */
 window.MUYI_PIXEL_ID = '1587710412407596'; /* 무이 비즈니스 데이터 세트 'MUYI Website' */
 window.MUYI_GA4_ID   = 'G-GMHE5GQDBV';
-/* Google Ads 전환: 'AW-123456789' 와 리드 전환 액션의 라벨. 비어 있으면 구글 광고 태그를 쓰지 않는다 */
+/* Google Ads 태그 ID와 전환 라벨. 비어 있으면 그 전환은 보내지 않는다 */
 window.MUYI_GADS_ID  = 'AW-11170573795';
 window.MUYI_GADS_LEAD_LABEL = 'eEDoCKW5_rkdEOPbxc4p'; /* 전환 액션: 홈페이지 무료진단 문의 (소상공인) */
+window.MUYI_GADS_CONTACT_LABEL = 'l6LICKLijs8dEOPbxc4p'; /* 전환 액션: 홈페이지 전화·카톡 문의 클릭 (2026-12-18 생성) (assets/muyi-track.js) */
 /* 네이버 애널리틱스(wcs_add['wa'])·Microsoft Clarity 프로젝트 ID — 비어 있으면 안 불러옴 (assets/muyi-track.js) */
 window.MUYI_NAVER_WA = '1ff7979f9735e70'; /* 네이버 애널리틱스: local-business 사이트 */
 window.MUYI_CLARITY_ID = 'znk8kp92ug';
@@ -1224,8 +1225,8 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 @media (prefers-reduced-motion:reduce){.hd-switch.hd-studio::before{animation:none}}
 @media (max-width:480px){.hd-switch.hd-ent{display:none}} /* 기존 규칙이 .hd-switch에 덮여 안 먹던 것 */
 </style>
-<script src="/assets/muyi-monitor.js?v=2"></script>
-<script src="/assets/muyi-track.js?v=3" defer></script>
+<script src="/assets/muyi-monitor.js?v=3"></script>
+<script src="/assets/muyi-track.js?v=5" defer></script>
 <!-- guide:css:start (scripts/build-guides.js 가 생성 — 직접 수정 금지) -->
 <style>
 /* 업종별 가이드 (#guide) — 탭으로 한 업종씩. 모든 업종 내용은 HTML에 그대로 있음(검색·AI가 읽음) */
@@ -1823,6 +1824,54 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   </div>
 </section>
 
+<!-- insights:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->
+<section id="insights" class="icol-s" aria-labelledby="icol-h">
+<style>
+.icol-s{padding:clamp(48px,8vw,88px) 0;border-top:1px solid var(--line,rgba(127,127,127,.2))}
+.icol-w{max-width:var(--max,1180px);margin:0 auto;padding:0 var(--gut,clamp(20px,4vw,40px))}
+.icol-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.icol-ey{display:block;font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand,#EE4E00)}
+.icol-hd h2{font-size:clamp(1.3rem,3.4vw,1.75rem);font-weight:800;letter-spacing:-.03em;line-height:1.3;margin:.4rem 0 0}
+.icol-all{font-size:.88rem;font-weight:700;color:inherit;text-decoration:none;opacity:.75;transition:opacity .2s,color .2s}
+.icol-all:hover{opacity:1;color:var(--brand,#EE4E00)}
+.icol-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:24px}
+.icol-c{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:14px;border:1px solid var(--line-str,rgba(127,127,127,.28));color:inherit;text-decoration:none;transition:border-color .25s,transform .35s cubic-bezier(.16,1,.3,1),background .25s}
+.icol-c[hidden]{display:none}
+.icol-c:hover,.icol-c:focus-visible{border-color:var(--brand,#EE4E00);transform:translateY(-3px);background:var(--brand-tint,rgba(238,78,0,.08))}
+.icol-m{font-size:.76rem;font-weight:700;color:var(--brand,#EE4E00)}
+.icol-m time{font-weight:400;opacity:.7;margin-left:6px;color:var(--text-mute,inherit)}
+.icol-c h3{font-size:1.06rem;font-weight:800;line-height:1.42;letter-spacing:-.02em;margin:0}
+.icol-c p{font-size:.88rem;line-height:1.6;margin:0;color:var(--text-sub,inherit);opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.icol-go{margin-top:auto;padding-top:6px;font-size:.84rem;font-weight:700}
+.icol-go::after{content:" →";color:var(--brand,#EE4E00);display:inline-block;transition:transform .25s}
+.icol-c:hover .icol-go::after{transform:translateX(4px)}
+html.lp-only #insights{display:none!important}
+.icol-main{padding:4px 0 18px;border-top:0}
+.icol-main .icol-w{max-width:none;padding:0}
+.icol-main .icol-hd{align-items:center}
+.icol-main .icol-ey{display:none}
+.icol-main .icol-hd h2{font-size:.95rem;margin:0}
+.icol-main .icol-all{font-size:.8rem}
+.icol-main .icol-g{margin-top:10px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.icol-main .icol-c{padding:12px 16px;gap:4px;border-radius:10px;border-color:rgba(10,10,26,.1)}
+.icol-main .icol-c:hover{background:rgba(30,16,199,.04);border-color:#1E10C7}
+.icol-main .icol-m{color:#1E10C7;font-size:.7rem}
+.icol-main .icol-c h3{font-size:.9rem}
+.icol-main .icol-c p,.icol-main .icol-go{display:none}
+</style>
+<div class="icol-w">
+  <div class="icol-hd"><div><span class="icol-ey">Insights</span><h2 id="icol-h">업종별 마케팅 칼럼</h2></div><a class="icol-all" href="/insights#t-local">칼럼 전체 보기 →</a></div>
+  <div class="icol-g"><a class="icol-c" href="/insights/naver-review-reply" data-k="local restaurant cafe hair-salon clinic pilates academy"><span class="icol-m">사장님 마케팅 첫 단추<time datetime="2026-12-21">2026년 12월 21일</time></span><h3>네이버 리뷰 답글, 손님은 사장님 답글까지 읽고 옵니다</h3><p>리뷰는 손님이 쓰지만, 답글은 다음 손님이 읽습니다. 별점 하나에 흔들리지 않는 매장 리뷰 답글 기준과 체크리스트</p><span class="icol-go">칼럼 읽기</span></a><a class="icol-c" href="/insights/shortform-views-to-visits" data-k="local restaurant cafe hair-salon pilates franchise"><span class="icol-m">사장님 마케팅 첫 단추<time datetime="2026-12-07">2026년 12월 7일</time></span><h3>매장 숏폼, 조회수 10만이 방문 0명이 되는 이유</h3><p>릴스·쇼츠가 터졌는데 손님은 그대로라면 — 조회수를 방문으로 바꾸는 매장 숏폼 체크리스트</p><span class="icol-go">칼럼 읽기</span></a><a class="icol-c" href="/insights/pre-opening-marketing-checklist" data-k="local restaurant cafe hair-salon franchise"><span class="icol-m">사장님 마케팅 첫 단추<time datetime="2026-12-04">2026년 12월 4일</time></span><h3>창업 전에 끝내야 할 상권 마케팅 체크리스트</h3><p>인테리어 공사가 끝나기 전에 시작해야 하는 일 — 오픈 D-60부터 D+30까지 순서대로</p><span class="icol-go">칼럼 읽기</span></a><a class="icol-c" href="/insights/naver-place-ranking" data-k="clinic pilates academy franchise" hidden><span class="icol-m">사장님 마케팅 첫 단추<time datetime="2026-12-04">2026년 12월 4일</time></span><h3>네이버 플레이스 '상위노출 보장', 믿으면 안 되는 이유</h3><p>순위는 네이버가 정합니다 — 사장님이 직접 점검할 수 있는 플레이스 체크리스트 7가지</p><span class="icol-go">칼럼 읽기</span></a><a class="icol-c" href="/insights/b2b-marketing-funnel" data-k="clinic professional" hidden><span class="icol-m">팔리는 구조를 설계하는 마케팅<time datetime="2026-12-04">2026년 12월 4일</time></span><h3>광고 리포트에 '클릭'만 있다면, 매출은 아무도 안 보고 있는 겁니다</h3><p>광고는 잘 돌아가는데 문의가 늘지 않는 회사들의 공통점 — 퍼널을 거꾸로 설계하는 법</p><span class="icol-go">칼럼 읽기</span></a><a class="icol-c" href="/insights/local-business-first-step" data-k="academy" hidden><span class="icol-m">사장님 마케팅 첫 단추<time datetime="2026-12-04">2026년 12월 4일</time></span><h3>동네 가게 마케팅, 업종마다 '첫 단추'가 다릅니다</h3><p>음식점·카페·미용실·병원·필라테스·학원·프랜차이즈 — 무엇부터 해야 하는지 업종별로 정리했습니다</p><span class="icol-go">칼럼 읽기</span></a></div>
+</div>
+</section>
+<script>
+(function(){var s=document.getElementById('insights');if(!s)return;var M={"fnb":"restaurant","restaurant":"restaurant","food":"restaurant","cafe":"cafe","clinic":"clinic","hospital":"clinic","medical":"clinic","beauty":"hair-salon","hair":"hair-salon","salon":"hair-salon","hair-salon":"hair-salon","fitness":"pilates","gym":"pilates","pt":"pilates","pilates":"pilates","edu":"academy","academy":"academy","pro":"professional","law":"professional","lawyer":"professional","tax":"professional","labor":"professional","professional":"professional","franchise":"franchise"},all=s.querySelector('.icol-all');
+function show(k){var t=M[k]||'local';if(!s.querySelector('.icol-c[data-k~="'+t+'"]'))t='local';[].forEach.call(s.querySelectorAll('.icol-c'),function(c){c.hidden=(' '+c.getAttribute('data-k')+' ').indexOf(' '+t+' ')<0;});all.href='/insights#t-'+t;}
+show((new URLSearchParams(location.search).get('biz')||'').toLowerCase());
+var tabs=document.getElementById('bizTabs');if(tabs)tabs.addEventListener('click',function(e){var b=e.target.closest('.bt-b');if(b)show(b.getAttribute('data-k'));});})();
+</script>
+<!-- insights:end -->
+
 <!-- ═══════════ S10. FOOTER ═══════════ -->
 </main>
 
@@ -2209,18 +2258,26 @@ document.getElementById('bizGrid').addEventListener('click',function(e){
   if(!e.isTrusted&&window.__bizFromTab)return; /* 업종 탭에서 미리 고른 경우: 폼으로 끌고 가지 않음 */
   storeEl.focus();
 });
-/* 히어로 업종 탭 · ?biz=fnb|clinic|beauty|etc → 폼 업종 미리 선택(2단계 연락처 바로 열림) */
+/* 히어로 업종 탭 · ?biz= → 폼 업종 미리 선택(2단계 연락처 바로 열림)
+   광고 업종별 캠페인용: fnb·clinic·beauty·etc(히어로 탭) + fitness·pro·edu(폼 업종만) + 별칭 */
 (function(){
   var tabs=document.getElementById('bizTabs');if(!tabs)return;
-  function pick(t){
-    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
-    var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+t.dataset.biz+'"]');
+  var ALIAS={restaurant:'fnb',food:'fnb',cafe:'fnb',hospital:'clinic',medical:'clinic',hair:'beauty',salon:'beauty',gym:'fitness',pt:'fitness',pilates:'fitness',law:'pro',lawyer:'pro',tax:'pro',labor:'pro'};
+  var FORM_ONLY={fitness:'피트니스',pro:'전문직',edu:'학원·교육'};
+  function pickForm(biz){
+    var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+biz+'"]');
     if(fb){window.__bizFromTab=true;fb.click();window.__bizFromTab=false;}
   }
+  function pick(t){
+    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
+    pickForm(t.dataset.biz);
+  }
   tabs.addEventListener('click',function(e){var t=e.target.closest('.bt-b');if(t)pick(t);});
-  var k=new URLSearchParams(location.search).get('biz');
-  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k.toLowerCase()+'"]');
-  if(t0)setTimeout(function(){pick(t0);},0); /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
+  var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=ALIAS[k]||k;
+  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k+'"]');
+  /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
+  if(t0)setTimeout(function(){pick(t0);},0);
+  else if(FORM_ONLY[k])setTimeout(function(){pickForm(FORM_ONLY[k]);},0);
 })();
 /* 칩 클릭 → 업종 다시 선택 */
 document.getElementById('chipBtn').addEventListener('click',function(){
