@@ -26,8 +26,8 @@
 @media(max-width:900px){.rn-row{grid-template-columns:1fr;gap:6px}.rn-f{flex-wrap:wrap}.rn-f .memo{flex:1 1 100%;order:3}.rn-f select,.rn-f .on{flex:1}}`;
   if (!document.getElementById('rn-css')) document.head.appendChild(Object.assign(document.createElement('style'), { id: 'rn-css', textContent: css }));
 
-  const COLS = 'id,name,sales_owner_name,manager_owner_name,next_renew_due';
-  const owner = (c) => c.manager_owner_name || c.sales_owner_name || '미배정';
+  const COLS = 'id,name,sales_owner_name,next_renew_due';
+  const owner = (c) => c.sales_owner_name || '미배정';
   const dayN = (d, t) => Math.round((Date.parse(d) - Date.parse(t)) / 864e5);
   const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
   const md = (d) => d.slice(5).replace('-', '/');

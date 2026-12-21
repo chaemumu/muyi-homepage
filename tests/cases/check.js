@@ -27,6 +27,7 @@ module.exports = [
       await p.waitForSelector('.ck-tbl tbody tr');
       const names = await p.$$eval('.ck-name', (n) => n.map((x) => x.textContent));
       assert.deepEqual(names, ['A식당'], '채워진 업체·종료 업체는 안 보임');
+      assert.ok(!(await p.$$eval('.ck-tbl th', (t) => t.map((x) => x.textContent))).includes('관리 담당'), '관리 담당 칸 없음(2026-12-21 삭제)');
       await p.fill('.ck-tbl tbody tr input[type=date]', '2026-12-01');
       await p.fill('.ck-tbl tbody tr input[type=tel]', '01012345678');
       await p.dispatchEvent('.ck-tbl tbody tr input[type=tel]', 'change');

@@ -373,8 +373,8 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     let q = M.base(sb.from('companies').select(select, opts));
     q = M.segs.find(([k]) => k === state.seg)[3](q);
     const nm = (id) => `"${String(admins[id] || '').replace(/"/g, '')}"`;
-    if (state.owner === 'me' || (state.owner && state.owner !== 'none')) { const id = state.owner === 'me' ? me : state.owner; q = q.or(`sales_owner.eq.${id},manager_owner.eq.${id},sales_owner_name.eq.${nm(id)},manager_owner_name.eq.${nm(id)}`); }
-    else if (state.owner === 'none') { q = q.is('sales_owner_name', null); if (state.mode === 'clients') q = q.is('manager_owner_name', null); }
+    if (state.owner === 'me' || (state.owner && state.owner !== 'none')) { const id = state.owner === 'me' ? me : state.owner; q = q.or(`sales_owner.eq.${id},sales_owner_name.eq.${nm(id)}`); }
+    else if (state.owner === 'none') { q = q.is('sales_owner_name', null); }
     if (state.mode === 'clients' && state.ct) q = state.ct === 'none' ? q.is('customer_type', null) : q.eq('customer_type', state.ct);
     if (state.review) q = q.eq('needs_review', true);
     if (state.phoneOnly) q = q.or('phone.not.is.null,store_phone.not.is.null');
@@ -447,7 +447,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   async function more(tok = state.tok) {
     state.moreEl.replaceChildren();
     const [, , asc] = SORTS[state.mode].find(([k]) => k === state.sort);
-    let q = withEvent(tabFilter(query('id,name,brand,address,phone,store_phone,rep_name,category,sales_owner,sales_owner_name,manager_owner_name,stage,run_status,service_type,customer_type,lead_source,notes,needs_review,review_reason,tags,expo_event_id,founder_status,last_paid_at,next_renew_due,total_paid_won,archived')))
+    let q = withEvent(tabFilter(query('id,name,brand,address,phone,store_phone,rep_name,category,sales_owner,sales_owner_name,stage,run_status,service_type,customer_type,lead_source,notes,needs_review,review_reason,tags,expo_event_id,founder_status,last_paid_at,next_renew_due,total_paid_won,archived')))
       .order(state.sort, { ascending: asc, nullsFirst: false });
     if (state.sort !== 'name') q = q.order('name');
     const { data, error } = await q.range(state.offset, state.offset + PAGE - 1);
@@ -923,7 +923,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const patch = {};
       TEXT.forEach((k) => { if (!F[k]) return; let v = F[k].value.trim() || null; if (v && (k === 'phone' || k === 'store_phone')) v = fmtPhone(v); if ((co[k] ?? null) !== v) patch[k] = v; });
       ['service_type', 'customer_type', 'run_status', 'expo_event_id', 'founder_status'].forEach((k) => { if (!F[k]) return; const v = F[k].value || null; if ((co[k] ?? null) !== v) patch[k] = v; });
-      ['sales_owner', 'manager_owner'].forEach((k) => {
+      ['sales_owner'].forEach((k) => {
         if (!F[k]) return; const v = F[k].value || null; if ((co[k] ?? null) === v) return;
         patch[k] = v; const nk = k + '_name'; if (v) patch[nk] = admins[v]; else if (co[k]) patch[nk] = null; // 계정→미배정으로 바꾸면 이름도 비움
       });
@@ -948,7 +948,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const fields = client ? [
       input('name', '업체명'), input('brand', '브랜드'),
       select('service_type', '구분', SVC.map((v) => [v, svcName(v)]), '구분 선택'), select('customer_type', '고객 유형', CT.map((v) => [v, `${v} · ${CT_HINT[v]}`]), '유형 선택'), (() => { const x = select('run_status', '계약 상태', ['진행 중', '홀딩', ...ENDED].map((v) => [v, v])); return x; })(),
-      ownerSel('sales_owner', 'sales_owner_name', '영업 담당'), ownerSel('manager_owner', 'manager_owner_name', '관리 담당'),
+      ownerSel('sales_owner', 'sales_owner_name', '영업 담당'),
       input('phone', '대표 연락처'), input('store_phone', '매장 연락처'),
       input('rep_name', '대표자'), input('rep_note', '대표 특징'),
       mapRow, nv.box, input('address', '주소', { wide: true }),
@@ -1379,7 +1379,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const addMonths = (d, n) => monthAdd(d, n);
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = {
-      owner: f('select', {}), manager: f('select', {}),
+      owner: f('select', {}),
       paid: f('input', { type: 'date', value: today }), months: f('input', { type: 'number', min: 1, value: 12 }), renew: f('input', { type: 'date' }),
       phone: f('input', { type: 'tel', value: co.phone || '', placeholder: '010-0000-0000' }), email: f('input', { value: co.email || '', placeholder: '없으면 비워두세요' }),
       amount: f('input', { inputMode: 'numeric', placeholder: '1,584,000' }), price: f('select', {}, ['정상', '할인', '프로모션', '서비스'].map((v) => el('option', { value: v, text: v }))),
@@ -1390,7 +1390,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       memo: f('textarea', { rows: 2, placeholder: '특이사항 (인수인계에 함께 표시)' }),
     };
     const ownerOpts = (sel, cur) => sel.replaceChildren(el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === cur })));
-    ownerOpts(F.owner, co.sales_owner || me); ownerOpts(F.manager, co.manager_owner || '');
+    ownerOpts(F.owner, co.sales_owner || me);
     let roundsTouched = false;
     const syncRenew = () => { if (F.paid.value && F.months.value) F.renew.value = addMonths(F.paid.value, F.months.value); if (!roundsTouched && items.has('체험단')) { items.set('체험단', F.months.value); drawItems(); } };
     F.paid.oninput = syncRenew; F.months.oninput = syncRenew;
@@ -1414,13 +1414,13 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
     const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'pm' }, [
       el('div', { className: 'pm-h' }, [el('h3', { text: `${renew ? '재계약' : '결제'} 등록 · ${co.name}` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => layer.remove() })]),
       el('div', { className: 'pm-b' }, [
-        sec('결제양식', el('div', { className: 'dr-grid' }, [lab('결제 담당 (가망 제공자)', F.owner), lab('관리 담당 (인수받을 사람)', F.manager),
+        sec('결제양식', el('div', { className: 'dr-grid' }, [lab('결제 담당 (가망 제공자)', F.owner),
           lab('결제일자', F.paid), lab('기간 (개월)', F.months), lab('재계약 예정일 (자동)', F.renew), lab('가격 구분', F.price),
           lab('구분', F.svc), lab('결제금액 (원, VAT 포함)', F.amount), lab('상품', F.product), lab('대표 핸드폰번호', F.phone), lab('대표 이메일', F.email)])),
         sec('진행 항목', [itemsBox, addSel]),
         sec('결제 방식', [el('div', { className: 'dr-grid' }, [lab('결제 방식', F.method), lab('세금계산서', F.tax)]), cardBox, cashHint]),
         sec('특이사항', F.memo),
-        el('div', { className: 'hint', text: `저장하면: 계약 이력 추가 · 진행 항목 생성 · ${renew ? '' : "업체가 '계약 업체(진행 중)'로 이동 · "}관리 담당에게 카카오워크 알림` }),
+        el('div', { className: 'hint', text: `저장하면: 계약 이력 추가 · 진행 항목 생성 · ${renew ? '' : "업체가 '계약 업체(진행 중)'로 이동 · "}카카오워크 알림` }),
         err,
       ]),
       el('div', { className: 'pm-f' }, [el('button', { className: 'btn lg', type: 'button', text: '취소', onclick: () => layer.remove() }), saveBtn]),
@@ -1434,7 +1434,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       const cash = /현금/.test(F.method.value);
       saveBtn.disabled = true; saveBtn.textContent = '저장 중…';
       try {
-        const owner = F.owner.value || null, manager = F.manager.value || null;
+        const owner = F.owner.value || null;
         const { data: ct, error: e1 } = await sb.from('contracts').insert({
           company_id: co.id, kind: renew ? '재계약' : '신규계약', status: '진행 중', amount_won: amount, paid_at: F.paid.value, period_months: Number(F.months.value) || null,
           period_text: F.months.value ? F.months.value + '개월' : null, renew_due: F.renew.value || null, product: F.product.value.trim() || null, pay_method: F.method.value,
@@ -1455,7 +1455,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         const carried = Object.entries(left).map(([k, n]) => `${k} ${n}`).join(', ');
         const patch = { stage: '결제', run_status: '진행 중', service_type: F.svc.value, ...(co.customer_type ? {} : { customer_type: 'B2C' }), archived: false, phone: F.phone.value.trim() || co.phone || null, email: F.email.value.trim() || co.email || null };
         if (owner) { patch.sales_owner = owner; patch.sales_owner_name = admins[owner]; }
-        if (manager) { patch.manager_owner = manager; patch.manager_owner_name = admins[manager]; }
         const { error: e2 } = await sb.from('companies').update(patch).eq('id', co.id);
         if (e2) throw new Error('업체 저장 실패: ' + e2.message);
         // 체험단 회차 넘김 (2026-12-16~): 재계약(또는 체험단을 했던 업체의 새 결제)이면 선재계약 자동 등록 = 다음 계약 회차 + 결제일
@@ -1468,7 +1467,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
             await sb.from('companies').update({ camp_renew_next: nq, camp_renew_next_on: F.paid.value, camp_memo: [String(cc.camp_memo || '').trim(), line].filter(Boolean).join('\n'), camp_memo_at: new Date().toISOString(), camp_memo_by: me }).eq('id', co.id);
           }
         }
-        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}${manager ? ' · 관리 ' + admins[manager] : ''}` });
+        await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${renew ? '재계약' : '결제'} 등록${carried ? ' (이월 ' + carried + ')' : ''}: ${amount.toLocaleString()}원 · ${F.months.value || '-'}개월 · ${F.method.value}` });
         sb.functions.invoke('crm-notify', { body: { type: 'payment', contract_id: ct.id } }).then(({ error }) => { if (error) toast('카카오워크 알림 실패 — 담당자에게 직접 알려주세요'); });
         layer.remove(); toast(`${renew ? '재계약' : '결제'} 등록됨`); reload(); open(co.id, 'info');
       } catch (e) { err.textContent = e.message; saveBtn.disabled = false; saveBtn.textContent = renew ? '재계약 등록' : '결제 등록'; }
@@ -1517,7 +1516,6 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       wish: f('input', { placeholder: '예: 카페 · 수원 영통' }),
       notes: f('textarea', { rows: 3, value: keep.notes || '', placeholder: expo ? '현장에서 들은 내용' : project ? '의뢰 내용 (무엇을·언제까지·예산)' : '메모' }),
       owner: f('select', { className: 'fi master', disabled: !IS_MASTER }, [el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === me }))]),
-      manager: f('select', {}, [el('option', { value: '', text: '미배정' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n }))]),
       event: f('select', {}, [el('option', { value: '', text: '행사 미지정' }), ...EVENTS.map((e) => el('option', { value: e.id, text: evLabel(e), selected: e.id === (todayEv?.id || (EVENTS.some((x) => x.id === lastEv) ? lastEv : EVENTS[0]?.id)) }))]),
     };
     F.category = { value: '' }; // 네이버 자동 채움 대상 (아래 catPicker로 반영)
@@ -1557,7 +1555,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       expo ? L('현장 메모', F.notes, { wide: true }) : null,
       expo ? el('details', { className: 'more-f' }, [el('summary', { text: '매장이 있으면: 네이버 링크·주소·업종' }), el('div', { className: 'dr-grid' }, [mapL, nv.box, addrL, catL, L('매장 연락처', F.store_phone)])]) : null,
       !expo ? mapL : null, !expo ? nv.box : null,
-      !expo ? el('div', { className: 'dr-grid' }, [L(project ? '업체·기관명' : '업체명', F.name, { req: true }), client ? L('브랜드', F.brand) : null, L(project ? '담당자' : '대표자', F.rep_name), L('대표 연락처', F.phone, { req: true }), L('매장 연락처', F.store_phone), ownerL, client ? L('관리 담당', F.manager) : null].filter(Boolean)) : null,
+      !expo ? el('div', { className: 'dr-grid' }, [L(project ? '업체·기관명' : '업체명', F.name, { req: true }), client ? L('브랜드', F.brand) : null, L(project ? '담당자' : '대표자', F.rep_name), L('대표 연락처', F.phone, { req: true }), L('매장 연락처', F.store_phone), ownerL].filter(Boolean)) : null,
       dup,
       !expo ? addrL : null, !expo ? catL : null,
       !expo ? L(project ? '의뢰 내용' : '메모', F.notes, { wide: true, req: project }) : null,
@@ -1585,7 +1583,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
         rep_name: v('rep_name'), phone: fmtPhone(v('phone')), store_phone: fmtPhone(v('store_phone')), map_url: v('map_url'), address: v('address'), category: cat.value, notes: v('notes'),
         sales_owner: owner, sales_owner_name: owner ? admins[owner] : null };
       if (expo) Object.assign(row, { expo_event_id: F.event.value || null, founder_status: founder || null, wish: v('wish') });
-      if (client) Object.assign(row, { brand: v('brand'), service_type: svc, customer_type: ctype, run_status: '진행 중', manager_owner: F.manager.value || null, manager_owner_name: F.manager.value ? admins[F.manager.value] : null });
+      if (client) Object.assign(row, { brand: v('brand'), service_type: svc, customer_type: ctype, run_status: '진행 중' });
       saveBtn.disabled = nextBtn.disabled = true;
       const { data, error } = await sb.from('companies').insert(row).select('id').single();
       saveBtn.disabled = nextBtn.disabled = false;

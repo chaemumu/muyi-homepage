@@ -19,3 +19,12 @@
 4. **사이드 탭 수량 표시가 바뀜** — 이 SQL을 실행하면 해당 업체의 SA·SEO·타겟팅(인스타) 칸이 `n/2` → `n/1`로 보임. 캘린더 코드는 안 바뀌고 읽는 데이터만 바뀜
    - 예전 계약 줄은 계약 0·완료 0으로 남김(삭제 안 함). 사이드 탭은 최근 계약 줄을 읽으므로 그 줄에 계약 1·완료가 모여 있음
 5. **재계약 이월 규칙** — 업체 쪽 재계약 등록은 남은 수량을 새 줄에 더함. SA·SEO·타겟팅도 완료 체크가 빠지면 다시 2가 될 수 있음(캘린더 사이드 탭에서 완료 처리하는 흐름과 함께 점검 필요)
+
+## 2026-12-21 · '관리 담당' 삭제 (crm-companies v37 · crm-check v6 · crm-renew v2 + `sql/20261221-clear-manager-owner.sql`)
+업체 쪽 변경: 계약 업체 등록·결제/재계약 등록·업체 정보 수정·목록 담당 필터·누락 점검·재계약 화면에서 '관리 담당' 칸을 뺌. SQL로 모든 업체의 `manager_owner`·`manager_owner_name` 값을 비움(칸은 남김)
+6. **캘린더가 아직 관리 담당 칸을 읽음** — 값이 비어 있으면 영업 담당을 보여 주므로 화면은 자동으로 영업 담당 표시(코드 안 고쳐도 동작). 다만 나중에 DB에서 칸 자체를 지우려면 아래 읽는 곳을 먼저 빼야 함(안 빼고 지우면 해당 화면 오류)
+   - `assets/crm-calendar.js`: 364행 `CO_COLS`, 615행·1084행 select, 931행 `who()` (`manager_owner_name || sales_owner_name`)
+   - `assets/crm-cal-contract.js`: 17행 select, 53행 '담당 없음' 판정, 78행 재계약 임박 표시
+   - `assets/crm-cal-recruit.js` 176행 · `assets/crm-cal-side.js` 43행 select·116행 '관리 ○○' 표시
+   - 테스트 `tests/cases/side.js` 8행 픽스처의 `manager_owner_name`
+   - 맞추는 법: select에서 `manager_owner`·`manager_owner_name` 빼고, 표시는 `sales_owner_name`만
