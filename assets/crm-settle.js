@@ -31,9 +31,11 @@
   const addMonth = (m, n) => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const keyOf = (name) => String(name || '').trim().replace(/\s+/g, '').replace(/[()（）\[\]·.,'"]/g, '').toLowerCase();
   const KINDS = ['결제', '환불', '환수', '지급'];
-  // 결제방식 4가지 · 세금계산서/입금확인은 완료 ↔ 미처리 두 상태
+  // 결제방식 4가지 · 세금계산서는 완료 ↔ 미처리 두 상태
   const PAY_METHODS = ['개인 카드', '개인 현금', '법인 카드', '법인 현금'];
+  const TAX_NA = '처리(불필요)';
   const normPay = (v) => { if (v == null || v === '') return null; const x = String(v), t = /카드/.test(x) ? '카드' : /현금|계좌|이체/.test(x) ? '현금' : null; return t ? `${/법인/.test(x) ? '법인' : '개인'} ${t}` : x; };
+  const isCorpCard = (v) => normPay(v) === '법인 카드';
   const isDone = (v) => /완료|확인/.test(String(v || '')) && !/필요|미처리|미완료/.test(String(v || ''));
   const doneVal = (v) => (isDone(v) ? '완료' : '미처리');
   const XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
@@ -139,6 +141,19 @@
 .st-tx-link select{height:36px;font-size:13px}
 .st-tx-warn{font-size:12px;color:var(--amber);font-weight:600}
 .st-tx-err{font-size:12px;color:var(--red);font-weight:600}
+.cb{position:relative;display:flex;gap:6px}
+.cb .fi{flex:1;min-width:0}
+.cb-btn{width:40px;border:1px solid var(--line-strong);border-radius:var(--r-md,8px);background:var(--surface);color:var(--t1);font-size:14px;cursor:pointer}
+.cb-pop{position:absolute;left:0;right:0;top:100%;margin-top:4px;max-height:240px;overflow:auto;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:80}
+.cb-pop[hidden]{display:none}
+.cb-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.cb-row:last-child{border-bottom:0}
+.cb-opt{flex:1;min-height:44px;padding:0 12px;text-align:left;border:0;background:none;color:var(--t1);font-size:14px;cursor:pointer}
+.cb-opt:hover,.cb-opt:focus-visible{background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.cb-del{width:44px;border:0;border-left:1px solid var(--line);background:none;color:var(--t2);font-size:14px;cursor:pointer}
+.cb-del:hover{color:var(--red)}
+.cb-empty{padding:12px;font-size:13px;color:var(--t2)}
+.tg.lock{cursor:default;opacity:1}
 .st-tx-drop{border:1.5px dashed var(--line-strong);border-radius:var(--r-lg);padding:20px;text-align:center;color:var(--t2);font-size:13px;display:grid;gap:8px;justify-items:center}
 @media (max-width:900px){.st-tx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st-modal .dr-grid,#settleBody .dr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -157,6 +172,7 @@
   }
 
   async function draw() {
+    if (S) S.used = null;
     const tabs = [['ledger', '매출 원장'], ['settle', '월 정산'], ['prices', '단가표']];
     const seg = el('div', { className: 'st-seg' }, tabs.map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-settle-tab', k); } catch {} draw(); } })));
     const monthNav = ['ledger', 'settle'].includes(S.tab) ? el('div', { className: 'st-month' }, [
@@ -191,7 +207,7 @@
   const kpi = (l, v, sub, neg) => el('div', { className: 'kpi' }, [el('div', { className: 'kpi-lbl', text: l }), el('div', { className: 'kpi-val' + (neg ? ' neg' : ''), text: v }), sub ? el('div', { className: 'kpi-sub', text: sub }) : null].filter(Boolean));
   const th = (t, num) => el('th', { className: num ? 'num' : '', text: t });
   const td = (t, cls = '') => el('td', { className: cls, text: t == null ? '—' : String(t) });
-  // 표에서 바로 바꾸기: 결제방식(4가지) · 세금계산서/입금확인(누르면 완료 ↔ 미처리)
+  // 표에서 바로 바꾸기: 결제방식(4가지) · 세금계산서(누르면 완료 ↔ 미처리, 법인 카드는 '처리(불필요)'로 잠김)
   async function patchRow(r, patch) {
     const { error } = await sb.from('ledger').update(patch).eq('id', r.id);
     if (error) { toast('저장 실패: ' + error.message); return false; }
@@ -201,9 +217,14 @@
     const cur = normPay(r.pay_method);
     const sel = el('select', { className: 'pm-sel' + (cur ? '' : ' empty'), title: '결제방식', onclick: (e) => e.stopPropagation() },
       [el('option', { value: '', text: '선택' }), ...PAY_METHODS.map((v) => el('option', { value: v, text: v, selected: v === cur })), cur && !PAY_METHODS.includes(cur) ? el('option', { value: cur, text: cur, selected: true }) : null].filter(Boolean));
-    sel.onchange = async () => { const v = sel.value || null; if (await patchRow(r, { pay_method: v })) { sel.classList.toggle('empty', !v); toast(`결제방식 → ${v || '없음'}`); } else sel.value = cur || ''; };
+    sel.onchange = async () => {
+      const v = sel.value || null, corp = isCorpCard(v);
+      if (await patchRow(r, corp ? { pay_method: v, tax_invoice: '완료' } : { pay_method: v })) { sel.classList.toggle('empty', !v); toast(`결제방식 → ${v || '없음'}`); if (corp || isCorpCard(cur)) draw(); } else sel.value = cur || '';
+    };
     return el('td', {}, sel);
   };
+  // 법인 카드 = 세금계산서 따로 처리할 필요 없음 → 자동 '처리(불필요)' · 수정 불가
+  const taxCell = (r) => isCorpCard(r.pay_method) ? el('td', {}, el('span', { className: 'tg on lock', title: '법인 카드는 세금계산서를 따로 처리하지 않아요', text: TAX_NA })) : toggleCell(r, 'tax_invoice', '세금계산서');
   const toggleCell = (r, k, label) => {
     const b = el('button', { type: 'button', className: 'tg', title: `눌러서 ${label} 완료 ↔ 미처리` });
     const paint = () => { const d = isDone(r[k]); b.classList.toggle('on', d); b.textContent = d ? '완료' : '미처리'; };
@@ -225,24 +246,19 @@
     const byP = new Map();
     rows.forEach((r) => { const k = r.owner_name || '(미지정)'; const x = byP.get(k) || { n: 0, base: 0, exec: 0, inc: 0 }; x.n++; x.base += base(r); x.exec += execBase(r); x.inc += incentive(r); byP.set(k, x); });
     const tbl = el('table', { className: 'tbl st-tbl' }, [
-      el('thead', {}, el('tr', {}, [th('결제일'), th('영업사원'), th('업체 · 품목'), th('결제금액', 1), th('원금', 1), th('실행비 (VAT 포함)', 1), th('인센율', 1), th('인센', 1), th('결제방식'), th('세금계산서'), th('입금확인'), th('특이사항'), th('')])),
+      el('thead', {}, el('tr', {}, [th('결제일'), th('영업사원'), th('업체 · 품목'), th('결제금액', 1), th('원금', 1), th('실행비 (VAT 포함)', 1), th('인센율', 1), th('인센', 1), th('결제방식'), th('세금계산서'), th('특이사항'), th('')])),
       el('tbody', {}, rows.length ? rows.map((r) => el('tr', { className: 'click', onclick: () => rowModal(r) }, [
         td(r.paid_on.slice(5).replace('-', '/'), 'k'), td(r.owner_name), el('td', { className: 'co' }, [r.company_name || '—', r.kind !== '결제' && el('span', { className: 'st-tag' + (r.kind === '환불' || r.kind === '환수' ? ' neg' : ''), text: r.kind }), r.item && el('small', { text: r.item })].filter(Boolean)),
         ntd(r.amount_won), ntd(r.amount_won == null ? null : base(r)),
         el('td', { className: 'num' }, el('button', { className: 'ex-btn' + (r.exec_won != null ? ' set' : ''), type: 'button', text: r.exec_won != null ? won(r.exec_won) : '계산', title: '정산계산기로 실행비 계산', onclick: (e) => { e.stopPropagation(); calcModal(r); } })),
         td(r.incentive_fixed_won != null ? '고정' : r.incentive_rate != null ? Math.round(r.incentive_rate * 100) + '%' : '—', 'num sub'), ntd(incentive(r)),
-        payCell(r), toggleCell(r, 'tax_invoice', '세금계산서'), toggleCell(r, 'checked', '입금'), td(r.memo, 'sub memo'), editCell(r),
-      ])) : [el('tr', {}, el('td', { colSpan: 13, className: 'empty', text: '이 달 결제가 없습니다. CRM에서 [결제 등록]을 하면 자동으로 들어옵니다.' }))]),
-      rows.length ? el('tfoot', {}, el('tr', {}, [el('td', { colSpan: 3, text: `합계 ${rows.length}건` }), ntd(tAmt), ntd(tBase), el('td', { className: 'num', text: won(tExec) }), td(''), ntd(tInc), el('td', { colSpan: 2 }), el('td', { className: 'sub', text: `미처리 ${rows.filter((r) => !isDone(r.checked)).length}` }), td(''), td('')])) : null,
+        payCell(r), taxCell(r), td(r.memo, 'sub memo'), editCell(r),
+      ])) : [el('tr', {}, el('td', { colSpan: 12, className: 'empty', text: '이 달 결제가 없습니다. CRM에서 [결제 등록]을 하면 자동으로 들어옵니다.' }))]),
+      rows.length ? el('tfoot', {}, el('tr', {}, [el('td', { colSpan: 3, text: `합계 ${rows.length}건` }), ntd(tAmt), ntd(tBase), el('td', { className: 'num', text: won(tExec) }), td(''), ntd(tInc), el('td', { colSpan: 2 }), td(''), td('')])) : null,
     ].filter(Boolean));
     const ppl = [...byP.entries()].sort((a, b) => b[1].base - a[1].base);
-    const { data: unpaid } = await sb.from('ledger').select('settle_month').eq('kind', '결제').gt('amount_won', 0).or('checked.is.null,checked.neq.완료').limit(5000);
-    const um = {}; (unpaid || []).forEach((x) => { um[x.settle_month] = (um[x.settle_month] || 0) + 1; });
-    const unpaidBar = Object.keys(um).length ? el('div', { className: 'st-unpaid' }, [el('b', { text: `! 입금확인 미처리 ${(unpaid || []).length}건` }),
-      ...Object.entries(um).sort((a, b) => b[0].localeCompare(a[0])).map(([m, n]) => el('button', { type: 'button', className: 'chip' + (m === S.month ? ' on' : ''), text: `${m.replace('-', '.')} ${n}`, onclick: () => { S.month = m; draw(); } }))]) : null;
     window.refreshSettleBadge?.();
     return [
-      unpaidBar,
       el('div', { className: 'kpi-row st-kpi' }, [
         kpi('총 매출 (VAT 포함)', won(tAmt), `원금 ${won(tBase)}`),
         kpi('실행비 (VAT 포함)', won(tExec), noExec ? `실행비 미입력 ${noExec}건` : '전부 입력됨'),
@@ -266,9 +282,9 @@
   }
 
   function csv(rows) {
-    const H = ['정산월', '결제일', '영업사원', '업체', '품목', '구분', '결제금액', '원금', '실행비', '실행원금', '인센율', '인센', '결제방식', '세금계산서', '입금확인', '특이사항'];
+    const H = ['정산월', '결제일', '영업사원', '업체', '품목', '구분', '결제금액', '원금', '실행비', '실행원금', '인센율', '인센', '결제방식', '세금계산서', '특이사항'];
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [H.map(q).join(','), ...rows.map((r) => [r.settle_month, r.paid_on, r.owner_name, r.company_name, r.item, r.kind, r.amount_won, Math.round(base(r)), r.exec_won, Math.round(execBase(r)), r.incentive_rate, incentive(r), normPay(r.pay_method), doneVal(r.tax_invoice), doneVal(r.checked), r.memo].map(q).join(','))];
+    const lines = [H.map(q).join(','), ...rows.map((r) => [r.settle_month, r.paid_on, r.owner_name, r.company_name, r.item, r.kind, r.amount_won, Math.round(base(r)), r.exec_won, Math.round(execBase(r)), r.incentive_rate, incentive(r), normPay(r.pay_method), doneVal(r.tax_invoice), r.memo].map(q).join(','))];
     const a = el('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' })), download: `매출원장_${S.month}.csv` });
     document.body.append(a); a.click(); a.remove();
   }
@@ -285,14 +301,79 @@
   const lab = (t, x, wide) => el('label', { className: wide ? 'wide' : '' }, [el('span', { className: 'lbl', text: t }), x]);
   const fi = (props, tag = 'input', kids) => el(tag, { className: 'fi', ...props }, kids || []);
 
+  // ── 드롭다운 입력 (영업사원·품목): 목록에서 고르거나 직접 입력 · 항목마다 ✕로 목록에서 삭제(예전 원장 줄은 그대로)
+  //    삭제·추가는 crm_settings 'settle_combo' = { owner|item: { hide: [...], add: [...] } } 에 저장 ──
+  const COMBO_KEY = 'settle_combo';
+  async function loadCombo() {
+    if (S.combo) return S.combo;
+    const { data } = await sb.from('crm_settings').select('value').eq('key', COMBO_KEY).maybeSingle();
+    const v = data && data.value; S.combo = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; return S.combo;
+  }
+  async function saveCombo() {
+    const { error } = await sb.from('crm_settings').upsert({ key: COMBO_KEY, value: S.combo, updated_at: new Date().toISOString() });
+    if (error) toast('목록 저장 실패: ' + error.message); return !error;
+  }
+  async function usedValues() { // 원장에 쓰인 영업사원·품목 (1,000줄씩 이어 읽기)
+    if (S.used) return S.used;
+    const used = { owner: new Set(), item: new Set() };
+    for (let from = 0; from < 20000; from += 1000) {
+      const { data, error } = await sb.from('ledger').select('owner_name,item').order('id').range(from, from + 999);
+      if (error || !data) break;
+      data.forEach((x) => { if (x.owner_name) used.owner.add(x.owner_name.trim()); if (x.item) used.item.add(x.item.trim()); });
+      if (data.length < 1000) break;
+    }
+    return (S.used = used);
+  }
+  async function comboOptions(kind) {
+    const [c, used] = await Promise.all([loadCombo(), usedValues()]);
+    const names = new Set([...(c[kind]?.add || []), ...used[kind]]);
+    if (kind === 'owner') { S.people.forEach((p) => names.add(p.name)); Object.values(admins).forEach((n) => names.add(n)); }
+    const hide = new Set(c[kind]?.hide || []);
+    return [...names].filter((n) => n && !hide.has(n)).sort((a, b) => a.localeCompare(b, 'ko'));
+  }
+  // 저장할 때 호출: 직접 입력한 새 값은 목록에 추가, 삭제했던 값을 다시 쓰면 되살림
+  async function comboCommit(kind, value) {
+    const v = (value || '').trim(); if (!v) return;
+    const c = await loadCombo(), x = c[kind] || (c[kind] = { hide: [], add: [] });
+    x.hide = x.hide || []; x.add = x.add || [];
+    let dirty = false;
+    if (x.hide.includes(v)) { x.hide = x.hide.filter((n) => n !== v); dirty = true; }
+    if (!x.add.includes(v)) { x.add.push(v); dirty = true; }
+    if (dirty) await saveCombo();
+  }
+  function combo(kind, input) {
+    const pop = el('div', { className: 'cb-pop', hidden: true });
+    const btn = el('button', { type: 'button', className: 'cb-btn', text: '▾', title: '목록에서 고르기', 'aria-label': '목록에서 고르기' });
+    const wrap = el('div', { className: 'cb' }, [input, btn, pop]);
+    const close = () => { pop.hidden = true; };
+    async function paint(filter) {
+      const all = await comboOptions(kind), q = (filter || '').trim().toLowerCase();
+      const list = q ? all.filter((n) => n.toLowerCase().includes(q)) : all;
+      pop.replaceChildren(...(list.length ? list.map((n) => el('div', { className: 'cb-row' }, [
+        el('button', { type: 'button', className: 'cb-opt', text: n, onclick: () => { input.value = n; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); close(); } }),
+        el('button', { type: 'button', className: 'cb-del', text: '✕', title: '목록에서 삭제', 'aria-label': `${n} 목록에서 삭제`, onclick: async (e) => {
+          e.stopPropagation();
+          const c = await loadCombo(), x = c[kind] || (c[kind] = { hide: [], add: [] });
+          x.hide = [...new Set([...(x.hide || []), n])]; x.add = (x.add || []).filter((a) => a !== n);
+          if (await saveCombo()) { toast(`'${n}' 목록에서 삭제 (예전 기록은 그대로)`); paint(input.value === n ? '' : filter); }
+        } }),
+      ])) : [el('div', { className: 'cb-empty', text: q ? '목록에 없는 값 — 그대로 저장하면 목록에 추가돼요' : '목록이 비었어요 — 직접 입력하면 추가돼요' })]));
+    }
+    btn.onclick = async () => { if (!pop.hidden) return close(); await paint(''); pop.hidden = false; };
+    input.addEventListener('input', async () => { if (!pop.hidden) await paint(input.value); });
+    const away = (e) => { if (!wrap.isConnected) return document.removeEventListener('pointerdown', away); if (!wrap.contains(e.target)) close(); };
+    document.addEventListener('pointerdown', away);
+    return wrap;
+  }
+
   async function rowModal(r) {
     if (r?.payout_type) return payoutModal(r, r.payout_type);
     if (!S.people.length) await loadPeople();
     const isNew = !r; r = r || { paid_on: todayKst(), settle_month: S.month, kind: '결제', in_revenue: true, in_promo: true };
     const F = {
       paid_on: fi({ type: 'date', value: r.paid_on || '' }), settle_month: fi({ type: 'month', value: r.settle_month || '' }),
-      owner_name: fi({ value: r.owner_name || '', placeholder: '영업사원', list: 'st-owners' }), company_name: fi({ value: r.company_name || '' }),
-      item: fi({ value: r.item || '', placeholder: '체험단 / 패키지 / 플레이스…' }),
+      owner_name: fi({ value: r.owner_name || '', placeholder: '영업사원 (고르거나 직접 입력)', autocomplete: 'off' }), company_name: fi({ value: r.company_name || '' }),
+      item: fi({ value: r.item || '', placeholder: '품목 (고르거나 직접 입력)', autocomplete: 'off' }),
       kind: fi({}, 'select', KINDS.map((k) => el('option', { value: k, text: k, selected: r.kind === k }))),
       amount_won: fi({ inputMode: 'numeric', value: r.amount_won != null ? Math.round(r.amount_won).toLocaleString() : '', placeholder: '환불은 −' }),
       exec_won: fi({ inputMode: 'numeric', value: r.exec_won != null ? Math.round(r.exec_won).toLocaleString() : '' }),
@@ -300,9 +381,17 @@
       fixed: fi({ inputMode: 'numeric', value: r.incentive_fixed_won != null ? Math.round(r.incentive_fixed_won).toLocaleString() : '', placeholder: '촬영비·환수(−) 등' }),
       pay_method: fi({}, 'select', [el('option', { value: '', text: '선택' }), ...PAY_METHODS.map((v) => el('option', { value: v, text: v, selected: v === normPay(r.pay_method) }))]),
       tax_invoice: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.tax_invoice) }))),
-      checked: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.checked) }))), memo: fi({ rows: 2, value: r.memo || '' }, 'textarea'),
+      memo: fi({ rows: 2, value: r.memo || '' }, 'textarea'),
     };
-    const owners = el('datalist', { id: 'st-owners' }, [...new Set([...S.people.map((p) => p.name), ...Object.values(admins)])].map((n) => el('option', { value: n })));
+    // 법인 카드면 세금계산서 = '처리(불필요)'로 고정 (수정 불가)
+    let taxPick = doneVal(r.tax_invoice);
+    F.tax_invoice.addEventListener('change', () => { if (!F.tax_invoice.disabled) taxPick = F.tax_invoice.value; });
+    const syncTax = () => {
+      const corp = isCorpCard(F.pay_method.value);
+      F.tax_invoice.replaceChildren(...(corp ? [el('option', { value: '완료', text: TAX_NA })] : ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === taxPick }))));
+      F.tax_invoice.disabled = corp;
+    };
+    F.pay_method.addEventListener('change', syncTax); syncTax();
     F.owner_name.addEventListener('change', () => { const p = S.people.find((x) => x.name === F.owner_name.value.trim()); if (p && !F.rate.value) F.rate.value = p.rate * 100; });
     let execItems = r.exec_items || null;
     const calcBtn = el('button', { className: 'btn sm', type: 'button', text: execItems?.length ? `계산기 (${execItems.length}개 항목)` : '계산기', onclick: () => openCalc() });
@@ -325,10 +414,11 @@
     const save = async () => {
       err.textContent = '';
       if (!F.paid_on.value) { err.textContent = '결제일을 입력하세요'; return; }
+      await Promise.all([comboCommit('owner', F.owner_name.value), comboCommit('item', F.item.value)]);
       const row = { paid_on: F.paid_on.value, settle_month: F.settle_month.value || F.paid_on.value.slice(0, 7), owner_name: F.owner_name.value.trim() || null, company_name: F.company_name.value.trim() || null,
         item: F.item.value.trim() || null, kind: F.kind.value, amount_won: num(F.amount_won.value), exec_won: num(F.exec_won.value), exec_items: execItems,
         incentive_rate: num(F.rate.value) != null ? num(F.rate.value) / 100 : null, incentive_fixed_won: num(F.fixed.value),
-        pay_method: F.pay_method.value || null, tax_invoice: F.tax_invoice.value, checked: F.checked.value, memo: F.memo.value.trim() || null };
+        pay_method: F.pay_method.value || null, tax_invoice: isCorpCard(F.pay_method.value) ? '완료' : F.tax_invoice.value, memo: F.memo.value.trim() || null };
       const { error } = isNew ? await sb.from('ledger').insert({ ...row, created_by: me }) : await sb.from('ledger').update(row).eq('id', r.id);
       if (error) { err.textContent = '저장 실패: ' + error.message; return; }
       layer.remove(); toast('저장됨'); draw();
@@ -342,10 +432,9 @@
     const typeSel = isNew ? el('div', { className: 'st-type' }, [el('span', { className: 'lbl', text: '유형' }), el('div', { className: 'st-seg' }, [['', '매출 · 결제'], ['freelance', '용역 지급 (3.3%)'], ['subcontract', '하청 지급 (부가세)']].map(([k, t]) => el('button', { type: 'button', className: k === '' ? 'on' : '', text: t, onclick: () => { if (!k) return; const keep = { paid_on: F.paid_on.value, settle_month: F.settle_month.value }; layer.remove(); payoutModal(null, k, keep); } })))]) : null;
     const layer = modal(isNew ? '원장 줄 추가' : `${r.company_name || '원장'} 수정`, [
       typeSel,
-      owners,
-      el('div', { className: 'dr-grid' }, [lab('결제일', F.paid_on), lab('정산 월', F.settle_month), lab('영업사원', F.owner_name), lab('구분', F.kind), lab('업체', F.company_name), lab('품목', F.item),
+      el('div', { className: 'dr-grid' }, [lab('결제일', F.paid_on), lab('정산 월', F.settle_month), lab('영업사원', combo('owner', F.owner_name)), lab('구분', F.kind), lab('업체', F.company_name), lab('품목', combo('item', F.item)),
         lab('결제금액 (VAT 포함)', F.amount_won), lab('실행비 (VAT 포함)', el('div', { className: 'nv-line' }, [F.exec_won, calcBtn])), lab('인센율 (%)', F.rate), lab('고정 인센 (있으면 율 대신)', F.fixed),
-        lab('결제방식', F.pay_method), lab('세금계산서', F.tax_invoice), lab('입금확인', F.checked), lab('특이사항', F.memo, true)]),
+        lab('결제방식', F.pay_method), lab('세금계산서', F.tax_invoice), lab('특이사항', F.memo, true)]),
       preview, r.contract_id ? el('div', { className: 'hint', text: 'CRM 결제 등록에서 온 줄입니다 (결제금액·결제일은 계약을 고치면 함께 바뀜).' }) : null, err,
     ].filter(Boolean), [del, el('span', { className: 'ml-auto' }), el('button', { className: 'btn lg ghost', type: 'button', text: '취소', onclick: () => layer.remove() }), el('button', { className: 'btn primary lg', type: 'button', text: '저장', onclick: save })].filter(Boolean));
   }
@@ -357,7 +446,7 @@
     const F = {
       paid_on: fi({ type: 'date', value: r.paid_on || '' }), settle_month: fi({ type: 'month', value: r.settle_month || '' }),
       company_name: fi({ value: r.company_name || '', placeholder: type === 'freelance' ? '프리랜서 이름' : '하청 업체명' }),
-      item: fi({ value: r.item || '', placeholder: '촬영 / 편집 / 디자인…' }),
+      item: fi({ value: r.item || '', placeholder: '품목 (고르거나 직접 입력)', autocomplete: 'off' }),
       supply: fi({ inputMode: 'numeric', value: fmt(r.supply_won), placeholder: type === 'freelance' ? '세전 금액 (3.3% 떼기 전)' : '공급가액 (부가세 별도)' }),
       vat: fi({ inputMode: 'numeric', value: fmt(r.vat_won), placeholder: '자동 (10%)' }),
       tax_invoice: fi({}, 'select', ['미처리', '완료'].map((v) => el('option', { value: v, text: v, selected: v === doneVal(r.tax_invoice) }))),
@@ -390,6 +479,7 @@
       const f = figs();
       if (!F.paid_on.value) { err.textContent = '지급일을 입력하세요'; return; }
       if (!F.company_name.value.trim()) { err.textContent = type === 'freelance' ? '프리랜서 이름을 입력하세요' : '하청 업체명을 입력하세요'; return; }
+      await comboCommit('item', F.item.value);
       if (!(f.supply > 0)) { err.textContent = '금액을 입력하세요'; return; }
       const row = { paid_on: F.paid_on.value, settle_month: F.settle_month.value || F.paid_on.value.slice(0, 7), kind: '지급', payout_type: type, company_name: F.company_name.value.trim(), item: F.item.value.trim() || null,
         supply_won: f.supply, withhold_won: f.withhold, vat_won: f.vat, net_won: f.net, amount_won: null, exec_won: null, incentive_rate: null, incentive_fixed_won: null,
@@ -406,7 +496,7 @@
     const typeBar = isNew ? el('div', { className: 'st-type' }, [el('span', { className: 'lbl', text: '유형' }), el('div', { className: 'st-seg' }, [['', '매출 · 결제'], ['freelance', '용역 지급 (3.3%)'], ['subcontract', '하청 지급 (부가세)']].map(([k, t]) => el('button', { type: 'button', className: k === type ? 'on' : '', text: t, onclick: () => { if (k === type) return; const keep = { paid_on: F.paid_on.value, settle_month: F.settle_month.value }; layer.remove(); if (k) payoutModal(null, k, keep); else rowModal(null); } })))]) : el('div', { className: 'st-tag', text: PAYOUTS[type] });
     const layer = modal(isNew ? '원장 줄 추가 · 지급' : `${r.company_name || '지급'} 수정`, [
       typeBar,
-      el('div', { className: 'dr-grid' }, [lab('지급일', F.paid_on), lab('정산 월', F.settle_month), lab(type === 'freelance' ? '프리랜서 (지급 대상)' : '하청 업체 (지급 대상)', F.company_name), lab('품목', F.item),
+      el('div', { className: 'dr-grid' }, [lab('지급일', F.paid_on), lab('정산 월', F.settle_month), lab(type === 'freelance' ? '프리랜서 (지급 대상)' : '하청 업체 (지급 대상)', F.company_name), lab('품목', combo('item', F.item)),
         lab(type === 'freelance' ? '세전 금액 (원)' : '공급가액 (부가세 별도, 원)', F.supply), ...(type === 'subcontract' ? [lab('부가세 (자동 10%, 고칠 수 있음)', F.vat)] : []),
         preview, ...(type === 'subcontract' ? [lab('세금계산서 수취', F.tax_invoice)] : []), lab('지급 확인', F.checked), lab('특이사항', F.memo, true)]),
       el('div', { className: 'hint', text: '결제방식: 법인 현금이체로 자동 처리됩니다. ' + (type === 'freelance' ? '입력 금액을 세전(총액)으로 보고 원천세 3.3%(소득세 3% + 지방세 0.3%, 각 10원 절사)를 뺀 실지급액을 계산합니다.' : '입력 금액을 공급가액으로 보고 부가세 10%를 더한 합계를 계산합니다. 세금계산서 수취 대상.') }), err,

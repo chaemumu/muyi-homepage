@@ -8,7 +8,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base);
       const r = await p.evaluate(async () => {
-        await loadScript('/assets/crm-settle.js?v=13');
+        await loadScript('/assets/crm-settle.js?v=14');
         const { incentive, tax33 } = window.CRM_SETTLE.calc;
         return {
           inc: incentive({ amount_won: 1100000, exec_won: 110000, incentive_rate: 0.6 }),
@@ -59,7 +59,7 @@ module.exports = [
         { id: 'L3', paid_on: '2026-11-21', settle_month: '2026-11', kind: '결제', company_name: '또다른', item: '플레이스', amount_won: 550000, tax_invoice: '미처리', checked: '완료' },
       ];
       const p = await adminPage(browser, base, { data: { ledger, tax_invoices: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
-      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=13'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
+      const parsed = await p.evaluate(async (x) => { await loadScript('/assets/crm-settle.js?v=14'); return window.CRM_SETTLE.tax.parseTaxXml(x); }, XML);
       assert.equal(parsed.issue_date, '2026-11-25'); assert.equal(parsed.buyer_name, '(주)가야국수'); assert.equal(parsed.buyer_brn, '220-88-01234');
       assert.equal(parsed.total_won, 1100000); assert.equal(parsed.vat_won, 100000); assert.equal(parsed.approval_no, '202611254100000012345678');
       assert.equal(parsed.item, '체험단 패키지'); assert.equal(parsed.buyer_email, 'gaya@example.com');
@@ -140,6 +140,52 @@ module.exports = [
       const b = w.filter((x) => x.table === 'ledger' && x.op === 'insert')[1];
       assert.equal(b.payload.payout_type, 'subcontract'); assert.equal(b.payload.pay_method, '법인 현금'); assert.equal(b.payload.vat_won, 100000); assert.equal(b.payload.net_won, 1100000); assert.equal(b.payload.tax_invoice, '미처리');
       // 월 정산 요약에는 지급 줄이 섞이지 않음
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '원장: 법인 카드 = 세금계산서 처리(불필요) 잠금 · 영업사원·품목 드롭다운(고르기·삭제·직접 입력) · 입금확인 없음',
+    async run({ browser, base }) {
+      const ledger = [
+        { id: 'L1', paid_on: '2026-11-24', settle_month: '2026-11', kind: '결제', owner_name: '김동환', item: '체험단', company_name: '가야국수', amount_won: 1100000, exec_won: 0, incentive_rate: 0.6, pay_method: '법인 카드', tax_invoice: '미처리' },
+        { id: 'L2', paid_on: '2026-11-25', settle_month: '2026-11', kind: '결제', owner_name: '이영업', item: '패키지', company_name: '다른가게', amount_won: 550000, exec_won: 0, incentive_rate: 0.5, pay_method: '개인 현금', tax_invoice: '미처리' },
+      ];
+      const p = await adminPage(browser, base, { data: { ledger, settle_people: [] }, hash: '#settle', now: '2026-11-27T03:00:00Z' });
+      await p.evaluate(() => localStorage.setItem('crm-settle-tab', 'ledger'));
+      await p.reload(); await p.waitForFunction(() => !document.getElementById('app')?.hidden);
+      await p.waitForSelector('.st-tbl tbody tr', { timeout: 8000 });
+      const t = await p.locator('.st-tbl').nth(1).innerText();
+      assert.ok(!t.includes('입금확인'), '입금확인 열 없음');
+      assert.equal(await p.locator('.st-tbl').nth(1).locator('tbody tr').nth(0).locator('.tg.lock').innerText(), '처리(불필요)', '법인 카드 줄은 잠김');
+      assert.equal(await p.locator('.st-tbl').nth(1).locator('tbody tr').nth(1).locator('button.tg').innerText(), '미처리');
+      // 줄 추가: 결제방식을 법인 카드로 → 세금계산서 잠김
+      await p.getByRole('button', { name: '+ 줄 추가' }).click();
+      await p.waitForSelector('.st-modal .cb');
+      assert.equal(await p.locator('.st-modal label:has-text("입금확인")').count(), 0, '입금확인 칸 없음');
+      await p.locator('.st-modal label:has-text("결제방식") select').selectOption('법인 카드');
+      const tax = p.locator('.st-modal label:has-text("세금계산서") select');
+      assert.equal(await tax.isDisabled(), true); assert.equal(await tax.inputValue(), '완료');
+      await p.locator('.st-modal label:has-text("결제방식") select').selectOption('개인 현금');
+      assert.equal(await tax.isDisabled(), false);
+      // 영업사원 드롭다운: 목록에서 고르기 · 삭제
+      await p.locator('.st-modal label:has-text("영업사원") .cb-btn').click();
+      const opts = await p.locator('.st-modal label:has-text("영업사원") .cb-opt').allInnerTexts();
+      assert.ok(opts.includes('김동환') && opts.includes('이영업'), '기존 영업사원 목록: ' + opts);
+      await p.locator('.st-modal label:has-text("영업사원") .cb-row', { hasText: '이영업' }).locator('.cb-del').click();
+      await p.waitForFunction(() => ![...document.querySelectorAll('.st-modal label .cb-opt')].some((b) => b.textContent === '이영업'));
+      let w = await p.evaluate(() => window.__writes || []);
+      assert.ok(w.some((x) => x.table === 'crm_settings' && x.payload.key === 'settle_combo' && x.payload.value.owner.hide.includes('이영업')), '삭제 저장');
+      await p.locator('.st-modal label:has-text("영업사원") .cb-opt', { hasText: '김동환' }).click();
+      assert.equal(await p.locator('.st-modal label:has-text("영업사원") input').inputValue(), '김동환');
+      // 품목: 직접 입력 + 저장
+      await p.locator('.st-modal label:has-text("품목") input').fill('새품목');
+      await p.locator('.st-modal label:has-text("결제일") input').fill('2026-11-26');
+      await p.locator('.pm-f .btn.primary').click();
+      await p.waitForFunction(() => !document.querySelector('.pm-layer'));
+      w = await p.evaluate(() => window.__writes || []);
+      const ins = w.find((x) => x.table === 'ledger' && x.op === 'insert');
+      assert.equal(ins.payload.owner_name, '김동환'); assert.equal(ins.payload.item, '새품목'); assert.ok(!('checked' in ins.payload), 'checked 안 보냄');
+      assert.ok(w.some((x) => x.table === 'crm_settings' && x.payload.value.item?.add?.includes('새품목')), '새 품목 목록에 추가');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
