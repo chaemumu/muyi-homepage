@@ -199,14 +199,15 @@ UX:
 | ~~MUYI CRM~~ | `chaemumu/muyi-crm` | **사용 중단(보관)** |
 
 ### 페이지
-- 문의 폼이 있는 페이지: `index.html`, `public-sector.html`, `expo-event.html`, `local-business.html`, `shortform-marketing.html`(숏폼 제작 의뢰, source `shortform-order`)
-- 업종별 가이드(2026-11-27~, GEO·AEO용 — ai-visibility '추천' 질문 대응): `local-business` `#guide` 섹션(업종 탭, 주소 `#guide-<slug>`: restaurant·cafe·hair-salon·clinic·pilates·academy·franchise·naver-place) + `local-business` `#studio`(무이 스튜디오 영상 촬영: 촬영 종류·시작가·영상·FAQ + Service JSON-LD, 2026-11-27~, 내용 `STUDIO`) + `shortform-marketing` `#cost`(숏폼 제작 비용). 가격은 시작가만 공개(숏폼 올인원 29.7만 · 브랜드 홍보영상 198만(둘 다 VAT 포함, 2026-12-22~)부터. 광고 영상·행사 스케치는 구성 재정비 중이라 가격·상품으로 쓰지 않음), 나머지는 '상담 후 안내'. **생성 구간**(`<!-- guide:… -->`): 내용은 `scripts/guides-data.js` → `node scripts/build-guides.js`(구간·FAQPage JSON-LD의 `#faq-g-` 질문만 다시 씀, 이미 있는 질문은 건너뜀). [무료 진단 신청] = 그 페이지 폼으로 이동 + 업종 버튼 선택. 공개된 사실·가격만 쓸 것(지어낸 수치 금지)
-- 칼럼 업종 분류(2026-12-21~): `landings-data.js` `ARTICLES[].tags`(키 = `TOPICS`) → `/insights` 업종 필터 + 업종 랜딩·`local-business`(?biz=)·메인 문의 아래 '최신 칼럼 3개' 카드. 손으로 쓰는 두 페이지는 `<!-- insights:start -->` 구간만 `build-landings.js`가 씀. 규칙 `docs/weekly-column.md`
+- 문의 폼이 있는 페이지: `index.html`, `public-sector.html`, `expo-event.html`, `local-business.html`, `studio.html`(영상 촬영 의뢰)
+- **페이지 통합(2026-12-22~)**: 업종별 랜딩 8개(`/local-business/<slug>`)·`/shortform-marketing`·`/case-studies` 삭제. 업종은 `/local-business?biz=`(fnb·cafe·franchise·clinic·beauty·fitness·pro·edu) 한 페이지에서 보여 줌 — 내용 `scripts/landings-data.js`(`INDUSTRIES`·`VIEWS`·`CLIENTS`) → `node scripts/build-landings.js`가 `local-business.html`의 `<!-- biz:start -->` 구간을 씀. 옛 주소는 vercel.json 301(업종 → `?biz=`, 숏폼 → `/studio`, 사례 → `/#cases` = 메인 서비스별 사례 화면). 업종별 별도 페이지를 다시 만들지 말 것
+- 업종별 가이드(2026-11-27~, GEO·AEO용 — ai-visibility '추천' 질문 대응): `local-business` `#guide` 섹션(업종 탭, 주소 `#guide-<slug>`: restaurant·cafe·hair-salon·clinic·pilates·academy·franchise·naver-place) + `local-business` `#studio`(무이 스튜디오 영상 촬영: 촬영 종류·시작가·영상·FAQ + Service JSON-LD, 2026-11-27~, 내용 `STUDIO`). 영상 비용은 `/studio#kinds`. 가격은 시작가만 공개(숏폼 올인원 29.7만 · 브랜드 홍보영상 198만(둘 다 VAT 포함, 2026-12-22~)부터. 광고 영상·행사 스케치는 구성 재정비 중이라 가격·상품으로 쓰지 않음), 나머지는 '상담 후 안내'. **생성 구간**(`<!-- guide:… -->`): 내용은 `scripts/guides-data.js` → `node scripts/build-guides.js`(구간·FAQPage JSON-LD의 `#faq-g-` 질문만 다시 씀, 이미 있는 질문은 건너뜀). [무료 진단 신청] = 그 페이지 폼으로 이동 + 업종 버튼 선택. 공개된 사실·가격만 쓸 것(지어낸 수치 금지)
+- 칼럼 업종 분류(2026-12-21~): `landings-data.js` `ARTICLES[].tags`(키 = `TOPICS`) → `/insights` 업종 필터 + `local-business`(?biz=)·메인 문의 아래 '최신 칼럼 3개' 카드. 손으로 쓰는 두 페이지는 `<!-- insights:start -->` 구간만 `build-landings.js`가 씀. 규칙 `docs/weekly-column.md`
 - B2B 페이지(`b2b-marketing`)는 2026-12-03 삭제 → `/b2b-marketing`·`/enterprise`는 메인(/)으로 301. "엔터프라이즈" = 메인 페이지
 - 네이버 애널리틱스(`assets/muyi-track.js`, 페이지별 `MUYI_NAVER_WA`): 메인 `1ff79846bc86080` · local-business `1ff7979f9735e70`
-- Microsoft Clarity(2026-12-04~, 같은 `muyi-track.js`가 load 후 async): 페이지별 `MUYI_CLARITY_ID`=`znk8kp92ug` — 메인·local-business·shortform·public-sector·expo-event·case-studies·brochure (brand·admin 제외)
+- Microsoft Clarity(2026-12-04~, 같은 `muyi-track.js`가 load 후 async): 페이지별 `MUYI_CLARITY_ID`=`znk8kp92ug` — 메인·local-business·studio·insights·public-sector·expo-event·brochure (brand·admin 제외)
 - IndexNow: 루트 `<키>.txt` + `scripts/indexnow.js` — `.github/workflows/indexnow.yml`이 main 푸시(페이지·sitemap·llms.txt) 후 운영 배포를 기다렸다가 sitemap 주소 전체를 Bing·네이버에 알림 (Actions에서 수동 실행도 가능)
-- 구글 광고 리드 전환: `AW-11170573795/eEDoCKW5_rkdEOPbxc4p` (전환 액션 '홈페이지 무료진단 문의 (소상공인)') — local-business·shortform 폼 성공 시 발화, `transaction_id` = 폼 event_id
+- 구글 광고 리드 전환: `AW-11170573795/eEDoCKW5_rkdEOPbxc4p` (전환 액션 '홈페이지 무료진단 문의 (소상공인)') — local-business·studio 폼 성공 시 발화, `transaction_id` = 폼 event_id
 - 위 페이지 수정 시 `<head>`의 `/assets/muyi-monitor.js?v=N` 태그 유지 (수정하면 `v` 값 올리기 — `/assets`는 1년 캐시, 현재 monitor v=3 · track v=5)
 - `muyi-track.js`·`muyi-monitor.js`는 **압축본**(2026-12-21~, Semrush 경고 대응). 고칠 땐 원본 `scripts/src/<이름>.js` → `node scripts/minify-assets.js` → v 올리기 + `node scripts/asset-versions.js --write`. `assets/` 쪽을 직접 고치지 말 것
 - `admin.html` = 문의함: 목록·상태·담당자·다음 연락일·상담 기록(채팅)·**사업자등록증**·광고 성과·CSV

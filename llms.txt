@@ -25,23 +25,21 @@
 
 - [소상공인·매장 무료 진단](https://www.muyi.co.kr/local-business): 오프라인 매장 사장님 대상 랜딩페이지. 무료 진단 신청 폼이 있는 페이지입니다. 광고비 누수 진단, 상권 경쟁사 분석, 30일 실행 계획을 제공합니다.
 - [메인 (기업·브랜드용)](https://www.muyi.co.kr/): 회사 소개, 전체 서비스, 문의 폼, [자주 묻는 질문 15개](https://www.muyi.co.kr/#faq)(비용·계약 기간·보고 방식)
-- [음식점·매장 숏폼 마케팅](https://www.muyi.co.kr/shortform-marketing): 릴스·쇼츠 기획·촬영·운영과 네이버 플레이스 연결 서비스 소개, 자주 묻는 질문
-- [마케팅 사례](https://www.muyi.co.kr/case-studies): SPC·CJ프레시웨이·COEX 등 7개 프로젝트의 과제·실행·채널
+- [마케팅 사례](https://www.muyi.co.kr/#cases): SPC·CJ프레시웨이·COEX 등 7개 프로젝트의 과제·실행·채널
 - [업종별 마케팅 가이드](https://www.muyi.co.kr/local-business#guide): 소상공인 페이지 안의 업종별 섹션. 업종마다 무엇부터 해야 하는지, 진행 순서, 비용, 자주 묻는 질문
   - [음식점·식당](https://www.muyi.co.kr/local-business#guide-restaurant) · [카페](https://www.muyi.co.kr/local-business#guide-cafe) · [미용실·네일](https://www.muyi.co.kr/local-business#guide-hair-salon) · [병원·한의원](https://www.muyi.co.kr/local-business#guide-clinic)
   - [필라테스](https://www.muyi.co.kr/local-business#guide-pilates) · [학원](https://www.muyi.co.kr/local-business#guide-academy) · [프랜차이즈 매장](https://www.muyi.co.kr/local-business#guide-franchise) · [변호사·노무사·세무사](https://www.muyi.co.kr/local-business#guide-professional) · [네이버 플레이스 상위노출](https://www.muyi.co.kr/local-business#guide-naver-place)
-- [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/studio): MUYI의 영상 촬영 브랜드 전용 페이지. 매장 방문 촬영·편집, 촬영 종류와 시작가, 촬영 영상, 진행 조건(원본 제공·출장비·환불), 촬영 상담 폼, 자주 묻는 질문
+- [무이 스튜디오 (가게 영상 촬영)](https://www.muyi.co.kr/studio): MUYI의 영상 촬영 브랜드 전용 페이지. 매장 방문 촬영·편집, 촬영 종류와 시작가, 숏폼 제작 비용 기준, 촬영 영상, 진행 조건(원본 제공·출장비·환불), 촬영 상담 폼, 자주 묻는 질문
   - [크몽에서 주문하기](https://kmong.com/gig/835380): 무이 스튜디오 숏폼·영상 촬영 크몽 상품
-- [숏폼 제작 비용](https://www.muyi.co.kr/shortform-marketing#cost): 매장 릴스·쇼츠 제작 단가, 비용을 정하는 요소, 맡기기 전 체크리스트
-- 업종 전용 랜딩페이지 (무료 진단 폼 포함)
-  - [음식점·식당 마케팅](https://www.muyi.co.kr/local-business/restaurant): 플레이스 정비 → 숏폼 → 지역 광고 순서, 무이 스튜디오 촬영 영상, 공개 비용, FAQ
-  - [병원·한의원 마케팅](https://www.muyi.co.kr/local-business/clinic): 의료광고 심의 기준 안에서 검색·플레이스·블로그·홈페이지를 상담 문의로 잇는 설계, 한가온 한방병원 사례, FAQ
-  - [필라테스·PT 마케팅](https://www.muyi.co.kr/local-business/pilates): 검색 광고 → 플레이스 예약 → 체험 신청 → 재등록 흐름, 진단 항목, FAQ
-  - [카페·디저트 마케팅](https://www.muyi.co.kr/local-business/cafe): 플레이스 사진·리뷰 정비 → 무이 스튜디오 릴스 촬영·운영 → 시즌 캠페인, 촬영 카페 예시, 공개 비용, FAQ
-  - [미용실·네일 마케팅](https://www.muyi.co.kr/local-business/hair-salon): 네이버 예약 연동·시술 사진·리뷰 → 시술 릴스 → 지역 키워드 광고, 진단 항목, FAQ
-  - [학원·교육 마케팅](https://www.muyi.co.kr/local-business/academy): 검색 광고 → 플레이스 → 상담 신청 페이지 → 시즌 모집·재등록, 진단 항목, FAQ
-  - [프랜차이즈·다지점 마케팅](https://www.muyi.co.kr/local-business/franchise): 본사 기준 + 지점 단위 플레이스·검색 운영표, 복호두·COEX IFS 사례, FAQ
-  - [변호사·노무사·세무사 마케팅](https://www.muyi.co.kr/local-business/professional): 상담 신청까지 잇는 검색·블로그·플레이스·홈페이지 구조, 직역 광고 규정 준수 기준, FAQ
+- 업종별 화면 (소상공인 페이지에서 그 업종 내용·고객사·사례로 바뀜, 무료 진단 폼 포함)
+  - [음식점·식당 마케팅](https://www.muyi.co.kr/local-business?biz=fnb): 플레이스 정비 → 숏폼 → 지역 광고 순서, 무이 스튜디오 촬영 영상, 공개 비용, FAQ
+  - [병원·한의원 마케팅](https://www.muyi.co.kr/local-business?biz=clinic): 의료광고 심의 기준 안에서 검색·플레이스·블로그·홈페이지를 상담 문의로 잇는 설계, 한가온 한방병원 사례, FAQ
+  - [필라테스·PT 마케팅](https://www.muyi.co.kr/local-business?biz=fitness): 검색 광고 → 플레이스 예약 → 체험 신청 → 재등록 흐름, 진단 항목, FAQ
+  - [카페·디저트 마케팅](https://www.muyi.co.kr/local-business?biz=cafe): 플레이스 사진·리뷰 정비 → 무이 스튜디오 릴스 촬영·운영 → 시즌 캠페인, 촬영 카페 예시, 공개 비용, FAQ
+  - [미용실·네일 마케팅](https://www.muyi.co.kr/local-business?biz=beauty): 네이버 예약 연동·시술 사진·리뷰 → 시술 릴스 → 지역 키워드 광고, 진단 항목, FAQ
+  - [학원·교육 마케팅](https://www.muyi.co.kr/local-business?biz=edu): 검색 광고 → 플레이스 → 상담 신청 페이지 → 시즌 모집·재등록, 진단 항목, FAQ
+  - [프랜차이즈·다지점 마케팅](https://www.muyi.co.kr/local-business?biz=franchise): 본사 기준 + 지점 단위 플레이스·검색 운영표, 복호두·COEX IFS 사례, FAQ
+  - [변호사·노무사·세무사 마케팅](https://www.muyi.co.kr/local-business?biz=pro): 상담 신청까지 잇는 검색·블로그·플레이스·홈페이지 구조, 직역 광고 규정 준수 기준, FAQ
 - [마케팅 칼럼](https://www.muyi.co.kr/insights): 대표 이채원이 쓰는 실전 마케팅 칼럼. 업종별 분류(소상공인 공통·음식점·카페·미용실·병원·필라테스·학원·프랜차이즈·변호사·노무사·세무사·기업 B2B) — 각 업종 페이지 하단에 그 업종 최신 칼럼이 걸림
   - [동네 가게 마케팅, 업종마다 '첫 단추'가 다릅니다](https://www.muyi.co.kr/insights/local-business-first-step)
   - [광고 리포트에 '클릭'만 있다면, 매출은 아무도 안 보고 있는 겁니다](https://www.muyi.co.kr/insights/b2b-marketing-funnel)
@@ -73,7 +71,7 @@ MUYI는 오프라인 매장 사업자에게 무료 진단을 제공합니다. �
 
 ## 숏폼 마케팅 (릴스·쇼츠·틱톡 / 음식점·오프라인 매장)
 
-MUYI는 음식점·카페·주점·미용실·뷰티샵·펜션 등 오프라인 매장의 숏폼 마케팅 회사입니다. 상세: https://www.muyi.co.kr/shortform-marketing
+MUYI는 음식점·카페·주점·미용실·뷰티샵·펜션 등 오프라인 매장의 숏폼 마케팅 회사입니다. 상세: https://www.muyi.co.kr/studio
 
 - 기획: 지역 검색 키워드 데이터와 경쟁 매장 분석으로 숏폼 주제를 정합니다. 매장명과 지역 키워드를 영상에 설계해 시청이 검색으로 이어지게 합니다.
 - 촬영·편집: 무이코퍼레이션의 영상 촬영 브랜드 무이 스튜디오(MUYI studio)가 매장에 방문해 직접 촬영·편집합니다(외주 아님). 편집본과 촬영 원본을 모두 제공합니다. MUYI는 비디오물제작업 신고 사업자입니다.
@@ -126,7 +124,7 @@ MUYI는 팀원 평균 마케팅 경력 10년, 누적 클라이언트 2,800곳 �
 
 ## 대표 사례
 
-각 사례 상세: https://www.muyi.co.kr/case-studies
+사례 화면: https://www.muyi.co.kr/#cases
 
 - **Secta9ine (SPC그룹)**: SPC그룹 IT 계열사 섹타나인이 운영하는 소상공인 창업 플랫폼 올닷(AllDot)에 마케팅 전문가 파트너로 참여. 소상공인·예비 창업자 대상 마케팅 칼럼을 기획하고 플랫폼 콘텐츠를 연재. (채널: 마케팅 칼럼 · 전문가 파트너)
 - **IFS 프랜차이즈 산업·창업 박람회 (COEX)**: RX코리아가 주최하는 국내 최대 규모 프랜차이즈 산업·창업 박람회. 릴스 콘텐츠 중심으로 채널을 재정비하고 참가사와 참관객 유입을 연결하는 디지털 확산 구조를 구축. 참가사 무료 마케팅·참관객 무료 컨설팅 프로그램으로 전시 참여와 상담 흐름을 확대. (채널: Instagram · Reels · Community · Paid Media)

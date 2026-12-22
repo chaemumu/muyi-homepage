@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 업종별 랜딩(industry/<slug>.html → /local-business/<slug>) · 칼럼(insights/*.html → /insights, /insights/<slug>) 생성
+// 칼럼(insights/*.html → /insights, /insights/<slug>) 생성 + local-business.html 의 업종별 화면(?biz=) 데이터
 //   node scripts/build-landings.js
 // 내용 = scripts/landings-data.js + scripts/insights/<slug>.md · 스타일/동작 = /assets/lp.css · /assets/lp.js
 // 만들어진 HTML은 직접 고치지 말 것 (다시 돌리면 덮어씀). 테스트: node tests/run.js landings
@@ -92,8 +92,8 @@ return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),
 const logo = (light) => `<a href="/" class="hd-logo" aria-label="MUYI 홈"><img src="/assets/logo/${light ? 'muyi-logo' : 'muyi-logo-white'}.svg" width="494" height="214" alt="MUYI"></a>`;
 
 function footer(light) {
-  const nav = [['/', '기업·브랜드 마케팅'], ['/local-business', '소상공인 무료 진단'], ...D.INDUSTRIES.map((p) => [`/local-business/${p.slug}`, `${p.label} 마케팅`]),
-    ['/shortform-marketing', '숏폼 마케팅'], ['/case-studies', '마케팅 사례'], ['/insights', '마케팅 칼럼']];
+  const nav = [['/', '기업·브랜드 마케팅'], ['/local-business', '소상공인 무료 진단'], ...D.INDUSTRIES.map((p) => [D.bizUrl(p.slug), `${p.label} 마케팅`]),
+    ['/studio', '숏폼·영상 촬영'], ['/#cases', '마케팅 사례'], ['/insights', '마케팅 칼럼']];
   return `<footer id="ft">
   <div class="wrap">
     <nav class="ft-nav" aria-label="사이트 링크">${nav.map(([h, t]) => `<a href="${h}">${esc(t)}</a>`).join('')}</nav>
@@ -107,147 +107,6 @@ function footer(light) {
 </body>
 </html>
 `;
-}
-
-/* ───────── 업종별 랜딩 ───────── */
-/* 고객사 로고 띠 — 가로형·심볼형 로고가 비슷한 크기로 보이게 면적 기준으로 높이를 맞추고,
-   한 세트가 큰 모니터(2560px)보다 넓어질 때까지 반복해 루프 끝에 빈칸이 안 보이게 함. 이름(alt)은 첫 묶음에만 */
-function logoStrip(keys) {
-  const GAP = 52, items = keys.map((k) => {
-    const [n, w, alt] = D.LOGO[k];
-    const h = Math.round(Math.min(50, Math.max(24, Math.sqrt(3900 * 104 / w))));
-    return { src: `/assets/logos/client-${String(n).padStart(2, '0')}.webp`, w: Math.round(w * h / 104), h, alt };
-  });
-  const width = items.reduce((s, x) => s + x.w + GAP, 0), times = Math.ceil(2600 / width);
-  const img = (x, first) => `<img src="${x.src}" width="${x.w}" height="${x.h}" alt="${first ? esc(x.alt) + ' 로고' : ''}" loading="lazy" decoding="async">`;
-  const copies = Array.from({ length: times * 2 }, (_, i) => `<div class="mq-s"${i ? ' aria-hidden="true"' : ''}>${items.map((x) => img(x, !i)).join('')}</div>`).join('');
-  return `<div class="mq" style="animation-duration:${Math.round(width * times / 40)}s">${copies}</div>`;
-}
-
-function industryPage(p) {
-  const url = `/local-business/${p.slug}`;
-  const cases = (p.cases || []).map((k) => D.CASES[k]);
-  const others = D.INDUSTRIES.filter((x) => x !== p);
-  const cols = columnsFor(p.slug);
-  const graph = [
-    ORG,
-    { '@type': 'WebPage', '@id': SITE + url, url: SITE + url, name: p.title, description: p.desc, inLanguage: 'ko-KR', isPartOf: { '@type': 'WebSite', '@id': `${SITE}/#website`, url: `${SITE}/`, name: 'MUYI' }, about: { '@id': `${SITE + url}#service` }, dateModified: D.UPDATED, primaryImageOfPage: `${SITE}/assets/og/${p.og}.png`, significantLink: cols.map((a) => `${SITE}/insights/${a.slug}`) },
-    crumbs([['MUYI', '/'], ['소상공인 마케팅', '/local-business'], [`${p.label} 마케팅`, url]]),
-    { '@type': 'Service', '@id': `${SITE + url}#service`, name: `${p.label} 마케팅 대행`, serviceType: `${p.label} 마케팅`, provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: '대한민국' }, description: strip(p.sub),
-      offers: [
-        { '@type': 'Offer', name: '무료 매장 진단', price: 0, priceCurrency: 'KRW', description: '광고비 누수 리포트 · 같은 상권 경쟁사 3곳 분석 · 30일 실행 체크리스트', url: `${SITE + url}#cta` },
-        { '@type': 'Offer', name: '숏폼 올인원', description: '기획·콘티·촬영·편집·원본·수정 2회', priceCurrency: 'KRW', priceSpecification: { '@type': 'PriceSpecification', minPrice: 297000, priceCurrency: 'KRW', valueAddedTaxIncluded: true }, url: `${SITE}/shortform-marketing#cost` },
-      ] },
-    { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-  ];
-  const clients = D.CLIENTS[p.clients];
-  const ctaLine = (note) => `<div class="sec-cta rv"><a href="#cta" class="btn btn-p">${esc(p.label)} 무료 진단받기${ARROW}</a>${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`;
-
-  let proofExtra = '';
-  if (p.reels) proofExtra += `<div class="reels">${p.reels.map((k, i) => `<a class="reel rv d${i % 4}" href="/shortform-marketing"><img src="/assets/video/thumb/${k}.jpg" width="360" height="640" alt="${esc(D.REELS[k])} 숏폼 — 무이 스튜디오 촬영" loading="lazy" decoding="async"><span>${esc(D.REELS[k])}</span></a>`).join('')}</div>`;
-  if (p.checks) proofExtra += `<ul class="rule">${p.checks.map(([h, t]) => `<li class="rv"><b>${esc(h)}</b> — ${esc(t)}</li>`).join('')}</ul>`;
-  if (p.rules) proofExtra += `<h3 class="rv" style="margin-top:40px;font-size:1.15rem">${esc(p.rulesH)}</h3><ul class="rule">${p.rules.map((t) => `<li class="rv">${esc(t)}</li>`).join('')}</ul>`;
-
-  return head({ title: p.title, desc: p.desc, keywords: p.keywords, url, og: p.og, ogAlt: p.ogAlt, graph, wa: WA.local }) + `<header id="hd">
-  ${logo(false)}
-  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/local-business#guide">업종 가이드</a><a class="hd-link opt" href="/insights">칼럼</a><a class="hd-cta" href="#cta">무료 진단</a></nav>
-</header>
-<main id="main">
-<section id="hero">
-  <div class="wrap hero-g">
-    <div>
-      <span class="eyebrow rv in">${esc(p.eyebrow)}</span>
-      <h1 class="hero-h1 rv in d1">${p.h1.split('<br>').map((l) => `<span class="ln">${l}</span>`).join(' ')}</h1>
-      <p class="hero-sub rv in d2">${esc(p.sub)}</p>
-      <div class="hero-btns rv in d3"><a href="#cta" class="btn btn-p">내 ${esc(p.mine || p.label.split('·')[0])} 무료 진단받기${ARROW}</a><a href="${KAKAO}" target="_blank" rel="noopener" class="btn btn-g">카카오톡으로 물어보기</a></div>
-      <p class="micro"><span>비용 0원 · 계약 의무 없음 ·</span> <span>통화 없이 리포트만 받아보셔도 됩니다</span></p>
-      <div class="trust">${D.TRUST.map((t) => `<div><div class="trust-n num"><span class="cnt" data-to="${t.to}">${t.to.toLocaleString('en-US')}</span><small>${esc(t.unit)}</small></div><div class="trust-l">${esc(t.label)}</div></div>`).join('')}</div>
-    </div>
-    <div class="jr rv in d2" aria-label="${p.who || '손님이'} 고르는 순서">
-      <div class="jr-t"><span>${p.who || '손님이'} 고르는 순서</span><span class="num">${esc(p.label)}</span></div>
-      <ol class="jr-l">${p.journey.map(([b, s, leak]) => `<li class="jr-i${leak ? ' leak' : ''}"><span class="jr-dot"></span><div><b>${esc(b)}</b><span>${esc(s)}</span></div></li>`).join('')}</ol>
-    </div>
-  </div>
-</section>
-<section class="logos" aria-label="함께한 클라이언트">
-  <h2 class="logos-t">${clients.h}</h2>
-  ${logoStrip(clients.l)}
-</section>
-<section id="problem" class="sec">
-  <div class="wrap pn">
-    <div class="pn-head">
-      <span class="eyebrow rv">Problem</span>
-      <h2 class="h2 rv d1">${p.pain.h}</h2>
-      <p class="lead rv d2">대부분은 광고가 잘못된 게 아니라, 광고로 들어온 손님이 머무를 곳이 준비되지 않은 경우입니다.</p>
-      ${ctaLine('무엇부터 고칠지 진단에서 순서로 정리해 드립니다')}
-    </div>
-    <ol class="pn-l">${p.pain.items.map(([b, t]) => `<li class="pn-i"><b>${esc(b)}</b><p>${esc(t)}</p></li>`).join('')}</ol>
-  </div>
-</section>
-<section id="solution" class="sec">
-  <div class="wrap">
-    <span class="eyebrow rv">How MUYI works</span>
-    <h2 class="h2 rv d1">${p.flowH}</h2>
-    <p class="lead rv d2">${esc(p.flowLead)}</p>
-    <div class="flow"><span class="flow-bar" aria-hidden="true"></span>${p.steps.map(([h, t]) => `<div class="flow-i"><div class="flow-n" aria-hidden="true"></div><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
-    ${ctaLine('1단계 무료 진단은 비용 0원입니다')}
-  </div>
-</section>
-<section id="proof" class="sec">
-  <div class="wrap">
-    <span class="eyebrow rv">Proof</span>
-    <h2 class="h2 rv d1">${p.proofH}</h2>
-    <p class="lead rv d2">${esc(p.proofLead)}</p>
-    ${proofExtra}
-    ${p.casesH ? `<h3 class="rv" style="margin-top:40px;font-size:1.15rem">${esc(p.casesH)}</h3>` : ''}
-    ${cases.length ? `<div class="pf-g">${cases.map((c, i) => `<article class="case rv d${i + 1}"><span class="case-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p><a class="tlink" href="/case-studies#${c.id}">사례 자세히 보기 →</a></article>`).join('')}</div>` : ''}
-    ${p.proofNote ? `<p class="lead rv" style="margin-top:20px;font-size:.92rem">${esc(p.proofNote)}</p>` : ''}
-    <h3 class="rv" style="margin-top:48px;font-size:1.15rem">비용 — 공개된 기준만 안내합니다</h3>
-    <table class="price rv"><tbody>${D.PRICE_ROWS.map(([h, t]) => `<tr><th scope="row">${esc(h)}</th><td>${t}</td></tr>`).join('')}</tbody></table>
-    ${ctaLine('')}
-  </div>
-</section>
-<section id="faq" class="sec">
-  <div class="wrap">
-    <span class="eyebrow rv">FAQ</span>
-    <h2 class="h2 rv d1">${esc(p.label)} 마케팅, 자주 묻는 질문</h2>
-    <div class="faq">${p.faq.map(([q, a], i) => `<div class="faq-i"><button class="faq-q" type="button" aria-expanded="false" aria-controls="fa-${i}" id="fq-${i}">${esc(q)}</button><div class="faq-a" id="fa-${i}" role="region" aria-labelledby="fq-${i}"><div>${esc(a)}</div></div></div>`).join('')}</div>
-    ${ctaLine('궁금한 점은 폼 아래 칸에 적어 주세요')}
-  </div>
-</section>
-<section id="cta" class="sec">
-  <div class="wrap cta-g">
-    <div>
-      <span class="eyebrow rv">Free Diagnosis</span>
-      <h2 class="h2 rv d1">${esc(p.label)}, 지금 어디서<br><em>손님이 새는지</em>부터</h2>
-      <p class="lead rv d2">상호명과 연락처만 남겨 주세요. 영업일 기준 24시간 안에 담당자가 연락드립니다.</p>
-      <ul class="gets rv d3"><li>광고비 누수 리포트 — 성과 없이 새는 예산을 금액으로</li><li>같은 상권 경쟁사 3곳 비교 — 상위 업체가 하는 것</li><li>30일 실행 체크리스트 — 무엇부터 손댈지 우선순위로</li></ul>
-      <p class="alt rv">전화로 바로 상담: <a href="tel:07088338210">070-8833-8210</a> (평일 09:00–18:00)</p>
-    </div>
-    <form class="form rv d1" id="form" novalidate data-industry="${esc(p.industry)}" data-landing="${esc(p.label)}" data-slug="${p.slug}">
-      <div class="fg"><span class="fl">업종</span><div class="chips"><span class="chip" aria-pressed="true">${esc(p.label)}</span></div></div>
-      <div class="fg"><label class="fl" for="f-store">상호명<span class="req">*</span></label><input class="fi" id="f-store" name="store" type="text" autocomplete="organization" placeholder="예) 무이 ${esc(p.label.split('·')[0])}" required></div>
-      <div class="fg"><label class="fl" for="f-phone">연락처<span class="req">*</span></label><input class="fi" id="f-phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000" required></div>
-      <div class="fg"><span class="fl">통화 편한 시간 <small>(선택)</small></span><div class="chips" id="ctGrid">${[['오전', '오전 (9~12시)'], ['점심', '점심 (12~14시)'], ['오후', '오후 (14~18시)'], ['저녁', '저녁 (18시 이후)'], ['언제든', '언제든']].map(([t, v]) => `<button class="chip" type="button" aria-pressed="false" data-ct="${v}">${t}</button>`).join('')}</div></div>
-      <div class="fg"><label class="fl" for="f-msg">문의 내용 <small>(선택)</small></label><textarea class="ft" id="f-msg" name="message" placeholder="지금 하고 있는 광고, 고민 등"></textarea></div>
-      <label class="agree"><input type="checkbox" id="f-nocall"><span>통화 없이 리포트만 받아볼게요</span></label>
-      <label class="agree"><input type="checkbox" id="f-agree" required><span>개인정보 수집·이용(AI 상담원 확인 전화·통화 녹음 포함)에 동의합니다. (<a href="#" data-legal="privacy">전문 보기</a>)<span class="req">*</span></span></label>
-      <button class="fsub" type="submit" id="sbtn">무료 진단 신청하기</button>
-      <div class="fst" id="fst" role="status" aria-live="polite"></div>
-      <p class="alt">바로 답변 받고 싶다면 → <a href="${KAKAO}" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
-    </form>
-  </div>
-</section>
-<section id="more" class="sec" style="padding-top:0">
-  <div class="wrap">
-    <h2 class="h2 rv" style="font-size:clamp(1.3rem,3.4vw,1.7rem)">다른 업종 · 더 읽을거리</h2>
-    <div class="more">${others.map((o) => `<a class="rv" href="/local-business/${o.slug}"><span>${esc(o.label)} 마케팅<small>${esc(strip(o.h1))}</small></span></a>`).join('')}<a class="rv" href="/local-business#guide"><span>업종별 마케팅 가이드<small>카페·미용실·학원·프랜차이즈 포함 8개 업종</small></span></a></div>
-  </div>
-</section>
-${colSection({ key: p.slug, h: `${p.label} 마케팅 칼럼`, list: cols })}
-</main>
-<div id="mbar"><a href="#cta" class="m-p">무료 진단받기</a><a href="${KAKAO}" target="_blank" rel="noopener" class="m-g">카카오톡</a></div>
-` + footer(false);
 }
 
 /* ───────── 업종별 칼럼 카드 (랜딩 하단, 폼 아래 — 본문은 넣지 않고 제목·부제·링크만) ───────── */
@@ -501,7 +360,7 @@ function hubPage() {
     </section>
     <div class="more" style="margin-top:56px">
       <a class="rv" href="/local-business#cta"><span>소상공인 무료 매장 진단<small>광고비 누수 리포트 · 경쟁사 3곳 비교 · 30일 체크리스트</small></span></a>
-      ${D.INDUSTRIES.map((p) => `<a class="rv" href="/local-business/${p.slug}"><span>${esc(p.label)} 마케팅<small>${esc(strip(p.h1))}</small></span></a>`).join('')}
+      ${D.INDUSTRIES.map((p) => `<a class="rv" href="${D.bizUrl(p.slug)}"><span>${esc(p.label)} 마케팅<small>${esc(strip(p.h1))}</small></span></a>`).join('')}
       <a class="rv" href="/"><span>기업·브랜드 마케팅<small>첫 30분 전략 미팅 무료</small></span></a>
     </div>
   </div>
@@ -587,7 +446,6 @@ window.muyiHero=(function(){
 
 function build() {
   const out = {};
-  for (const p of D.INDUSTRIES) out[`industry/${p.slug}.html`] = industryPage(p);
   for (const a of D.ARTICLES) out[`insights/${a.slug}.html`] = articlePage(a);
   out['insights/index.html'] = hubPage();
   return out;
