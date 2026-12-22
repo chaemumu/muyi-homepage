@@ -1187,12 +1187,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
   #pain .story{grid-template-columns:1fr;max-width:520px;margin:0 auto;gap:0}
   #pain .step-q{font-size:clamp(1.4rem,6vw,1.75rem)}
 }
-/* 신청 혜택(첫 촬영 50%) · 히어로 업종 탭 (12/18 재설계 2단계) */
-.perk{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .55rem;max-width:34rem;margin:-1.2rem auto 1.8rem;padding:.7rem 1.1rem;border:1px solid rgba(238,78,0,.45);border-radius:14px;background:rgba(238,78,0,.08);font-size:clamp(.92rem,1.8vw,1.02rem);color:var(--text);word-break:keep-all}
-.perk b{color:var(--brand);font-weight:800}
-.perk small{flex-basis:100%;font-size:.78rem;color:var(--text-sub);text-wrap:balance}
-.perk-tag{font-size:.7rem;font-weight:800;letter-spacing:.04em;padding:.18rem .5rem;border-radius:999px;background:var(--brand);color:var(--on-brand)}
-.perk-form{margin:0 auto 1.3rem}
+/* 히어로 업종 탭 (12/18 재설계 2단계) */
 .biz-tabs{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;margin:-1.6rem auto 2.4rem}
 .bt-q{width:100%;font-size:.82rem;font-weight:700;color:var(--text-sub);margin-bottom:.15rem}
 .bt-b{min-height:40px;padding:.5rem 1.05rem;border:1px solid var(--line-str);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background var(--dur),border-color var(--dur),color var(--dur)}
@@ -1292,7 +1287,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <span class="eyebrow dsp rise">네이버 플레이스 · 인스타그램 · 가게 홍보 무료진단</span>
     <h1 class="hero-h1 dsp rise"><em>광고비</em>는 나가는데,<br><em>매출은 그대로</em>인 사장님께</h1>
     <p class="hero-sub rise">누적 클라이언트 2,800곳의 데이터로<br>새는 광고비부터 짚어드립니다.</p>
-    <p class="perk rise"><span class="perk-tag">신청 혜택</span>진단 신청하면 <b>첫 촬영 50% 할인</b><small>숏폼·브랜드 필름 등 · 신청 후 30일 안 계약 시</small></p>
     <div class="hero-btns rise">
       <a href="#cta" class="btn btn-primary js-scroll">
         내 매장 무료 진단받기
@@ -1501,7 +1495,6 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     </div>
 
     <form class="form-box rise" id="form" novalidate>
-      <p class="perk perk-form"><span class="perk-tag">신청 혜택</span>진단 신청하면 <b>첫 촬영 50% 할인</b><small>숏폼·브랜드 필름 등 · 신청 후 30일 안 계약 시</small></p>
       <div class="fm-stepper" id="fmStepper">
         <span class="fm-step is-cur" data-s="1"><b>1</b>업종 선택</span>
         <span class="fm-step-sep" aria-hidden="true"></span>
@@ -1573,7 +1566,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
         <input type="hidden" name="source" value="local-business-diagnosis">
         <input type="hidden" name="name" id="f-name" value="">
 
-        <button class="fsub" type="submit" id="sbtn">무료 진단 + 50% 혜택 받기</button>
+        <button class="fsub" type="submit" id="sbtn">내 매장 진단받기</button>
         <div class="fst" id="fst" role="status" aria-live="polite"></div>
 
         <p class="alt">바로 답변 받고 싶다면 → <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener">카카오톡으로 문의하기</a></p>
@@ -1926,7 +1919,7 @@ var tabs=document.getElementById('bizTabs');if(tabs)tabs.addEventListener('click
 
 <!-- ═══════════ 모바일 고정 CTA ═══════════ -->
 <div id="mbar">
-  <a href="#cta" class="m-primary js-scroll">50% 혜택 받기</a>
+  <a href="#cta" class="m-primary js-scroll">무료 진단받기</a>
   <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener" class="m-ghost">카카오톡</a>
 </div>
 
