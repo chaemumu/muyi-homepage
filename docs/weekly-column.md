@@ -29,13 +29,13 @@
    - **AI 인용(GEO·AEO)**: 각 소제목 바로 아래 첫 문장에 핵심 답을 한 문장으로(그 문장만 떼어 읽어도 답이 되게). 글 끝에 `::: 한눈에 정리` 상자(3~5줄, 3-0)
    - **근거**: 정책·기능 설명은 웹 검색으로 지금 기준인지 확인(네이버 고객센터·공식 블로그 등). 외부 통계는 기관·연도를 본문에 적을 수 있을 때만, 아니면 빼기
    - **실무성**: 바로 따라 할 체크리스트 1개 이상 + 구체적 예시(문장 예시·화면 위치·순서). 일반론·회사 자랑 문단은 지우기
-   - **내부 링크**: 본문 안에 관련 무이 페이지 2개 이상(기존 칼럼·`/local-business#guide-<업종>`·`/shortform-marketing#cost`·`/local-business#studio` 등 실제 있는 주소만) + 마지막 CTA 한 번
+   - **내부 링크**: 본문 안에 관련 무이 페이지 2개 이상(기존 칼럼·`/local-business#guide-<업종>`·`/studio#kinds`(영상 비용)·`/local-business?biz=<업종>` 등 실제 있는 주소만) + 마지막 CTA 한 번
    - **AI 말투 다듬기**: `.claude/skills/humanizer-ko/SKILL.md`(파일 모드) 규칙대로 제자리에서 다듬는다. 단 대표 1인칭 칼럼 톤·문오·문아 대사 표기·소제목 형식·숫자·가격은 그대로, 새 사실·숫자 추가 금지
    - 다듬은 뒤 분량(2,500~4,000자) 다시 확인
    - report.md에 '품질 점검 완료' + 확인한 출처 주소 + 주요 수정 3줄 이내
 4. `scripts/landings-data.js` `ARTICLES` 끝에 항목 추가 (slug·cat·desc·keywords·date=월요일 날짜·og=`insight-<slug>`·cta·related·brunch:''). 소상공인 글 cta = `/local-business#cta`, 기업 글 = `/`. related는 실제 있는 주소만
    - **`tags` 필수 (업종 분류, 2026-12-21~)**: `landings-data.js` `TOPICS` 키만 — `local`(소상공인 공통) · `restaurant` · `cafe` · `hair-salon` · `clinic` · `pilates` · `academy` · `franchise` · `professional`(변호사·노무사·세무사) · `b2b`(기업). 글이 실제로 도움이 되는 업종만 단다(전 업종 일괄 태그 금지). 소상공인 일반론이면 `local` + 해당 업종들, 기업 글은 `b2b`(+ 상담형이면 `professional`)
-   - 태그만 달면 자동 반영: `/insights` 업종 필터 · 각 업종 랜딩(`/local-business/<slug>`) 폼 아래 '최신 칼럼 3개' · `/local-business` 하단(?biz= 업종 따라 바뀜) · 메인(/) 문의 아래(`b2b`). 카드는 그 업종 최신순, 모자라면 같은 쪽(`local`/`b2b`) 최신 글로 채움(다른 쪽 글로는 안 채움)
+   - 태그만 달면 자동 반영: `/insights` 업종 필터 · `/local-business` 폼 아래 '최신 칼럼 3개'(?biz= 업종 따라 바뀜) · 메인(/) 문의 아래(`b2b`). 카드는 그 업종 최신순, 모자라면 같은 쪽(`local`/`b2b`) 최신 글로 채움(다른 쪽 글로는 안 채움)
    - 칼럼 본문은 랜딩에 넣지 않는다(카드 = 제목·부제·링크만, 랜딩 가볍게)
    - 주제 고를 때 카드가 1개뿐인 업종(현재 `professional`·`b2b`, `academy` 2개)을 우선 채운다
 5. `node scripts/build-landings.js` → `insights/<slug>.html`·`insights/index.html`·업종 랜딩 + `local-business.html`·`index.html`의 `<!-- insights:start -->` 구간까지 다시 씀(같이 커밋)
@@ -51,7 +51,7 @@
 - 숫자는 공개된 값만: **팀원 평균 마케팅 경력 10년+ · 누적 클라이언트 2,800곳+ · 무이 스튜디오 촬영 300건+**, 공개 시작가(숏폼 올인원 29.7만 · 브랜드 홍보영상 198만(둘 다 VAT 포함, 2026-12-22~)부터. 광고 영상·행사 스케치는 구성 재정비 중이라 가격·상품으로 쓰지 않음), `CASES`에 있는 사례 설명(수치 없이)
 - 지어낸 고객 사례·전환율·매출 증가율·통계 금지. 외부 통계는 출처(기관·연도)를 본문에 적을 수 있을 때만
 - '상위노출 보장'·'100% 효과' 같은 보장 표현 금지, 리뷰 조작 권유 금지
-- 칼럼 외 파일(index.html, 폼, 추적 코드, CRM) 수정 금지 — 단 build가 다시 쓰는 `<!-- insights:start -->` 구간 변경은 커밋. 생성 파일(`insights/*.html`·`industry/*.html`)은 직접 고치지 말고 build로만
+- 칼럼 외 파일(index.html, 폼, 추적 코드, CRM) 수정 금지 — 단 build가 다시 쓰는 `<!-- insights:start -->` 구간 변경은 커밋. 생성 파일(`insights/*.html`)은 직접 고치지 말고 build로만
 
 ## 사람이 할 일 (report.md에 적어 줄 것)
 - (중단 중) 브런치: `brunch.md` 붙여 넣어 발행 → 브런치 주소를 `landings-data.js` 해당 글 `brunch`에 넣으면 홈페이지 글 끝에 링크가 붙음(다음 주 자동 실행 때 같이 반영 가능 — report에 주소를 알려 주면 됨)

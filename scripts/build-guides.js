@@ -1,12 +1,11 @@
 // 업종별 가이드 섹션 생성: node scripts/build-guides.js
-// 입력 scripts/guides-data.js → 두 페이지의 표시 구간만 다시 씀 (몇 번을 돌려도 결과 같음)
+// 입력 scripts/guides-data.js → 표시 구간만 다시 씀 (몇 번을 돌려도 결과 같음)
 //   local-business.html      : <!-- guide:css --> · <!-- guide:section --> (#guide, 업종 탭 #guide-<slug>) · <!-- guide:js -->
 //                              · <!-- guide:studio --> (#studio, 무이 스튜디오 진입 띠 → /studio)
 //                              + FAQPage JSON-LD 끝에 업종·스튜디오 질문 추가 (@id …#faq-g-<slug>-<n>, 이미 있는 질문은 건너뜀)
-//   shortform-marketing.html : <!-- guide:css --> · <!-- guide:section --> (#cost, 숏폼 제작 비용) + FAQPage 에 비용 질문 추가
 const fs = require('fs');
 const path = require('path');
-const { CASES, PAGES, COST } = require('./guides-data');
+const { CASES, PAGES } = require('./guides-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
@@ -85,17 +84,15 @@ const LB_CSS = `<style>
 @media (max-width:640px){.st-band-in{flex-direction:column;align-items:stretch;text-align:center}.st-band .btn{justify-content:center}}
 </style>`;
 
-// 업종 전용 랜딩이 있는 업종은 패널에 링크 (scripts/landings-data.js)
-const LANDINGS = new Set(require('./landings-data').INDUSTRIES.map((x) => x.slug));
-let LB_HAVE = new Set(), SF_HAVE = new Set();
+let LB_HAVE = new Set();
 const lbPanel = (p, i) => {
   const cases = p.cases.map((k) => CASES[k]);
   return `      <article class="gd-p${i ? '' : ' on'}" id="guide-${p.slug}" role="tabpanel" aria-labelledby="gdt-${p.slug}">
         <h3 class="gd-q">${esc(p.q)}</h3>
         <p class="gd-a"><b>짧은 답</b>${esc(p.answer)}</p>
         <ol class="gd-steps">${p.steps.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
-        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/shortform-marketing#cost">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
-${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => `<a href="/case-studies#${c.id}">${esc(c.name)}</a>`).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}${LANDINGS.has(p.slug) ? `        <p class="gd-meta"><b>전용 페이지</b> <a href="/local-business/${p.slug}">${esc(p.label)} 마케팅 자세히 보기 →</a></p>\n` : ''}        <div class="faq-l">
+        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/studio#kinds">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
+${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => esc(c.name)).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}        <div class="faq-l">
 ${p.faq.filter(([q]) => !LB_HAVE.has(q)).map(([q, a]) => `          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">${esc(a)}</div></div></div>`).join('\n')}
         </div>
         <a class="btn btn-primary gd-cta" href="#cta" data-biz="${esc(p.biz)}">${esc(p.label)} 무료 진단 신청<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
@@ -156,55 +153,6 @@ const LB_STUDIO = () => `<!-- ═══════════ S05-C. 무이 �
   </div>
 </section>`;
 
-// ───────── shortform-marketing: 숏폼 제작 비용 섹션 ─────────
-const SF_CSS = `<style>
-/* 숏폼 제작 비용 (#cost) */
-.pt{width:100%;border-collapse:collapse;font-size:.95rem;margin-bottom:2.4rem}
-.pt th,.pt td{text-align:left;padding:1rem .9rem;border-bottom:1px solid var(--line);vertical-align:top}
-.pt th{font-size:.78rem;letter-spacing:.06em;color:var(--text-mute);font-weight:700}
-.pt td:nth-child(2){font-weight:800;color:var(--brand-hi);white-space:nowrap}
-.pt td:nth-child(3){color:var(--text-sub)}
-.pt tbody tr{transition:background .3s}
-.pt tbody tr:hover{background:var(--surface)}
-.cost-ans{max-width:72ch;color:var(--text);margin-bottom:2rem;padding-left:1rem;border-left:3px solid var(--brand)}
-.cost-h3{font-size:1.15rem;font-weight:900;letter-spacing:-.02em;margin:2.4rem 0 1rem}
-.checks{list-style:none;display:grid;gap:.6rem}
-.checks li{padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:1rem;transition:border-color .3s var(--ease),transform .3s var(--ease)}
-.checks li::before{content:'✓';color:var(--brand);font-weight:800;margin-right:.6rem}
-.checks li:hover{border-color:var(--brand);transform:translateX(4px)}
-#cost .faq-l{margin-top:2rem}
-#cost .steps{list-style:none}
-@media (max-width:620px){.pt thead{display:none}.pt tr{display:block;padding:.8rem 0;border-bottom:1px solid var(--line)}.pt td{display:block;border:0;padding:.15rem 0}}
-@media (max-width:900px){#cost .steps{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){#cost .steps{grid-template-columns:1fr}}
-</style>`;
-
-const SF_SECTION = () => `<section class="sec" id="cost">
-  <div class="wrap">
-    <span class="eyebrow dsp rise">Price</span>
-    <h2 class="rise">${esc(COST.q)}</h2>
-    <p class="cost-ans rise">${esc(COST.answer)}</p>
-    <table class="pt rise">
-      <thead><tr><th>항목</th><th>금액</th><th>포함 내용</th></tr></thead>
-      <tbody>
-${COST.rows.map((r) => `        <tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('\n')}
-      </tbody>
-    </table>
-    <h3 class="cost-h3 rise">숏폼 비용을 정하는 4가지</h3>
-    <ol class="steps rise">
-${COST.factors.map(([h, t]) => `      <li class="step"><h3>${esc(h)}</h3><p>${esc(t)}</p></li>`).join('\n')}
-    </ol>
-    <h3 class="cost-h3 rise">숏폼 업체에 맡기기 전 확인할 것</h3>
-    <ul class="checks rise">
-${COST.checks.map((t) => `      <li>${esc(t)}</li>`).join('\n')}
-    </ul>
-    <div class="faq-l rise">
-${COST.faq.filter(([q]) => !SF_HAVE.has(q)).map(([q, a]) => `      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}</button><div class="faq-a"><div><p>${esc(a)}</p></div></div></div>`).join('\n')}
-    </div>
-    <div class="hero-cta rise"><a href="#order" class="btn btn-p btn-lg">숏폼 제작 의뢰하기 <span class="price-tag">29.7만원부터(VAT 포함)</span></a></div>
-  </div>
-</section>`;
-
 // ───────── 쓰기 ─────────
 const lbPath = path.join(ROOT, 'local-business.html');
 let lb = fs.readFileSync(lbPath, 'utf8');
@@ -218,12 +166,4 @@ const lbFaq = addFaq(lb, `${SITE}/local-business#faq`, [
 ]);
 fs.writeFileSync(lbPath, lbFaq.html);
 
-const sfPath = path.join(ROOT, 'shortform-marketing.html');
-let sf = fs.readFileSync(sfPath, 'utf8');
-SF_HAVE = baseFaq(sf, `${SITE}/shortform-marketing#faq`);
-sf = block(sf, 'css', SF_CSS, '</head>', 'before');
-sf = block(sf, 'section', SF_SECTION(), '<section id="order">', 'before');
-const sfFaq = addFaq(sf, `${SITE}/shortform-marketing#faq`, COST.faq.map(([q, a], n) => question(`${SITE}/shortform-marketing#faq-g-cost-${n + 1}`, q, a)));
-fs.writeFileSync(sfPath, sfFaq.html);
-
-console.log(`local-business: 업종 ${PAGES.length}개 · 스튜디오 · FAQ +${lbFaq.added} / shortform-marketing: 비용 섹션 · FAQ +${sfFaq.added}`);
+console.log(`local-business: 업종 ${PAGES.length}개 · 스튜디오 · FAQ +${lbFaq.added}`);

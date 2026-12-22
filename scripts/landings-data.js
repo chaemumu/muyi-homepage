@@ -1,17 +1,11 @@
-// 업종별 랜딩(/local-business/<slug>) · 칼럼 허브(/insights) 내용
-// 고친 뒤: node scripts/build-landings.js → industry/*.html · insights/*.html 을 통째로 다시 씀 (그 파일은 직접 고치지 말 것)
+// 업종별 화면(/local-business?biz=) · 칼럼 허브(/insights) 내용
+// 고친 뒤: node scripts/build-landings.js → insights/*.html 을 통째로 다시 쓰고 local-business.html 의 업종별 화면 구간을 바꿈 (그 파일은 직접 고치지 말 것)
 // OG 이미지: node scripts/og-images.js → assets/og/<og>.png
 // 원칙: 사이트·llms.txt에 이미 공개된 사실만(경력 10년 · 2,800곳+ · 촬영 300건+ · 공개 시작가). 지어낸 수치·후기 금지.
 // 새 페이지를 추가하면 vercel.json(rewrites·redirects) · sitemap.xml · llms.txt 도 같이 (tests/cases/landings.js가 확인)
 
 const UPDATED = '2026-12-16';
 
-// 히어로·증명 섹션 공통 숫자 (회사 공개 값)
-const TRUST = [
-  { to: 10, unit: '년+', label: '팀원 평균 마케팅 경력' },
-  { to: 2800, unit: '+', label: '누적 클라이언트' },
-  { to: 300, unit: '건+', label: '무이 스튜디오 촬영' },
-];
 
 const CASES = {
   hangaon: { id: 'hangaon', name: '한가온 한방병원', tag: 'Website · Search · Community', text: '광고 유입 대비 상담 문의 전환이 낮던 한방병원. 광고를 늘리기 전에 웹사이트를 상담 신청 구조로 다시 만들고, 병원 이름을 검색했을 때 플레이스·블로그·홈페이지가 같은 이야기를 하도록 검색 점유를 늘렸습니다. 그다음 플레이스 노출과 커뮤니티 시딩으로 유입을 넓혔습니다.' },
@@ -20,10 +14,6 @@ const CASES = {
   haengdamdo: { id: 'cj-haengdamdo', name: '행담도 휴게소 (CJ프레시웨이)', tag: 'Naver · Instagram · Community', text: '네이버 채널 운영으로 검색 노출 기반을 정비하고, 인스타그램 릴스 콘텐츠와 계정 운영을 구축했습니다. 커뮤니티 바이럴로 여행 수요와 연결된 방문 유입을 확산했습니다.' },
 };
 
-// 무이 스튜디오 촬영 숏폼 (assets/video/thumb/*.jpg — shortform-marketing 페이지와 같은 영상)
-const REELS = {
-  kkoyo: '꼬요식당', tteokbokki: '즉석떡볶이 맛집', 'inju-hanok': '인주 한옥점', coffeehouse: '커피하우스178', bandeut: '반듯한잔',
-};
 
 // 고객사 로고 (assets/logos/client-NN.webp, 높이 104 기준 폭) — local-business·메인과 같은 파일
 const LOGO = {
@@ -42,13 +32,6 @@ const CLIENTS = {
   trust: { h: '업종은 달라도, <em>기업과 공공기관</em>이 함께했습니다', l: ['mss', 'incheon', 'mafra', 'toss', 'kcp', 'spc', 'hansung', 'cj', 'coex', 'payhere', 'dexter', 'ombuds'] },
   edu: { h: '업종은 달라도, <em>대학·기업·공공기관</em>이 함께했습니다', l: ['hansung', 'mss', 'incheon', 'toss', 'mafra', 'spc', 'cj', 'coex', 'kcp', 'payhere', 'dexter', 'ombuds'] },
 };
-
-const PRICE_ROWS = [
-  ['무료 진단', '<b>0원</b> · 계약 의무 없음'],
-  ['매체 광고비', '업종·상권에 따라 대부분 <b>월 10만 원대부터</b> (네이버·구글·메타에 직접 집행되는 금액)'],
-  ['매장 숏폼 제작', '<b>숏폼 올인원 29.7만원부터(VAT 포함)</b> · 기획·콘티·촬영·편집·원본·수정 2회, 무이 스튜디오 방문 촬영 (<a class="tlink" href="/shortform-marketing#cost">숏폼 비용 자세히</a>)'],
-  ['대행 수수료', '진단 후 채널·운영 범위에 따라 안내 · 최소 계약 기간 강요 없음, 3개월 단위 성과 점검'],
-];
 
 const INDUSTRIES = [
   {
@@ -397,12 +380,15 @@ const INDUSTRIES = [
 ];
 
 // 칼럼 업종 분류(2026-12-21~): ARTICLES[].tags 에 아래 키를 달면 → /insights 업종 필터 + 그 업종 랜딩 하단 '최신 칼럼 3개' 카드에 자동으로 걸림
-//   local = 소상공인 공통(/local-business 기본), b2b = 기업(메인 /), 나머지 = 업종 랜딩 slug(/local-business/<slug>)
+//   local = 소상공인 공통(/local-business 기본), b2b = 기업(메인 /), 나머지 = 업종 slug(주소는 /local-business?biz=, 아래 BIZ)
 //   카드 = 그 키가 달린 글 최신순 3개, 모자라면 같은 쪽(소상공인 → local, 전문직·기업 → b2b) 최신 글로 채움
+// 업종 slug → /local-business?biz= 값 (VIEWS 키). 옛 업종 주소(/local-business/<slug>)는 vercel.json 이 같은 값으로 301
+const BIZ = { restaurant: 'fnb', cafe: 'cafe', clinic: 'clinic', 'hair-salon': 'beauty', pilates: 'fitness', professional: 'pro', franchise: 'franchise', academy: 'edu' };
+const bizUrl = (slug) => `/local-business?biz=${BIZ[slug]}`;
 const B2B_SIDE = ['professional'];
 const TOPICS = {
   local: { label: '소상공인 공통', url: '/local-business', side: 'local' },
-  ...Object.fromEntries(INDUSTRIES.map((p) => [p.slug, { label: p.label, url: `/local-business/${p.slug}`, side: B2B_SIDE.includes(p.slug) ? 'b2b' : 'local' }])),
+  ...Object.fromEntries(INDUSTRIES.map((p) => [p.slug, { label: p.label, url: bizUrl(p.slug), side: B2B_SIDE.includes(p.slug) ? 'b2b' : 'local' }])),
   b2b: { label: '기업·B2B', url: '/', side: 'b2b' },
 };
 
@@ -416,7 +402,7 @@ const ARTICLES = [
     keywords: '소상공인 마케팅,동네 가게 마케팅,업종별 마케팅,네이버 플레이스,가게 홍보,숏폼 마케팅',
     date: '2026-12-04', og: 'insight-local-business-first-step',
     cta: { h: '우리 가게는 지금 어디서 손님을 놓치고 있을까요?', p: '같은 상권 경쟁 가게 3곳과 비교한 무료 진단 — 광고비 누수 리포트 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
-    related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business/clinic', '병원·한의원 마케팅'], ['/local-business/pilates', '필라테스·PT 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    related: [['/local-business?biz=fnb', '음식점·식당 마케팅'], ['/local-business?biz=clinic', '병원·한의원 마케팅'], ['/local-business?biz=fitness', '필라테스·PT 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
   {
@@ -427,7 +413,7 @@ const ARTICLES = [
     keywords: 'B2B 마케팅,퍼포먼스 마케팅,마케팅 퍼널,광고 대행사 리포트,전환율,마케팅 전략',
     date: '2026-12-04', og: 'insight-b2b-marketing-funnel',
     cta: { h: '광고비를 늘리기 전에, 새는 구간부터 찾으세요', p: '목표에서 거꾸로 세는 퍼널 진단 — 첫 30분 전략 미팅 무료.', href: '/', label: '전략 미팅 신청하기' },
-    related: [['/case-studies', '마케팅 사례 7건'], ['/local-business/clinic', '병원·한의원 마케팅'], ['/shortform-marketing', '숏폼 마케팅']],
+    related: [['/#cases', '마케팅 사례 7건'], ['/local-business?biz=clinic', '병원·한의원 마케팅'], ['/studio', '무이 스튜디오 숏폼 촬영']],
     brunch: '',
   },
   {
@@ -438,7 +424,7 @@ const ARTICLES = [
     keywords: '네이버 플레이스 상위노출,플레이스 순위,스마트플레이스,네이버 지도 마케팅,가게 홍보,리뷰 관리',
     date: '2026-12-04', og: 'insight-naver-place-ranking',
     cta: { h: '같은 상권 상위 3곳과 비교하면 무엇부터 할지 보입니다', p: '우리 동네 경쟁사 3곳 분석 · 광고비 누수 리포트 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
-    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/local-business/restaurant', '음식점·식당 마케팅'], ['/shortform-marketing', '숏폼 마케팅']],
+    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/local-business?biz=fnb', '음식점·식당 마케팅'], ['/studio', '무이 스튜디오 숏폼 촬영']],
     brunch: '',
   },
   {
@@ -449,7 +435,7 @@ const ARTICLES = [
     keywords: '창업 마케팅,오픈 준비,예비 창업자,상권 분석,네이버 플레이스 등록,가게 오픈 홍보',
     date: '2026-12-04', og: 'insight-pre-opening-marketing-checklist',
     cta: { h: '오픈 전에 우리 상권부터 진단받으세요', p: '같은 상권 경쟁 가게 3곳 비교 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '무료 진단 신청하기' },
-    related: [['/local-business/restaurant', '음식점·식당 마케팅'], ['/studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    related: [['/local-business?biz=fnb', '음식점·식당 마케팅'], ['/studio', '무이 스튜디오 영상 촬영'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
   {
@@ -460,7 +446,7 @@ const ARTICLES = [
     keywords: '매장 숏폼,숏폼 마케팅,릴스 마케팅,가게 홍보 영상,음식점 숏폼,숏폼 제작',
     date: '2026-12-07', og: 'insight-shortform-views-to-visits',
     cta: { h: '영상을 본 손님이 어디서 빠져나가는지부터 보세요', p: '같은 상권 경쟁 가게 3곳 비교 · 플레이스·숏폼 점검 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
-    related: [['/shortform-marketing', '숏폼 마케팅'], ['/shortform-marketing#cost', '숏폼 제작 비용'], ['/studio', '무이 스튜디오 영상 촬영'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
+    related: [['/studio', '무이 스튜디오 영상 촬영'], ['/studio#kinds', '숏폼 제작 비용'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유']],
     brunch: '',
   },
   {
@@ -471,7 +457,7 @@ const ARTICLES = [
     tags: ['local', 'restaurant', 'cafe', 'hair-salon', 'clinic', 'pilates'],
     date: '2026-12-21', og: 'insight-naver-review-reply',
     cta: { h: '우리 가게 리뷰, 옆 가게와 비교해 보셨나요?', p: '같은 상권 경쟁 가게 3곳과 플레이스·리뷰 비교 · 30일 실행 체크리스트. 비용 0원, 계약 의무 없음.', href: '/local-business#cta', label: '내 매장 무료 진단받기' },
-    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유'], ['/local-business/restaurant', '음식점·식당 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
+    related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유'], ['/local-business?biz=fnb', '음식점·식당 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
 ];
@@ -492,4 +478,4 @@ const VIEWS = {
 // ?biz= 별칭(광고·옛 주소) → VIEWS 키
 const VIEW_ALIAS = { restaurant: 'fnb', food: 'fnb', hospital: 'clinic', medical: 'clinic', hair: 'beauty', salon: 'beauty', 'hair-salon': 'beauty', gym: 'fitness', pt: 'fitness', pilates: 'fitness', law: 'pro', lawyer: 'pro', tax: 'pro', labor: 'pro', professional: 'pro', academy: 'edu', hq: 'franchise' };
 
-module.exports = { VIEWS, VIEW_ALIAS, UPDATED, TRUST, CASES, REELS, LOGO, CLIENTS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };
+module.exports = { VIEWS, VIEW_ALIAS, BIZ, bizUrl, UPDATED, CASES, LOGO, CLIENTS, INDUSTRIES, TOPICS, ARTICLES };

@@ -1,4 +1,4 @@
-// 업종 랜딩(/local-business/<slug>) · 칼럼(/insights): 생성 결과 · 구조화 데이터 · 주소 연결 · 진단 폼 · 모바일
+// 칼럼(/insights) · 업종별 화면 데이터(/local-business?biz=) · 없앤 주소 301: 생성 결과 · 구조화 데이터 · 주소 연결 · 모바일
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const FILES = Object.keys(build());
 const VERCEL = JSON.parse(read('vercel.json'));
-const urlOf = (f) => f.startsWith('industry/') ? '/local-business/' + path.basename(f, '.html') : f === 'insights/index.html' ? '/insights' : '/' + f.replace(/\.html$/, '');
+const urlOf = (f) => f === 'insights/index.html' ? '/insights' : '/' + f.replace(/\.html$/, '');
 
 async function open(browser, base, file, viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport });
@@ -53,77 +53,60 @@ module.exports = [
     },
   },
   {
-    name: '업종 랜딩: h1 하나 · FAQPage = 화면 FAQ · Service·Breadcrumb · 모바일 360/430 가로 넘침 없음',
-    run: async ({ browser, base }) => {
+    name: '없앤 페이지 10개: 옛 주소 전부 301 → 살아 있는 화면 · 파일·sitemap·llms.txt·내부 링크에 안 남음',
+    run: async () => {
+      const to = new Map(VERCEL.redirects.map((r) => [r.source, r]));
+      const rw = new Map(VERCEL.rewrites.map((r) => [r.source, r.destination]));
+      const gone = { '/shortform-marketing': '/studio', '/shortform-marketing.html': '/studio', '/case-studies': '/#cases', '/case-studies.html': '/#cases' };
       for (const p of D.INDUSTRIES) {
-        for (const width of [1280, 430, 360]) {
-          const page = await open(browser, base, `industry/${p.slug}.html`, { width, height: 800 });
-          const info = await page.evaluate(() => ({ h1: document.querySelectorAll('h1').length, sw: document.documentElement.scrollWidth, faq: [...document.querySelectorAll('.faq-q')].map((b) => b.textContent.trim()) }));
-          assert.equal(info.h1, 1, `${p.slug} h1`);
-          assert.ok(info.sw <= width, `${p.slug} ${width}px 가로 넘침 ${info.sw}`);
-          if (width === 1280) {
-            const g = await graph(page);
-            assert.deepEqual(g.find((n) => n['@type'] === 'FAQPage').mainEntity.map((q) => q.name), info.faq);
-            assert.ok(g.some((n) => n['@type'] === 'Service') && g.some((n) => n['@type'] === 'BreadcrumbList'), `${p.slug} 스키마`);
-          }
-          assert.deepEqual(page.errors, []);
-          await page.context().close();
+        assert.ok(D.VIEWS[D.BIZ[p.slug]], `${p.slug} ?biz= 화면 없음`);
+        assert.equal(D.VIEWS[D.BIZ[p.slug]].slug, p.slug);
+        gone[`/local-business/${p.slug}`] = gone[`/industry/${p.slug}.html`] = D.bizUrl(p.slug);
+      }
+      for (const [src, dest] of Object.entries(gone)) {
+        assert.equal(to.get(src) && to.get(src).destination, dest, src);
+        assert.equal(to.get(src).permanent, true, src);
+        assert.ok(!rw.has(src), `rewrite 남음 ${src}`);
+      }
+      for (const f of ['shortform-marketing.html', 'case-studies.html', 'industry']) assert.ok(!fs.existsSync(path.join(ROOT, f)), f);
+      const dead = /\/(shortform-marketing|case-studies)\b|\/local-business\/[a-z]|\/industry\//;
+      for (const f of ['index.html', 'local-business.html', 'studio.html', 'sitemap.xml', 'llms.txt', ...FILES]) {
+        const hit = read(f).split('\n').find((l) => dead.test(l) && !/옛 \/case-studies/.test(l));
+        assert.ok(!hit, `${f}: 없앤 주소 ${String(hit).slice(0, 160)}`);
+      }
+      // /case-studies → /#cases: 메인이 이 주소로 서비스별 사례 화면을 엶 (화면 자체는 three.js CDN이 필요해 여기선 연결만 확인)
+      assert.match(read('index.html'), /function openCases\(\)\{if\(location\.hash==='#cases'\)setTimeout\(function\(\)\{goto\(S\.SVC\);\}/);
+    },
+  },
+  {
+    name: '스튜디오: 숏폼 페이지 내용 이어받음(영상 7개 VideoObject · FAQPage = 화면 질문) · 360/430 가로 넘침 없음',
+    run: async ({ browser, base }) => {
+      for (const width of [1280, 430, 360]) {
+        const page = await open(browser, base, 'studio.html', { width, height: 800 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, `studio ${width}px 가로 넘침`);
+        if (width === 1280) {
+          const g = await graph(page);
+          const visible = await page.$$eval('.faq-q', (bs) => bs.map((b) => b.textContent.trim()));
+          assert.deepEqual(g.find((n) => n['@type'] === 'FAQPage').mainEntity.map((q) => q.name), visible);
+          assert.equal(new Set(visible).size, visible.length);
+          const v = g.filter((n) => n['@type'] === 'VideoObject').map((n) => n.contentUrl.replace('https://www.muyi.co.kr/', ''));
+          assert.deepEqual(v.map((x) => path.basename(x, '.mp4')).sort(), (await page.$$eval('#reelGrid [data-v]', (bs) => bs.map((b) => b.dataset.v))).sort());
+          for (const x of v) { assert.ok(fs.existsSync(path.join(ROOT, x)), x); assert.ok(read('sitemap.xml').includes(x), `sitemap ${x}`); }
         }
+        assert.deepEqual(page.errors, []);
+        await page.context().close();
       }
     },
   },
   {
-    name: '업종 랜딩: 고객사 로고 파일 있음 · 흰 바탕 · 루프 빈칸 없음 · 동종 고객사로 오해될 제목 금지 · 여정 선이 점 가운데',
-    run: async ({ browser, base }) => {
+    name: '업종별 고객사 로고: 파일 있음 · 중복 없음 · 동종 고객사로 오해될 제목 금지',
+    run: async () => {
       for (const p of D.INDUSTRIES) {
         const c = D.CLIENTS[p.clients];
         assert.ok(c && c.l.length >= 10 && new Set(c.l).size === c.l.length, `${p.slug} 고객사 구성`);
         for (const k of c.l) assert.ok(D.LOGO[k] && fs.existsSync(path.join(ROOT, `assets/logos/client-${String(D.LOGO[k][0]).padStart(2, '0')}.webp`)), `${p.slug} 로고 ${k}`);
         if (['clinic', 'professional', 'academy', 'pilates', 'hair-salon'].includes(p.slug)) assert.ok(c.h.startsWith('업종은 달라도'), `${p.slug} 제목`);
       }
-      const page = await open(browser, base, 'industry/clinic.html', { width: 2560, height: 900 });
-      const r = await page.evaluate(() => {
-        const mid = (e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; };
-        const l = document.querySelector('.jr-l'), line = getComputedStyle(l, '::before');
-        return { bg: getComputedStyle(document.querySelector('.logos')).backgroundColor, half: document.querySelector('.mq').offsetWidth / 2, off: Math.abs(l.getBoundingClientRect().left + parseFloat(line.left) + parseFloat(line.width) / 2 - mid(document.querySelector('.jr-dot'))) };
-      });
-      assert.equal(r.bg, 'rgb(255, 255, 255)');
-      assert.ok(r.half >= 2560, `로고 한 묶음 ${r.half}px`);
-      assert.ok(r.off < 1, `여정 선 어긋남 ${r.off}px`);
-      await page.context().close();
-    },
-  },
-  {
-    name: '진단 폼: 빈 값 막음 → contact로 업종·출처·페이지 표시 전송 → 완료 화면 / 실패 시 재시도 안내',
-    run: async ({ browser, base }) => {
-      const page = await open(browser, base, 'industry/clinic.html', { width: 390, height: 800 });
-      await page.click('#sbtn');
-      assert.match(await page.textContent('#fst'), /상호명/);
-      assert.equal(page.posts.length, 0);
-      await page.fill('#f-store', '테스트 한의원');
-      await page.fill('#f-phone', '01012345678');
-      assert.equal(await page.inputValue('#f-phone'), '010-1234-5678');
-      await page.click('#sbtn');
-      assert.match(await page.textContent('#fst'), /동의/);
-      await page.check('#f-agree');
-      await page.click('#ctGrid [data-ct="오전 (9~12시)"]');
-      page.failNext = true;
-      await page.click('#sbtn');
-      await page.waitForFunction(() => /다시/.test(document.getElementById('fst').textContent));
-      assert.equal(await page.isEnabled('#sbtn'), true);
-      page.failNext = false;
-      await page.click('#sbtn');
-      await page.waitForSelector('.done');
-      const sent = page.posts.filter((x) => /functions\/v1\/contact/.test(x.url)).map((x) => JSON.parse(x.body));
-      const last = sent[sent.length - 1];
-      assert.equal(last.industry, '병의원');
-      assert.equal(last.source, 'local-business-diagnosis');
-      assert.equal(last.phone, '010-1234-5678');
-      assert.match(last.message, /^\[병원·한의원 페이지\]/);
-      assert.match(last.message, /\[통화 편한 시간\] 오전/);
-      assert.match(last.event_id, /^lbi-/);
-      assert.deepEqual(page.errors, []);
-      await page.context().close();
     },
   },
   {
@@ -167,7 +150,7 @@ module.exports = [
     },
   },
   {
-    name: '업종별 칼럼: 태그 유효 · 업종 랜딩 하단 카드 = 최신 같은 업종 글 · 허브 필터 · local-business ?biz= · 메인',
+    name: '업종별 칼럼: 태그 유효 · 하단 카드 = 최신 같은 업종 글 · 허브 필터 · local-business ?biz= · 메인',
     run: async ({ browser, base }) => {
       for (const a of D.ARTICLES) { assert.ok(a.tags && a.tags.length, `${a.slug} tags 없음`); for (const t of a.tags) assert.ok(D.TOPICS[t], `${a.slug} 모르는 태그 ${t}`); }
       for (const [f, html] of Object.entries(regions())) assert.equal(read(f), html, `${f} 칼럼 구간 바뀜 — node scripts/build-landings.js`);
@@ -176,11 +159,6 @@ module.exports = [
         const want = columnsFor(p.slug);
         assert.ok(want.length >= 1 && want.length <= 3);
         assert.ok(want[0].tags.includes(p.slug) || want[0].tags.includes(D.TOPICS[p.slug].side), `${p.slug} 첫 카드 업종 불일치`);
-        const page = await open(browser, base, `industry/${p.slug}.html`, { width: 360, height: 800 });
-        const info = await page.evaluate(() => ({ hrefs: [...document.querySelectorAll('#insights .icol-c')].map((x) => x.getAttribute('href')), afterForm: !!(document.getElementById('cta').compareDocumentPosition(document.getElementById('insights')) & 4), prose: !!document.querySelector('#insights .prose'), sw: document.documentElement.scrollWidth }));
-        assert.deepEqual(info.hrefs, want.map((a) => `/insights/${a.slug}`), p.slug);
-        assert.ok(info.afterForm && !info.prose && info.sw <= 360, `${p.slug} 위치·넘침`);
-        await page.context().close();
       }
       const hub = await open(browser, base, 'insights/index.html#t-professional', { width: 390, height: 800 });
       const vis = await hub.$$eval('.ins-card:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
@@ -190,7 +168,7 @@ module.exports = [
       assert.equal(await hub.$$eval('.ins-card:not([hidden])', (as) => as.length), D.ARTICLES.length);
       assert.deepEqual(hub.errors, []);
       await hub.context().close();
-      for (const [q, key] of [['', 'local'], ['?biz=clinic', 'clinic'], ['?biz=pro', 'professional']]) {
+      for (const [q, key] of [['', 'local'], ...D.INDUSTRIES.map((p) => ['?biz=' + D.BIZ[p.slug], p.slug])]) {
         const lb = await open(browser, base, 'local-business.html' + q, { width: 360, height: 800 });
         const shown = await lb.$$eval('#insights .icol-c:not([hidden])', (as) => as.map((x) => x.getAttribute('href')));
         assert.deepEqual(shown.sort(), columnsFor(key).map((a) => `/insights/${a.slug}`).sort(), `local-business${q}`);

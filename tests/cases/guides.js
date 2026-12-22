@@ -1,4 +1,4 @@
-// 업종별 가이드(local-business #guide) · 숏폼 비용(shortform-marketing #cost): 구조화 데이터 · 탭 · 폼 연결 · 모바일
+// 업종별 가이드(local-business #guide): 구조화 데이터 · 탭 · 폼 연결 · 모바일
 const assert = require('node:assert');
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -26,7 +26,7 @@ module.exports = [
   {
     name: '생성 스크립트: 다시 돌려도 결과가 같음',
     run: async () => {
-      const files = ['local-business.html', 'shortform-marketing.html'].map((f) => path.join(ROOT, f));
+      const files = ['local-business.html'].map((f) => path.join(ROOT, f));
       const before = files.map((f) => fs.readFileSync(f, 'utf8'));
       execFileSync('node', [path.join(ROOT, 'scripts/build-guides.js')]);
       files.forEach((f, i) => assert.equal(fs.readFileSync(f, 'utf8'), before[i], `${path.basename(f)} 바뀜 — build-guides.js 를 돌리고 커밋할 것`));
@@ -121,7 +121,7 @@ module.exports = [
       const strip = (s) => s.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
       const read = (page) => page.evaluate(() => ({
         h1: document.querySelector('#hero h1').textContent.trim(), pain: [...document.querySelectorAll('#pain .step-q')].map((e) => e.textContent), logos: new Set([...document.querySelectorAll('#credBiz img')].map((i) => i.src)).size,
-        cases: [...document.querySelectorAll('#cases .cs-c:not([hidden])')].map((c) => c.getAttribute('href').split('#')[1]), guide: document.querySelector('#guide .gd-p.on').id, form: document.getElementById('f-industry').value, tab: [...document.querySelectorAll('#bizTabs .bt-b.sel')].map((b) => b.dataset.k), sw: document.documentElement.scrollWidth,
+        cases: [...document.querySelectorAll('#cases .cs-c:not([hidden])')].map((c) => c.dataset.id), guide: document.querySelector('#guide .gd-p.on').id, form: document.getElementById('f-industry').value, tab: [...document.querySelectorAll('#bizTabs .bt-b.sel')].map((b) => b.dataset.k), sw: document.documentElement.scrollWidth,
       }));
       for (const [k, v] of Object.entries(L.VIEWS)) {
         const p = L.INDUSTRIES.find((x) => x.slug === v.slug);
@@ -176,20 +176,6 @@ module.exports = [
     },
   },
   {
-    name: 'shortform-marketing: 비용 섹션 · FAQPage = 화면 질문',
-    run: async ({ browser, base }) => {
-      const page = await open(browser, base, 'shortform-marketing.html');
-      assert.ok(await page.isVisible('#cost table.pt'));
-      assert.match(await page.textContent('#cost'), /29\.7만원부터\(VAT 포함\)/);
-      const visible = await page.$$eval('.faq-q', (bs) => bs.map((b) => b.textContent.trim()));
-      const names = await faqNames(page);
-      assert.equal(new Set(visible).size, visible.length, '화면 질문 중복');
-      assert.deepEqual([...names].sort(), [...visible].sort(), 'FAQPage = 화면 FAQ');
-      assert.deepEqual(page.errors, []);
-      await page.context().close();
-    },
-  },
-  {
     name: 'local-business #studio: 사례 다음 진입 띠(질문 + /studio 버튼) · 긴 섹션·Service JSON-LD·스튜디오 FAQ 없음 · 내부 링크는 /studio',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'local-business.html', { hash: '#studio', viewport: { width: 390, height: 844 } });
@@ -205,12 +191,12 @@ module.exports = [
     },
   },
   {
-    name: '모바일(375px): 두 페이지 가로 넘침 없음',
+    name: '모바일(375px): 가이드·스튜디오 띠 가로 넘침 없음',
     run: async ({ browser, base }) => {
-      for (const f of ['local-business.html', 'shortform-marketing.html']) {
+      for (const f of ['local-business.html']) {
         const page = await open(browser, base, f, { viewport: { width: 375, height: 800 } });
         const over = await page.evaluate(() => {
-          return Math.max(...[...document.querySelectorAll('#guide *, #studio *, #cost *')].map((e) => e.getBoundingClientRect().right)) - window.innerWidth;
+          return Math.max(...[...document.querySelectorAll('#guide *, #studio *')].map((e) => e.getBoundingClientRect().right)) - window.innerWidth;
         });
         assert.ok(over <= 1, `${f} 섹션 가로 넘침 ${over}px`);
         await page.context().close();
