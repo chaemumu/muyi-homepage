@@ -94,7 +94,7 @@ const lbPanel = (p, i) => {
         <h3 class="gd-q">${esc(p.q)}</h3>
         <p class="gd-a"><b>짧은 답</b>${esc(p.answer)}</p>
         <ol class="gd-steps">${p.steps.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
-        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 제작 20만 원부터(<a href="/shortform-marketing#cost">숏폼 비용</a>) · 대행 수수료는 진단 후 안내</p>
+        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/shortform-marketing#cost">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
 ${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => `<a href="/case-studies#${c.id}">${esc(c.name)}</a>`).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}${LANDINGS.has(p.slug) ? `        <p class="gd-meta"><b>전용 페이지</b> <a href="/local-business/${p.slug}">${esc(p.label)} 마케팅 자세히 보기 →</a></p>\n` : ''}        <div class="faq-l">
 ${p.faq.filter(([q]) => !LB_HAVE.has(q)).map(([q, a]) => `          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">${esc(a)}</div></div></div>`).join('\n')}
         </div>
@@ -199,7 +199,7 @@ ${COST.checks.map((t) => `      <li>${esc(t)}</li>`).join('\n')}
     <div class="faq-l rise">
 ${COST.faq.filter(([q]) => !SF_HAVE.has(q)).map(([q, a]) => `      <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}</button><div class="faq-a"><div><p>${esc(a)}</p></div></div></div>`).join('\n')}
     </div>
-    <div class="hero-cta rise"><a href="#order" class="btn btn-p btn-lg">숏폼 제작 의뢰하기 <span class="price-tag">20만원~</span></a></div>
+    <div class="hero-cta rise"><a href="#order" class="btn btn-p btn-lg">숏폼 제작 의뢰하기 <span class="price-tag">29.7만원부터(VAT 포함)</span></a></div>
   </div>
 </section>`;
 

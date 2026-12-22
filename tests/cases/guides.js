@@ -137,7 +137,7 @@ module.exports = [
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'shortform-marketing.html');
       assert.ok(await page.isVisible('#cost table.pt'));
-      assert.match(await page.textContent('#cost'), /20만 원부터/);
+      assert.match(await page.textContent('#cost'), /29\.7만원부터\(VAT 포함\)/);
       const visible = await page.$$eval('.faq-q', (bs) => bs.map((b) => b.textContent.trim()));
       const names = await faqNames(page);
       assert.equal(new Set(visible).size, visible.length, '화면 질문 중복');
