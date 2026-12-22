@@ -77,41 +77,46 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #hero::after{width:40vmax;height:40vmax;right:-14vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(238,78,0,.55) 0%,transparent 65%);animation-duration:18s}
 @keyframes drift{to{transform:translate(6vmax,4vmax) scale(1.1)}}
 .hero-g{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center}
-.hero-h1{font-size:clamp(2.1rem,6.4vw,4rem);line-height:1.16;font-weight:900;letter-spacing:-.04em;margin:.9rem 0 1.1rem}
+.hero-h1{font-size:clamp(2rem,6.4vw,3.3rem);line-height:1.2;font-weight:900;letter-spacing:-.04em;margin:.9rem 0 1.1rem}
+.hero-h1 .ln{display:block;text-wrap:balance}
+.hero-h1 em{white-space:nowrap}
 .hero-h1 em{font-style:normal;background:linear-gradient(90deg,var(--brand),var(--brand-hi));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero-sub{color:var(--text-sub);font-size:clamp(1rem,2.4vw,1.15rem);max-width:520px}
+.hero-sub{color:var(--text-sub);font-size:clamp(1rem,2.4vw,1.15rem);max-width:520px;text-wrap:pretty}
 .hero-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.8rem}
 .micro{font-size:.82rem;color:var(--text-mute);margin-top:.8rem}
-.trust{display:flex;gap:clamp(18px,4vw,40px);margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--line)}
+.micro span{display:inline-block}
+.trust{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:clamp(12px,4vw,40px);margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--line)}
 .trust-n{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;line-height:1}
 .trust-n small{font-size:.55em;margin-left:2px;color:var(--brand)}
-.trust-l{font-size:.78rem;color:var(--text-mute);margin-top:.35rem}
+.trust-l{font-size:.78rem;color:var(--text-mute);margin-top:.35rem;line-height:1.45;text-wrap:balance}
 /* 히어로 오른쪽: 손님 여정 — 단계가 순서대로 켜짐 */
 .jr{position:relative;padding:22px;border:1px solid var(--line-str);border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01));backdrop-filter:blur(6px)}
 .jr-t{font-size:.78rem;color:var(--text-mute);margin-bottom:14px;display:flex;justify-content:space-between}
 .jr-l{list-style:none;display:grid;gap:10px;position:relative}
-.jr-l::before{content:"";position:absolute;left:19px;top:20px;bottom:20px;width:2px;background:var(--line-str)}
-.jr-i{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:12px;position:relative;transition:background .5s var(--ease),transform .5s var(--ease)}
-.jr-dot{flex:none;width:16px;height:16px;margin-left:4px;border-radius:50%;border:2px solid var(--line-str);background:var(--bg);transition:all .5s var(--ease)}
+.jr-l::before{content:"";position:absolute;left:23px;top:32px;bottom:32px;width:2px;background:var(--line-str)}
+.jr-i{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:12px;position:relative;transition:background .5s var(--ease)}
+.jr-dot{position:relative;flex:none;width:16px;height:16px;margin-left:4px;border-radius:50%;border:2px solid var(--line-str);background:var(--bg);transition:all .5s var(--ease)}
 .jr-i b{display:block;font-size:.95rem}
 .jr-i span{display:block;font-size:.8rem;color:var(--text-mute)}
-.jr-i.on{background:var(--brand-tint);transform:translateX(4px)}
+.jr-i.on{background:var(--brand-tint)}
 .jr-i.on .jr-dot{border-color:var(--brand);background:var(--brand);box-shadow:0 0 0 6px var(--brand-tint)}
 .jr-i.leak b::after{content:"이탈 구간";margin-left:8px;font-size:.68rem;font-weight:700;color:#fff;background:#D93A3A;padding:2px 7px;border-radius:99px;vertical-align:2px}
-@media (max-width:860px){.hero-g{grid-template-columns:1fr}#hero{min-height:auto}}
+@media (max-width:860px){.hero-g{grid-template-columns:1fr}#hero{min-height:auto;padding-top:96px}}
+@media (max-width:480px){.hero-btns .btn{width:100%}.trust{grid-template-columns:.9fr 1fr 1fr;justify-content:stretch}}
 
-/* 고객사 로고 — 흑백 → hover 컬러 */
-.logos{border-block:1px solid var(--line);padding:26px 0;overflow:hidden;position:relative}
-.logos-t{text-align:center;font-size:.78rem;color:var(--text-mute);margin-bottom:16px}
-.mq{display:flex;width:max-content;animation:mq 40s linear infinite}
+/* 고객사 로고 — 흑백 → hover 컬러. 로고 파일이 흰 배경에서 딴 것이라(가장자리 흰 점·검은 글자) 반드시 흰 바탕 위에 둘 것 */
+.logos{background:#fff;color:#111114;padding:clamp(30px,5vw,44px) 0;overflow:hidden;position:relative}
+.logos-t{text-align:center;font-size:clamp(1.05rem,2.6vw,1.4rem);line-height:1.45;font-weight:800;letter-spacing:-.02em;padding:0 var(--gut);margin-bottom:clamp(20px,3vw,28px);text-wrap:balance}
+.logos-t em{font-style:normal;white-space:nowrap;color:#C74100}
+.mq{display:flex;width:max-content;animation:mq 60s linear infinite}
 .logos:hover .mq{animation-play-state:paused}
-.mq img{height:34px;width:auto;margin:0 26px;filter:grayscale(1) brightness(1.6);opacity:.55;transition:filter .3s,opacity .3s}
-body.t-light .mq img{filter:grayscale(1);opacity:.6}
+.mq-s{display:flex;align-items:center;flex:none}
+.mq img{flex:none;max-width:none;margin:0 26px;filter:grayscale(1);opacity:.85;transition:filter .3s,opacity .3s}
 .mq img:hover{filter:none;opacity:1}
 @keyframes mq{to{transform:translateX(-50%)}}
-.logos::before,.logos::after{content:"";position:absolute;top:0;bottom:0;width:60px;z-index:1;pointer-events:none}
-.logos::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
-.logos::after{right:0;background:linear-gradient(-90deg,var(--bg),transparent)}
+.logos::before,.logos::after{content:"";position:absolute;top:0;bottom:0;width:clamp(28px,6vw,90px);z-index:1;pointer-events:none}
+.logos::before{left:0;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
+.logos::after{right:0;background:linear-gradient(-90deg,#fff,rgba(255,255,255,0))}
 
 /* PROBLEM — 스크롤하며 한 줄씩 켜짐 */
 .pn{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(24px,6vw,80px);align-items:start}

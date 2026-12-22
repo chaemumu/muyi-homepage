@@ -73,6 +73,27 @@ module.exports = [
     },
   },
   {
+    name: '업종 랜딩: 고객사 로고 파일 있음 · 흰 바탕 · 루프 빈칸 없음 · 동종 고객사로 오해될 제목 금지 · 여정 선이 점 가운데',
+    run: async ({ browser, base }) => {
+      for (const p of D.INDUSTRIES) {
+        const c = D.CLIENTS[p.clients];
+        assert.ok(c && c.l.length >= 10 && new Set(c.l).size === c.l.length, `${p.slug} 고객사 구성`);
+        for (const k of c.l) assert.ok(D.LOGO[k] && fs.existsSync(path.join(ROOT, `assets/logos/client-${String(D.LOGO[k][0]).padStart(2, '0')}.webp`)), `${p.slug} 로고 ${k}`);
+        if (['clinic', 'professional', 'academy', 'pilates', 'hair-salon'].includes(p.slug)) assert.ok(c.h.startsWith('업종은 달라도'), `${p.slug} 제목`);
+      }
+      const page = await open(browser, base, 'industry/clinic.html', { width: 2560, height: 900 });
+      const r = await page.evaluate(() => {
+        const mid = (e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; };
+        const l = document.querySelector('.jr-l'), line = getComputedStyle(l, '::before');
+        return { bg: getComputedStyle(document.querySelector('.logos')).backgroundColor, half: document.querySelector('.mq').offsetWidth / 2, off: Math.abs(l.getBoundingClientRect().left + parseFloat(line.left) + parseFloat(line.width) / 2 - mid(document.querySelector('.jr-dot'))) };
+      });
+      assert.equal(r.bg, 'rgb(255, 255, 255)');
+      assert.ok(r.half >= 2560, `로고 한 묶음 ${r.half}px`);
+      assert.ok(r.off < 1, `여정 선 어긋남 ${r.off}px`);
+      await page.context().close();
+    },
+  },
+  {
     name: '진단 폼: 빈 값 막음 → contact로 업종·출처·페이지 표시 전송 → 완료 화면 / 실패 시 재시도 안내',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'industry/clinic.html', { width: 390, height: 800 });

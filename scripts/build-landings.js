@@ -9,7 +9,7 @@ const D = require('./landings-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
-const V = { css: 2, js: 2, monitor: 3, track: 5 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const V = { css: 3, js: 2, monitor: 3, track: 5 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -110,6 +110,20 @@ function footer(light) {
 }
 
 /* ───────── 업종별 랜딩 ───────── */
+/* 고객사 로고 띠 — 가로형·심볼형 로고가 비슷한 크기로 보이게 면적 기준으로 높이를 맞추고,
+   한 세트가 큰 모니터(2560px)보다 넓어질 때까지 반복해 루프 끝에 빈칸이 안 보이게 함. 이름(alt)은 첫 묶음에만 */
+function logoStrip(keys) {
+  const GAP = 52, items = keys.map((k) => {
+    const [n, w, alt] = D.LOGO[k];
+    const h = Math.round(Math.min(50, Math.max(24, Math.sqrt(3900 * 104 / w))));
+    return { src: `/assets/logos/client-${String(n).padStart(2, '0')}.webp`, w: Math.round(w * h / 104), h, alt };
+  });
+  const width = items.reduce((s, x) => s + x.w + GAP, 0), times = Math.ceil(2600 / width);
+  const img = (x, first) => `<img src="${x.src}" width="${x.w}" height="${x.h}" alt="${first ? esc(x.alt) + ' 로고' : ''}" loading="lazy" decoding="async">`;
+  const copies = Array.from({ length: times * 2 }, (_, i) => `<div class="mq-s"${i ? ' aria-hidden="true"' : ''}>${items.map((x) => img(x, !i)).join('')}</div>`).join('');
+  return `<div class="mq" style="animation-duration:${Math.round(width * times / 40)}s">${copies}</div>`;
+}
+
 function industryPage(p) {
   const url = `/local-business/${p.slug}`;
   const cases = (p.cases || []).map((k) => D.CASES[k]);
@@ -126,8 +140,7 @@ function industryPage(p) {
       ] },
     { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
-  const logos = D.LOGOS[p.logos];
-  const logoSet = logos.map(([n, w, alt]) => `<img src="/assets/logos/client-${String(n).padStart(2, '0')}.webp" width="${w}" height="104" alt="${esc(alt)} 로고" loading="lazy" decoding="async">`).join('');
+  const clients = D.CLIENTS[p.clients];
   const ctaLine = (note) => `<div class="sec-cta rv"><a href="#cta" class="btn btn-p">${esc(p.label)} 무료 진단받기${ARROW}</a>${note ? `<span class="note">${esc(note)}</span>` : ''}</div>`;
 
   let proofExtra = '';
@@ -144,21 +157,21 @@ function industryPage(p) {
   <div class="wrap hero-g">
     <div>
       <span class="eyebrow rv in">${esc(p.eyebrow)}</span>
-      <h1 class="hero-h1 rv in d1">${p.h1}</h1>
+      <h1 class="hero-h1 rv in d1">${p.h1.split('<br>').map((l) => `<span class="ln">${l}</span>`).join(' ')}</h1>
       <p class="hero-sub rv in d2">${esc(p.sub)}</p>
-      <div class="hero-btns rv in d3"><a href="#cta" class="btn btn-p">내 ${esc(p.label.split('·')[0])} 무료 진단받기${ARROW}</a><a href="${KAKAO}" target="_blank" rel="noopener" class="btn btn-g">카카오톡으로 물어보기</a></div>
-      <p class="micro">비용 0원 · 계약 의무 없음 · 통화 없이 리포트만 받아보셔도 됩니다</p>
+      <div class="hero-btns rv in d3"><a href="#cta" class="btn btn-p">내 ${esc(p.mine || p.label.split('·')[0])} 무료 진단받기${ARROW}</a><a href="${KAKAO}" target="_blank" rel="noopener" class="btn btn-g">카카오톡으로 물어보기</a></div>
+      <p class="micro"><span>비용 0원 · 계약 의무 없음 ·</span> <span>통화 없이 리포트만 받아보셔도 됩니다</span></p>
       <div class="trust">${D.TRUST.map((t) => `<div><div class="trust-n num"><span class="cnt" data-to="${t.to}">${t.to.toLocaleString('en-US')}</span><small>${esc(t.unit)}</small></div><div class="trust-l">${esc(t.label)}</div></div>`).join('')}</div>
     </div>
-    <div class="jr rv in d2" aria-label="손님이 가게를 고르는 순서">
-      <div class="jr-t"><span>손님이 고르는 순서</span><span class="num">${esc(p.label)}</span></div>
+    <div class="jr rv in d2" aria-label="${p.who || '손님이'} 고르는 순서">
+      <div class="jr-t"><span>${p.who || '손님이'} 고르는 순서</span><span class="num">${esc(p.label)}</span></div>
       <ol class="jr-l">${p.journey.map(([b, s, leak]) => `<li class="jr-i${leak ? ' leak' : ''}"><span class="jr-dot"></span><div><b>${esc(b)}</b><span>${esc(s)}</span></div></li>`).join('')}</ol>
     </div>
   </div>
 </section>
 <section class="logos" aria-label="함께한 클라이언트">
-  <p class="logos-t">함께한 브랜드·기관</p>
-  <div class="mq" aria-hidden="true">${logoSet}${logoSet}</div>
+  <h2 class="logos-t">${clients.h}</h2>
+  ${logoStrip(clients.l)}
 </section>
 <section id="problem" class="sec">
   <div class="wrap pn">
@@ -186,7 +199,8 @@ function industryPage(p) {
     <h2 class="h2 rv d1">${p.proofH}</h2>
     <p class="lead rv d2">${esc(p.proofLead)}</p>
     ${proofExtra}
-    <div class="pf-g">${cases.map((c, i) => `<article class="case rv d${i + 1}"><span class="case-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p><a class="tlink" href="/case-studies#${c.id}">사례 자세히 보기 →</a></article>`).join('')}</div>
+    ${p.casesH ? `<h3 class="rv" style="margin-top:40px;font-size:1.15rem">${esc(p.casesH)}</h3>` : ''}
+    ${cases.length ? `<div class="pf-g">${cases.map((c, i) => `<article class="case rv d${i + 1}"><span class="case-tag">${esc(c.tag)}</span><h3>${esc(c.name)}</h3><p>${esc(c.text)}</p><a class="tlink" href="/case-studies#${c.id}">사례 자세히 보기 →</a></article>`).join('')}</div>` : ''}
     ${p.proofNote ? `<p class="lead rv" style="margin-top:20px;font-size:.92rem">${esc(p.proofNote)}</p>` : ''}
     <h3 class="rv" style="margin-top:48px;font-size:1.15rem">비용 — 공개된 기준만 안내합니다</h3>
     <table class="price rv"><tbody>${D.PRICE_ROWS.map(([h, t]) => `<tr><th scope="row">${esc(h)}</th><td>${t}</td></tr>`).join('')}</tbody></table>
