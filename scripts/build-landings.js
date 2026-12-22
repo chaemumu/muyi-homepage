@@ -122,7 +122,7 @@ function industryPage(p) {
     { '@type': 'Service', '@id': `${SITE + url}#service`, name: `${p.label} 마케팅 대행`, serviceType: `${p.label} 마케팅`, provider: { '@id': `${SITE}/#organization` }, areaServed: { '@type': 'Country', name: '대한민국' }, description: strip(p.sub),
       offers: [
         { '@type': 'Offer', name: '무료 매장 진단', price: 0, priceCurrency: 'KRW', description: '광고비 누수 리포트 · 같은 상권 경쟁사 3곳 분석 · 30일 실행 체크리스트', url: `${SITE + url}#cta` },
-        { '@type': 'Offer', name: '매장 숏폼 촬영·편집', priceCurrency: 'KRW', priceSpecification: { '@type': 'PriceSpecification', minPrice: 200000, priceCurrency: 'KRW' }, url: `${SITE}/shortform-marketing#cost` },
+        { '@type': 'Offer', name: '숏폼 올인원', description: '기획·콘티·촬영·편집·원본·수정 2회', priceCurrency: 'KRW', priceSpecification: { '@type': 'PriceSpecification', minPrice: 297000, priceCurrency: 'KRW', valueAddedTaxIncluded: true }, url: `${SITE}/shortform-marketing#cost` },
       ] },
     { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: p.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   ];
