@@ -456,6 +456,52 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 반복 일정: 매주 요일 · 매달 날짜(없는 달은 말일) · 종료일까지 하나씩 등록 · 기간 길이 유지 · 반복 없음은 1개',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2027-01-04T10:00:00+09:00', data: { content_items: [], crm_settings: [{ key: 'content_repeat', value: { old: ['o1', 'o2'] } }] } });
+      await p.waitForTimeout(800);
+      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      const pm = p.locator('.ct-pm'), chip = (t) => pm.locator('.ct-rep .chip', { hasText: new RegExp(`^${t}$`) });
+      const open = async (title, s, e) => { await p.locator('button', { hasText: '+ 콘텐츠 추가' }).click(); await p.waitForTimeout(200); await pm.locator('input.fi').first().fill(title); await pm.locator('.ct-form input[type=date]').nth(0).fill(s); await pm.locator('.ct-form input[type=date]').nth(1).fill(e); };
+      const save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(600); return (await writes(p, 'content_items')).filter((x) => x.op === 'insert').pop().payload; };
+      // 매주 월(시작일 요일 자동) + 목, 2일짜리
+      await open('주간 릴스', '2027-01-04', '2027-01-05'); await chip('매주').click(); await chip('목').click();
+      await pm.locator('.ct-rep-e input').fill('2027-01-14');
+      assert.match(await pm.locator('.ct-rep').innerText(), /총 4개/);
+      let r = await save();
+      assert.deepEqual(r.map((x) => [x.starts_on, x.ends_on]), [['2027-01-04', '2027-01-05'], ['2027-01-07', '2027-01-08'], ['2027-01-11', '2027-01-12'], ['2027-01-14', '2027-01-15']]);
+      const up = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert' && x.payload.key === 'content_repeat').pop().payload.value;
+      assert.deepEqual(up.old, ['o1', 'o2'], '다른 묶음은 그대로'); assert.ok(Object.values(up).some((v) => v.length === 4));
+      // 매달 15일·31일 → 2월은 28일
+      await open('월간 리포트', '2027-01-31', '2027-01-31'); await chip('매달').click(); await chip('15').click();
+      await pm.locator('.ct-rep-e input').fill('2027-04-30');
+      r = await save();
+      assert.deepEqual(r.map((x) => x.starts_on), ['2027-01-31', '2027-02-15', '2027-02-28', '2027-03-15', '2027-03-31', '2027-04-15', '2027-04-30']);
+      // 반복 없음 = 예전처럼 한 개
+      await open('한 번', '2027-01-06', '2027-01-06'); r = await save();
+      assert.ok(!Array.isArray(r)); assert.equal(r.starts_on, '2027-01-06');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '콘텐츠 반복 일정 삭제: 이 일정만 / 이후 반복 모두 (앞선 일정은 남김)',
+    async run({ browser, base }) {
+      const it = (id, d) => ({ id, title: '주간 릴스', channel: '인스타', status: '기획', starts_on: ym + d, ends_on: ym + d });
+      for (const [btn, want] of [['.ct-del-1', ['k2']], ['.ct-del-all', ['k2', 'k3']]]) {
+        const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: { content_items: [it('k1', '05'), it('k2', '12'), it('k3', '19'), it('z', '26')], crm_settings: [{ key: 'content_repeat', value: { k1: ['k1', 'k2', 'k3'] } }] } });
+        await p.waitForTimeout(800);
+        await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+        await p.locator('.ct-grid .ct-bar').nth(1).click(); await p.waitForTimeout(300);
+        assert.equal(await p.locator('.ct-rep').count(), 0, '수정 창엔 반복 없음');
+        await p.locator('.ct-pm button', { hasText: /^삭제$/ }).click(); await p.waitForTimeout(400);
+        await p.locator(btn).click(); await p.waitForTimeout(500);
+        const d = (await writes(p, 'content_items')).filter((x) => x.op === 'delete');
+        assert.equal(d.length, 1); assert.deepEqual(d[0].filt.id, want);
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }
+    },
+  },
+  {
     name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
     async run({ browser, base }) {
       const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
