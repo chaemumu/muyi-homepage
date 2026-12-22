@@ -444,6 +444,12 @@ ${midBanner(m.html, a)}
 ` + footer(true);
 }
 
+// /insights 아래 '자주 묻는 질문' — 화면 글 + FAQPage JSON-LD (공개된 사실만)
+const HUB_FAQ = [
+  ['MUYI 마케팅 칼럼은 누가 쓰나요?', '무이코퍼레이션 대표 이채원이 씁니다. 누적 클라이언트 2,800곳+의 매장 진단과 기업·기관 프로젝트에서 실제로 쓴 순서와 체크리스트를 정리합니다. 팀원 평균 마케팅 경력은 10년입니다.'],
+  ['우리 업종 칼럼만 골라 볼 수 있나요?', '네. 위의 업종 버튼(음식점·카페·미용실·병원·필라테스·학원·프랜차이즈·변호사·노무사·세무사·기업)을 누르면 그 업종에 맞는 칼럼만 보입니다. 업종 칼럼이 아직 없으면 소상공인 공통 칼럼을 보여 드립니다.'],
+  ['칼럼대로 해 봤는데 효과가 없으면 어떻게 하나요?', '매장이라면 무료 매장 진단을 신청하세요. 광고비 누수 리포트, 같은 상권 경쟁사 3곳 비교, 30일 체크리스트를 드립니다. 기업·브랜드는 첫 30분 전략 미팅이 무료입니다.'],
+];
 function hubPage() {
   const url = '/insights';
   const items = byNew().map((a) => ({ a, m: md(mdSrc(a.slug)) }));
@@ -454,6 +460,7 @@ function hubPage() {
     ORG, AUTHOR,
     { '@type': 'Blog', '@id': `${SITE}/insights#blog`, url: SITE + url, name: 'MUYI 마케팅 칼럼', description: desc, inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#organization` },
       blogPost: items.map(({ a, m }) => ({ '@type': 'BlogPosting', headline: m.title, url: `${SITE}/insights/${a.slug}`, datePublished: a.date, author: { '@id': `${SITE}/#ceo` }, about: a.tags.map((t) => ({ '@type': 'Thing', name: D.TOPICS[t].label })) })) },
+    { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: HUB_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     crumbs([['MUYI', '/'], ['마케팅 칼럼', url]]),
   ];
   return head({ title, desc, keywords: '마케팅 칼럼,소상공인 마케팅,B2B 마케팅,네이버 플레이스,숏폼 마케팅,마케팅 퍼널', url, og: 'insights', ogAlt: 'MUYI 마케팅 칼럼', graph, wa: WA.main, light: true }) + `<header id="hd">
@@ -474,6 +481,10 @@ function hubPage() {
     <nav class="ins-tags" id="insTags" aria-label="업종별 칼럼"><a href="/insights" data-t="" aria-current="true">전체 <small>${items.length}</small></a>${used.map((k) => `<a href="/insights#t-${k}" data-t="${k}">${esc(D.TOPICS[k].label)} <small>${items.filter(({ a }) => a.tags.includes(k)).length}</small></a>`).join('')}</nav>
     <div class="ins-list" id="insList">${items.map(({ a, m }, i) => `<a class="ins-card rv d${i % 3}" href="/insights/${a.slug}" data-tags="${a.tags.join(' ')}"><span class="ins-cat">${esc(a.cat)}<br><time datetime="${a.date}" style="color:var(--text-mute);font-weight:400">${kdate(a.date)}</time></span><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p><span class="ins-tg">${a.tags.map((t) => esc(D.TOPICS[t].label)).join(' · ')}</span></div><span class="go" aria-hidden="true">${ARROW}</span></a>`).join('')}</div>
     <p class="lead" id="insEmpty" hidden style="margin-top:24px">이 업종 칼럼은 준비 중입니다. 아래 소상공인 공통 칼럼부터 읽어 보세요.</p>
+    <section class="ins-faq" id="faq" aria-labelledby="insFaqH">
+      <h2 id="insFaqH" class="rv">MUYI 마케팅 칼럼, 자주 묻는 질문</h2>
+      ${HUB_FAQ.map(([q, a]) => `<div class="ins-faq-i rv"><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('')}
+    </section>
     <div class="more" style="margin-top:56px">
       <a class="rv" href="/local-business#cta"><span>소상공인 무료 매장 진단<small>광고비 누수 리포트 · 경쟁사 3곳 비교 · 30일 체크리스트</small></span></a>
       ${D.INDUSTRIES.map((p) => `<a class="rv" href="/local-business/${p.slug}"><span>${esc(p.label)} 마케팅<small>${esc(strip(p.h1))}</small></span></a>`).join('')}
@@ -489,6 +500,11 @@ function hubPage() {
 .ins-tags a[aria-current="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
 .ins-tg{display:block;margin-top:10px;font-size:.76rem;color:var(--text-mute)}
 .ins-card[hidden]{display:none}
+.ins-faq{margin-top:64px;border-top:1px solid var(--line-str);padding-top:32px}
+.ins-faq h2{font-size:1.25rem;margin:0 0 18px}
+.ins-faq-i{padding:16px 0;border-bottom:1px solid var(--line-str)}
+.ins-faq-i h3{font-size:1rem;margin:0 0 6px}
+.ins-faq-i p{margin:0;color:var(--text-mute);line-height:1.7}
 @media (max-width:640px){.ins-tags{flex-wrap:nowrap;overflow-x:auto;margin:8px calc(-1 * var(--gut)) 0;padding:0 var(--gut) 4px;scrollbar-width:none}.ins-tags::-webkit-scrollbar{display:none}.ins-tags a{flex:0 0 auto}}
 </style>
 <script>
