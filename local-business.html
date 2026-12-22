@@ -231,6 +231,10 @@
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-franchise-3","name":"프랜차이즈 마케팅 비용은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"진단은 무료입니다. 지점 수와 채널 범위에 따라 달라 진단 후 범위별로 안내합니다. 매체 광고비는 지점당 대부분 월 10만 원대부터 시작할 수 있습니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-franchise-4","name":"가맹점 모집 마케팅도 하나요?","acceptedAnswer":{"@type":"Answer","text":"COEX IFS 프랜차이즈 창업 박람회 릴스 채널을 운영했고, 창업 박람회 참가 브랜드 대상 광고 지원 프로그램도 운영합니다. 범위는 상담 때 안내합니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-franchise-5","name":"지점 영상 촬영도 되나요?","acceptedAnswer":{"@type":"Answer","text":"네. 무이 스튜디오가 지점에 방문해 촬영하며, 프랜차이즈 매장 촬영 실적이 있습니다."}},
+        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-professional-1","name":"법률·세무 광고 규정은 어떻게 지키나요?","acceptedAnswer":{"@type":"Answer","text":"결과·승소·절세액 보장 같은 표현은 쓰지 않고, 직역별 광고 규정에 맞춰 문구를 사무소와 함께 확인한 뒤 진행합니다."}},
+        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-professional-2","name":"노무사·법무사·회계사 사무소도 되나요?","acceptedAnswer":{"@type":"Answer","text":"됩니다. 상담 후 의뢰하는 전문직 사무소 전반에 같은 방식을 쓰며, 업무 분야와 지역에 맞춰 범위를 정합니다."}},
+        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-professional-3","name":"전문직 마케팅 비용은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"진단은 무료입니다. 매체 광고비는 업무 분야·지역 키워드 경쟁에 따라 다르며, 대행 수수료는 진단 후 범위에 따라 안내합니다. 최소 계약 기간은 강요하지 않습니다."}},
+        {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-professional-4","name":"진단을 받으면 무엇을 주나요?","acceptedAnswer":{"@type":"Answer","text":"같은 지역 사무소 3곳 비교, 광고비가 새는 구간, 30일 실행 체크리스트를 드립니다. 비용은 0원이고 계약 의무가 없습니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-1","name":"플레이스 상위노출은 보장되나요?","acceptedAnswer":{"@type":"Answer","text":"순위는 네이버가 정하므로 특정 순위를 보장하는 것은 정직하지 않습니다. MUYI는 순위에 영향을 주는 매장 정보·사진·리뷰·콘텐츠를 정비하고, 노출·클릭·전화·길찾기 수로 성과를 점검합니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-2","name":"플레이스 관리 비용은 얼마인가요?","acceptedAnswer":{"@type":"Answer","text":"진단은 무료입니다. 정비 범위와 광고 여부에 따라 달라 진단 후 안내하며, 매체 광고비는 대부분 월 10만 원대부터 시작할 수 있습니다."}},
         {"@type":"Question","@id":"https://www.muyi.co.kr/local-business#faq-g-naver-place-3","name":"리뷰는 어떻게 늘리나요?","acceptedAnswer":{"@type":"Answer","text":"실제 방문 손님에게 리뷰를 요청하는 흐름과 체험단을 함께 씁니다. 리뷰 조작은 하지 않습니다."}},
@@ -388,13 +392,23 @@ a{color:inherit}
 .cs-lb{font-size:.72rem;font-weight:700;color:var(--brand-hi);letter-spacing:.02em}
 .cs-t{font-size:1.02rem;line-height:1.45}
 .cs-d{font-size:.88rem;color:var(--text-sub);line-height:1.6}
+.cs-c[hidden],.cs-shops[hidden]{display:none}
+.cs-grid.n1{grid-template-columns:minmax(0,720px);justify-content:center}
+.cs-grid.n2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:860px;margin:0 auto}
+@media (min-width:861px){.cs-grid.n1 .cs-c{flex-direction:row;align-items:center}.cs-grid.n1 .cs-img{flex:0 0 46%}}
+.cs-rule{max-width:860px;margin:1.6rem auto 0;text-align:left}
+.cs-rule h3{font-size:1.05rem;margin-bottom:.4rem}
+.cs-rule ul{list-style:none}
+.cs-rule li{position:relative;padding:.8rem 0 .8rem 1.4rem;border-bottom:1px solid var(--line);font-size:.94rem;line-height:1.65;color:var(--text-sub);word-break:keep-all}
+.cs-rule li::before{content:'';position:absolute;left:0;top:1.35rem;width:.55rem;height:.55rem;border-radius:50%;background:var(--brand)}
+.cs-rule b{color:var(--text)}
 .cs-shops{margin-top:1.4rem;padding:1.1rem 1.2rem;border:1px dashed var(--line-str);border-radius:var(--r-md)}
 .cs-shops-h{font-size:.9rem;color:var(--text-sub)}
 .cs-shops-h b{color:var(--text)}
 .cs-shops-l{margin-top:.35rem;font-size:.9rem;line-height:1.8}
 .cs-shops-a{display:inline-block;margin-top:.5rem;font-size:.88rem;font-weight:700;color:var(--brand-hi);text-decoration:none}
 .cs-ctas{display:flex;flex-wrap:wrap;gap:.7rem;justify-content:center;margin-top:1.8rem}
-@media (max-width:860px){.cs-grid{grid-template-columns:1fr}.cs-c{flex-direction:row}.cs-img{flex:0 0 38%;aspect-ratio:auto}.cs-b{padding:.85rem .9rem}.cs-d{display:none}}
+@media (max-width:860px){.cs-grid{grid-template-columns:1fr}.cs-grid.n1,.cs-grid.n2{grid-template-columns:1fr}.cs-c{flex-direction:row}.cs-img{flex:0 0 38%;aspect-ratio:auto}.cs-b{padding:.85rem .9rem}.cs-d{display:none}}
 @media (max-width:480px){.hd-ent{display:none}}
 
 /* ═══ 광고 랜딩 모드(?lp=1): #cta(Free Diagnosis 폼)만 남기고 전부 숨김 ═══ */
@@ -1192,6 +1206,14 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
 .bt-q{width:100%;font-size:.82rem;font-weight:700;color:var(--text-sub);margin-bottom:.15rem}
 .bt-b{min-height:40px;padding:.5rem 1.05rem;border:1px solid var(--line-str);border-radius:999px;background:transparent;color:var(--text);font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background var(--dur),border-color var(--dur),color var(--dur)}
 .bt-b:hover{border-color:var(--brand)}
+.hero-h1 .ln{display:block;text-wrap:balance}
+.hero-h1 .ln em{white-space:nowrap}
+.cred-head .cred-n em{white-space:nowrap}
+#cred .cred-rows[hidden]{display:none}
+#cred.one{--fade:96px} /* 업종별 화면은 로고가 한 줄이라 위아래 띠도 얇게 */
+.hero-sub{text-wrap:balance}
+.cs-t,.cs-d{word-break:keep-all}
+@media (max-width:480px){.biz-tabs{gap:.4rem}.bt-b{min-height:44px;padding:.5rem .85rem}}
 .bt-b.sel{background:var(--brand);border-color:var(--brand);color:var(--on-brand);font-weight:800}
 /* 해결: 흩어진 채널 칩이 스크롤하면 노션 보드 위 탭으로 모임 (12/18 재설계 3단계) */
 .nb{margin-top:clamp(3rem,8vw,5.5rem);text-align:center}
@@ -1289,18 +1311,22 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     <p class="hero-sub rise">누적 클라이언트 2,800곳의 데이터로<br>새는 광고비부터 짚어드립니다.</p>
     <div class="hero-btns rise">
       <a href="#cta" class="btn btn-primary js-scroll">
-        내 매장 무료 진단받기
+        <span class="hero-cta-t">내 매장 무료 진단받기</span>
         <svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
       </a>
       <a href="https://pf.kakao.com/_VbxkKG/chat" target="_blank" rel="noopener" class="btn btn-kakao">카카오톡으로 물어보기</a>
     </div>
     <p class="micro rise">통화 없이 리포트만 받아보셔도 됩니다</p>
     <div class="biz-tabs rise" id="bizTabs" role="group" aria-label="업종 선택">
-      <span class="bt-q">어떤 가게세요?</span>
-      <button type="button" class="bt-b" data-biz="음식점·카페" data-k="fnb">F&amp;B</button>
-      <button type="button" class="bt-b" data-biz="병의원" data-k="clinic">병의원</button>
-      <button type="button" class="bt-b" data-biz="미용·뷰티" data-k="beauty">뷰티</button>
-      <button type="button" class="bt-b" data-biz="기타" data-k="etc">기타</button>
+      <span class="bt-q">업종을 누르면 맞춤 내용으로 바뀝니다</span>
+      <button type="button" class="bt-b" data-biz="음식점·카페" data-k="fnb" aria-pressed="false">F&amp;B 매장</button>
+      <button type="button" class="bt-b" data-biz="기타" data-k="franchise" aria-pressed="false">F&amp;B 본사</button>
+      <button type="button" class="bt-b" data-biz="병의원" data-k="clinic" aria-pressed="false">병의원</button>
+      <button type="button" class="bt-b" data-biz="미용·뷰티" data-k="beauty" aria-pressed="false">뷰티</button>
+      <button type="button" class="bt-b" data-biz="피트니스" data-k="fitness" aria-pressed="false">피트니스</button>
+      <button type="button" class="bt-b" data-biz="전문직" data-k="pro" aria-pressed="false">전문직</button>
+      <button type="button" class="bt-b" data-biz="학원·교육" data-k="edu" aria-pressed="false">학원</button>
+      <button type="button" class="bt-b" data-biz="기타" data-k="etc" aria-pressed="false">기타</button>
     </div>
     <div class="trust rise">
       <div class="trust-i">
@@ -1318,6 +1344,26 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
     </div>
   </div>
 </section>
+<!-- biz:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->
+<script>
+window.MUYI_VIEWS={"fnb":{"on":"fnb","g":"restaurant","biz":"음식점·카페","shops":1,"ey":"음식점·식당 마케팅","h1":"\u003cspan class=\"ln\">광고보다 먼저, 손님이\u003c/span> \u003cspan class=\"ln\">\u003cem>고르는 곳\u003c/em>부터 고칩니다\u003c/span>","sub":"손님은 네이버 지도와 인스타그램에서 가게를 고른 뒤에 옵니다. 플레이스·숏폼·지역 광고를 한 팀이 순서대로 맞춥니다.","cta":"내 음식점 무료 진단받기","ph2":"광고를 늘려도 \u003cem>손님이 그대로\u003c/em>라면","pi":[["📍","플레이스 사진과 메뉴가 예전 그대로","광고를 보고 들어온 손님이 대표 사진·가격·최근 리뷰를 보고 다른 가게로 넘어갑니다. 광고비가 새는 첫 구간입니다."],["📱","인스타 조회수는 나오는데 방문은 없다","영상에 매장명·지역 키워드가 없으면 시청이 검색과 방문으로 이어지지 않습니다."],["💬","리뷰·소식 관리까지 손이 안 간다","장사하면서 플레이스 소식, 리뷰 답글, 광고 키워드까지 챙기기는 어렵습니다. 그래서 순서를 정해 한 팀이 맡아야 합니다."]],"lh":"이런 \u003cem>외식 브랜드\u003c/em>와 함께했습니다","lg":["28","27","22","25","26","23","31","33","21","36","34","32","01","02"],"cs":["cj-haengdamdo","bokhodu"]},"cafe":{"on":"fnb","g":"cafe","biz":"음식점·카페","ref":"카페·디저트","ph":"무이 카페","shops":1,"ey":"카페·디저트 마케팅","h1":"\u003cspan class=\"ln\">사진 한 장에서\u003c/span> \u003cspan class=\"ln\">손님이 \u003cem>고릅니다\u003c/em>\u003c/span>","sub":"카페 손님은 인스타 릴스에서 분위기를 보고, 네이버 지도에서 위치와 리뷰를 확인한 뒤 옵니다. 공간·메뉴 촬영부터 플레이스·지역 검색까지 한 팀이 맡습니다.","cta":"내 카페 무료 진단받기","ph2":"릴스는 올리는데 \u003cem>매장은 조용하다\u003c/em>면","pi":[["📱","인스타에서 본 손님이 지도에서 사라진다","인스타에서 저장한 손님도 결국 네이버 지도에서 위치·리뷰를 다시 봅니다. 플레이스 사진이 예전 그대로면 여기서 다른 카페로 넘어갑니다."],["🗓️","신메뉴·시즌이 바뀌어도 채널은 그대로","인스타·플레이스·광고가 따로 바뀌면 손님이 보는 정보가 서로 다릅니다. 시즌마다 한 번에 바꿔야 합니다."],["📸","사진·영상을 찍을 시간이 없다","장사하면서 공간·메뉴를 제대로 찍고 편집하기는 어렵습니다. 찍는 팀과 운영하는 팀이 같아야 영상이 방문으로 이어집니다."]],"lh":"이런 \u003cem>카페·디저트·식음료 브랜드\u003c/em>와 함께했습니다","lg":["24","29","35","37","30","02","01","34","22","17"],"cs":["bokhodu","cj-haengdamdo"]},"franchise":{"on":"franchise","g":"franchise","biz":"기타","ref":"F&B 본사·프랜차이즈","ph":"브랜드명","shops":1,"ey":"프랜차이즈·다지점 마케팅","h1":"\u003cspan class=\"ln\">본사는 하나로,\u003c/span> \u003cspan class=\"ln\">\u003cem>지점은 상권마다\u003c/em>\u003c/span>","sub":"같은 브랜드라도 지점마다 상권과 경쟁이 다릅니다. 본사 기준은 지키면서 지점 단위 플레이스·검색·광고를 하나의 운영표로 관리합니다.","cta":"내 프랜차이즈 무료 진단받기","ph2":"지점은 늘었는데 \u003cem>지점마다 성과가 들쭉날쭉\u003c/em>하다면","pi":[["📍","지점 플레이스가 제각각이다","대표 사진·메뉴·가격이 지점마다 다르면 손님은 같은 브랜드인지 확신하지 못하고, 본사 프로모션도 반영되지 않습니다."],["📢","본사 광고가 지점 방문으로 안 이어진다","브랜드 광고를 봐도 가까운 지점의 플레이스·검색이 준비돼 있지 않으면 방문은 경쟁 매장으로 갑니다."],["🔁","프로모션이 바뀔 때마다 손이 많이 간다","전 지점 채널을 하나씩 고치다 보면 누락이 생깁니다. 하나의 운영표로 한 번에 바꿔야 합니다."]],"lh":"이런 \u003cem>프랜차이즈 브랜드·기관\u003c/em>과 함께했습니다","lg":["28","37","24","27","29","14","13","02","22","36","03","01"],"cs":["bokhodu","coex-ifs"]},"clinic":{"on":"clinic","g":"clinic","biz":"병의원","shops":0,"ey":"병원·한의원 마케팅","h1":"\u003cspan class=\"ln\">광고 클릭 말고,\u003c/span> \u003cspan class=\"ln\">\u003cem>상담 문의\u003c/em>가 늘어야 합니다\u003c/span>","sub":"환자는 광고를 보고 바로 예약하지 않습니다. 병원 이름을 다시 검색하고, 블로그와 플레이스를 읽고, 그다음 문의합니다. 그 길을 한 흐름으로 설계합니다.","cta":"내 병원 무료 진단받기","ph2":"광고비는 늘었는데 \u003cem>상담 전화는 그대로\u003c/em>라면","pi":[["💸","클릭은 늘었는데 문의가 없다","광고 리포트가 노출·클릭에서 멈춰 있으면, 그 뒤 홈페이지·예약 단계에서 새는 환자는 아무도 보지 않습니다."],["🔍","병원 이름을 검색하면 말이 다 다르다","블로그·플레이스·홈페이지가 서로 다른 정보를 보여 주면 환자는 확신을 못 하고 다른 병원을 봅니다."],["⚖️","의료광고 심의가 걱정돼 손을 못 댄다","과장·비교·치료 효과 보장 표현을 피하면서도 문의로 이어지는 문장이 필요합니다."]],"lh":"업종은 달라도, \u003cem>기업과 공공기관\u003c/em>이 함께했습니다","lg":["19","10","11","06","05","02","18","01","03","07","04","20"],"cs":["hangaon"],"rh":"의료 마케팅에서 지키는 기준","rl":["과장·비교·치료 효과 보장 표현은 쓰지 않습니다","심의 대상 광고는 진행 전에 병원과 문구를 함께 확인합니다","리뷰 조작·후기 대필은 하지 않습니다","성과는 노출이 아니라 상담·예약 문의 수로 보고합니다"]},"beauty":{"on":"beauty","g":"hair-salon","biz":"미용·뷰티","shops":0,"ey":"미용실·네일·뷰티 마케팅","h1":"\u003cspan class=\"ln\">예약 버튼 앞에서\u003c/span> \u003cspan class=\"ln\">\u003cem>멈추지 않게\u003c/em>\u003c/span>","sub":"손님은 \"동네 + 미용실\"로 검색하고, 시술 사진과 리뷰를 비교한 뒤 네이버 예약을 누릅니다. 그 순서대로 플레이스·시술 콘텐츠·지역 광고를 맞춥니다.","cta":"내 미용실 무료 진단받기","ph2":"광고를 켜도 \u003cem>예약이 늘지 않는다\u003c/em>면","pi":[["📸","시술 사진이 오래됐거나 적다","손님은 사진으로 디자이너 실력을 판단합니다. 최근 시술 사진이 없으면 비교 단계에서 넘어갑니다."],["🗓️","예약 연동·가격 안내가 비어 있다","네이버 예약이 연결돼 있지 않거나 메뉴·가격이 없으면 문의 대신 다른 매장 예약을 누릅니다."],["💬","리뷰 답글·소식까지 손이 안 간다","시술하면서 리뷰 관리와 콘텐츠까지 챙기기는 어렵습니다. 순서를 정해 한 팀이 맡아야 합니다."]],"lh":"업종은 달라도, \u003cem>매장으로 손님을 부르는 일\u003c/em>을 함께했습니다","lg":["24","28","37","27","35","22","29","07","02","06","01","03"],"cs":[],"rh":"무료 진단에서 이것부터 봅니다","rl":["\u003cb>검색\u003c/b> “동네 + 미용실·네일” 검색에서 우리 매장이 보이는지, 광고와 자연 노출이 겹치지 않는지","\u003cb>플레이스\u003c/b> 최근 시술 사진, 메뉴·가격, 디자이너 소개, 리뷰와 답글","\u003cb>예약\u003c/b> 네이버 예약 연동, 시술별 소요 시간·가격 안내, 예약이 끊기는 단계","\u003cb>콘텐츠\u003c/b> 인스타 시술 전후·스타일 영상이 플레이스·예약으로 이어지는지"]},"fitness":{"on":"fitness","g":"pilates","biz":"피트니스","shops":0,"ey":"필라테스·PT·요가 마케팅","h1":"\u003cspan class=\"ln\">노출보다 \u003cem>체험 신청\u003c/em>까지\u003c/span> \u003cspan class=\"ln\">이어지는 흐름\u003c/span>","sub":"회원은 검색하고, 플레이스에서 비교하고, 체험을 신청한 뒤 등록합니다. 그 흐름을 하나로 묶고 등록 이후 재등록까지 설계합니다.","cta":"내 필라테스 무료 진단받기","ph2":"광고를 켜도 \u003cem>체험 신청\u003c/em>이 들쭉날쭉하다면","pi":[["🧩","신청 경로가 흩어져 있다","플레이스 예약, 인스타 DM, 전화, 블로그 문의가 따로 놀면 관심 있던 사람이 중간에 사라집니다."],["🔍","센터의 차이가 보이지 않는다","강사·수업·시설이 사진 몇 장으로만 보이면 결국 가격으로 비교당합니다."],["🔁","등록 이후 관리가 끊긴다","신규만 쫓으면 광고비가 계속 듭니다. 재등록과 추천이 이어져야 비용이 내려갑니다."]],"lh":"업종은 달라도, \u003cem>매장으로 손님을 부르는 일\u003c/em>을 함께했습니다","lg":["24","28","37","27","35","22","29","07","02","06","01","03"],"cs":[],"rh":"무료 진단에서 이것부터 봅니다","rl":["\u003cb>검색\u003c/b> “동네 + 필라테스” 검색에서 우리 센터가 보이는지, 광고와 자연 노출이 겹치지 않는지","\u003cb>플레이스\u003c/b> 강사·수업·시설 사진, 가격 안내, 예약 연동, 최근 리뷰와 소식","\u003cb>신청 경로\u003c/b> 예약·DM·전화·블로그 중 실제로 신청이 들어오는 곳과 끊기는 곳","\u003cb>재등록\u003c/b> 체험 → 등록 → 재등록·추천까지 이어지는 안내가 있는지"]},"pro":{"on":"pro","g":"professional","biz":"전문직","shops":0,"cp":"전문직처럼 상담 후 결정하는 업종에서, 광고를 더 늘리는 대신 상담 신청 구조부터 바꾼 사례입니다.","ey":"변호사·노무사·세무사 마케팅","h1":"\u003cspan class=\"ln\">검색한 사람이\u003c/span> \u003cspan class=\"ln\">\u003cem>상담 신청\u003c/em>까지 오게\u003c/span>","sub":"의뢰인은 광고 한 번 보고 연락하지 않습니다. 자기 상황을 검색하고, 글을 읽고, 사무소를 확인한 뒤 상담을 신청합니다. 그 길을 한 흐름으로 설계합니다.","cta":"내 사무소 무료 진단받기","ph2":"광고비는 나가는데 \u003cem>상담 문의는 그대로\u003c/em>라면","pi":[["💸","클릭은 있는데 상담 신청이 없다","광고로 들어온 사람이 사무소 소개만 보고 나가면 광고비만 빠집니다. 상담 신청 경로가 한눈에 보여야 합니다."],["🔍","검색하면 우리 사무소 이야기가 흩어져 있다","블로그·플레이스·홈페이지가 서로 다른 정보를 보여 주면 의뢰인은 확신을 못 하고 다른 사무소를 봅니다."],["⚖️","광고 규정이 걱정돼 손을 못 댄다","결과 보장·과장 표현을 피하면서도 상담으로 이어지는 문장이 필요합니다."]],"lh":"업종은 달라도, \u003cem>기업과 공공기관\u003c/em>이 함께했습니다","lg":["19","10","11","06","05","02","18","01","03","07","04","20"],"cs":["hangaon"],"rh":"전문직 마케팅에서 지키는 기준","rl":["결과·승소·절세액을 보장하는 표현은 쓰지 않습니다","변호사·노무사·세무사 직역별 광고 규정에 맞춰 문구를 사무소와 함께 확인합니다","후기 대필·리뷰 조작은 하지 않습니다","성과는 노출이 아니라 상담 문의 수로 보고합니다"]},"edu":{"on":"edu","g":"academy","biz":"학원·교육","shops":0,"ey":"학원·교육 마케팅","h1":"\u003cspan class=\"ln\">노출보다 \u003cem>상담 신청\u003c/em>이\u003c/span> \u003cspan class=\"ln\">먼저 늘어야 합니다\u003c/span>","sub":"학부모는 검색하고, 후기와 커리큘럼을 읽고, 상담을 신청한 뒤 등록합니다. 그 흐름을 하나로 묶고 시즌 모집과 재등록까지 설계합니다.","cta":"내 학원 무료 진단받기","ph2":"모집 시즌인데 \u003cem>상담 전화가 없다\u003c/em>면","pi":[["🧩","신청 경로가 흩어져 있다","플레이스, 블로그, 전화, 카톡 문의가 따로 놀면 관심 있던 학부모가 중간에 사라집니다."],["🔍","학원의 차이가 보이지 않는다","커리큘럼·강사·수업 방식이 정리돼 있지 않으면 결국 위치와 가격으로만 비교당합니다."],["🔁","시즌이 지나면 다시 처음부터","모집 시즌마다 광고만 새로 켜면 비용이 반복됩니다. 재등록과 추천이 이어져야 비용이 내려갑니다."]],"lh":"업종은 달라도, \u003cem>대학·기업·공공기관\u003c/em>이 함께했습니다","lg":["18","19","10","06","11","02","01","03","05","07","04","20"],"cs":[],"rh":"무료 진단에서 이것부터 봅니다","rl":["\u003cb>검색\u003c/b> “동네 + 과목 + 학원” 검색에서 우리 학원이 보이는지, 광고와 자연 노출이 겹치지 않는지","\u003cb>플레이스·블로그\u003c/b> 커리큘럼·강사·수업 방식·시간표 정보가 학부모가 찾는 순서로 정리돼 있는지","\u003cb>신청 경로\u003c/b> 전화·신청 페이지·카톡 중 실제로 상담이 들어오는 곳과 끊기는 곳","\u003cb>재등록\u003c/b> 등록 이후 재등록·추천까지 이어지는 안내가 있는지"]}};
+window.MUYI_VIEW_ALIAS={"restaurant":"fnb","food":"fnb","hospital":"clinic","medical":"clinic","hair":"beauty","salon":"beauty","hair-salon":"beauty","gym":"fitness","pt":"fitness","pilates":"fitness","law":"pro","lawyer":"pro","tax":"pro","labor":"pro","professional":"pro","academy":"edu","hq":"franchise"};
+/* 히어로만 먼저: 나머지 구간은 아래 '업종별 화면' 스크립트가 바꿈 */
+window.muyiHero=(function(){
+  var q=function(s){return document.querySelector('#hero '+s);},el={ey:q('.eyebrow'),h1:q('h1'),sub:q('.hero-sub'),cta:q('.hero-cta-t')},base={};
+  Object.keys(el).forEach(function(k){base[k]=el[k].innerHTML;});
+  function hero(k){var v=window.MUYI_VIEWS[k];
+    el.ey.textContent=v?v.ey:'';if(!v)el.ey.innerHTML=base.ey;
+    el.h1.innerHTML=v?v.h1:base.h1;
+    if(v){el.sub.textContent=v.sub;el.cta.textContent=v.cta;}else{el.sub.innerHTML=base.sub;el.cta.innerHTML=base.cta;}
+    var on=v?v.on:k;
+    [].forEach.call(document.querySelectorAll('#bizTabs .bt-b'),function(b){var s=b.dataset.k===on;b.classList.toggle('sel',s);b.setAttribute('aria-pressed',s);});}
+  var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=window.MUYI_VIEW_ALIAS[k]||k;
+  if(window.MUYI_VIEWS[k]){window.MUYI_VIEW0=k;hero(k);}
+  return hero;
+})();
+</script>
+<!-- biz:end -->
 
 <!-- ═══════════ S03. PAIN ═══════════ -->
 <section id="pain" class="sec">
@@ -1422,14 +1468,19 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
         <span class="cs-img"><img src="cases/clean/hangaon-m.jpg" alt="한가온 한방병원 — MUYI 상담 전환 설계" width="1280" height="720" loading="lazy" decoding="async"></span>
         <span class="cs-b"><span class="cs-lb">병의원 · 전환</span><b class="cs-t">한가온 한방병원 상담 전환</b><span class="cs-d">웹사이트·검색·플레이스를 묶어 검색 유입이 상담 문의로 이어지게 했습니다.</span></span>
       </a>
+      <a class="cs-c rise" href="/case-studies#coex-ifs" data-only hidden>
+        <span class="cs-img"><img src="cases/clean/coex-ifs-m.jpg" alt="COEX IFS 프랜차이즈 창업 박람회 — MUYI 릴스 채널 운영" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="cs-b"><span class="cs-lb">프랜차이즈 · 릴스</span><b class="cs-t">COEX IFS 프랜차이즈 창업 박람회</b><span class="cs-d">릴스 중심으로 채널을 정비해 참가사와 참관객 유입을 연결했습니다.</span></span>
+      </a>
     </div>
+    <div class="cs-rule" id="csRule" hidden></div>
     <div class="cs-shops rise">
       <p class="cs-shops-h"><b>무이 스튜디오가 직접 촬영한 매장</b> 300건+ 중 일부</p>
       <p class="cs-shops-l">심돈 · 꽃돼지식당 · 명륜진사갈비 · 명월회관 · 청년감자탕 · 춘타운 · 헤비스테이크 · 조선부뚜막 · 지즐미육회관 · 난바우동&amp;이자카야 · 커피하우스178 · 반듯한잔 · 청자다방 · 파이인더샵</p>
       <a class="cs-shops-a" href="/studio">영상 촬영은 무이 스튜디오에서 보기 →</a>
     </div>
     <div class="cs-ctas rise">
-      <a href="#cta" class="btn btn-primary js-scroll">내 매장 무료 진단받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      <a href="#cta" class="btn btn-primary js-scroll"><span id="csCta">내 매장 무료 진단받기</span><svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       <a href="/case-studies" class="btn btn-ghost">사례 7건 전체 보기</a>
     </div>
   </div>
@@ -1593,6 +1644,7 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
       <button class="rf-b" type="button" role="tab" id="gdt-pilates" aria-controls="guide-pilates" aria-selected="false" data-g="pilates">필라테스·피트니스</button>
       <button class="rf-b" type="button" role="tab" id="gdt-academy" aria-controls="guide-academy" aria-selected="false" data-g="academy">학원·교육</button>
       <button class="rf-b" type="button" role="tab" id="gdt-franchise" aria-controls="guide-franchise" aria-selected="false" data-g="franchise">프랜차이즈·다지점</button>
+      <button class="rf-b" type="button" role="tab" id="gdt-professional" aria-controls="guide-professional" aria-selected="false" data-g="professional">변호사·노무사·세무사</button>
       <button class="rf-b" type="button" role="tab" id="gdt-naver-place" aria-controls="guide-naver-place" aria-selected="false" data-g="naver-place">네이버 플레이스</button>
     </div>
     <div class="rise">
@@ -1704,6 +1756,21 @@ section.sec{padding:clamp(4rem,9vw,7.5rem) var(--pad)}
           <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">지점 영상 촬영도 되나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">네. 무이 스튜디오가 지점에 방문해 촬영하며, 프랜차이즈 매장 촬영 실적이 있습니다.</div></div></div>
         </div>
         <a class="btn btn-primary gd-cta" href="#cta" data-biz="">프랜차이즈·다지점 무료 진단 신청<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      </article>
+      <article class="gd-p" id="guide-professional" role="tabpanel" aria-labelledby="gdt-professional">
+        <h3 class="gd-q">변호사·세무사 사무소 마케팅은 무엇부터 해야 하나요?</h3>
+        <p class="gd-a"><b>짧은 답</b>광고보다 상담 신청 경로가 먼저입니다. 홈페이지·네이버 플레이스에 업무 분야와 상담 방법을 정리하고, 의뢰인이 검색하는 상황별 키워드로 글을 쌓은 다음 검색 광고를 붙여야 광고비가 상담으로 바뀝니다.</p>
+        <ol class="gd-steps"><li><b>무료 진단</b><span>같은 지역 사무소 3곳과 검색 점유·플레이스·상담 경로를 비교합니다.</span></li><li><b>상담 경로 정비</b><span>홈페이지·플레이스에 업무 분야와 상담 신청 경로를 정리합니다.</span></li><li><b>검색 점유</b><span>의뢰인이 실제로 검색하는 상황별 키워드로 블로그·칼럼을 운영합니다.</span></li><li><b>검색 광고·리포트</b><span>상황별 키워드 광고를 붙이고 상담 문의 수 기준으로 점검합니다.</span></li></ol>
+        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/shortform-marketing#cost">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
+        <p class="gd-meta"><b>관련 사례</b> <a href="/case-studies#hangaon">한가온 한방병원</a></p>
+        <p class="gd-meta"><b>전용 페이지</b> <a href="/local-business/professional">변호사·노무사·세무사 마케팅 자세히 보기 →</a></p>
+        <div class="faq-l">
+          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">법률·세무 광고 규정은 어떻게 지키나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">결과·승소·절세액 보장 같은 표현은 쓰지 않고, 직역별 광고 규정에 맞춰 문구를 사무소와 함께 확인한 뒤 진행합니다.</div></div></div>
+          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">노무사·법무사·회계사 사무소도 되나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">됩니다. 상담 후 의뢰하는 전문직 사무소 전반에 같은 방식을 쓰며, 업무 분야와 지역에 맞춰 범위를 정합니다.</div></div></div>
+          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">전문직 마케팅 비용은 얼마인가요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">진단은 무료입니다. 매체 광고비는 업무 분야·지역 키워드 경쟁에 따라 다르며, 대행 수수료는 진단 후 범위에 따라 안내합니다. 최소 계약 기간은 강요하지 않습니다.</div></div></div>
+          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">진단을 받으면 무엇을 주나요?<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">같은 지역 사무소 3곳 비교, 광고비가 새는 구간, 30일 실행 체크리스트를 드립니다. 비용은 0원이고 계약 의무가 없습니다.</div></div></div>
+        </div>
+        <a class="btn btn-primary gd-cta" href="#cta" data-biz="전문직">변호사·노무사·세무사 무료 진단 신청<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       </article>
       <article class="gd-p" id="guide-naver-place" role="tabpanel" aria-labelledby="gdt-naver-place">
         <h3 class="gd-q">네이버 플레이스 상위노출은 어떤 회사에 맡겨야 하나요?</h3>
@@ -2145,7 +2212,9 @@ function setupMarquee(){
     var w=+img.getAttribute('width'),h=+img.getAttribute('height');
     if(w&&h&&w/h<2.2)img.parentElement.classList.add('is-mark');
   });
-  document.querySelectorAll('[data-mq-set]').forEach(function(set){
+  document.querySelectorAll('[data-mq-set]').forEach(fillMq);
+}
+function fillMq(set){
     var items=Array.prototype.slice.call(set.children);
     if(!items.length)return;
     var guard=0;
@@ -2159,7 +2228,6 @@ function setupMarquee(){
     track.appendChild(set.cloneNode(true));
     /* reduced-motion 블록의 전역 !important를 이기려면 inline도 important여야 한다 */
     track.style.setProperty('animation-duration',Math.round(travel/speed)+'s','important');
-  });
 }
 /* 로고 <img>에 width/height 속성이 있어 로드 전에도 폭이 정확하므로 바로 세팅한다.
    예전엔 이미지 로드(최대 4초)를 기다렸는데, 그 사이 CSS 기본 duration으로 돌다가
@@ -2236,6 +2304,7 @@ document.getElementById('ctGrid').addEventListener('click',function(e){
   document.querySelectorAll('.ct-b').forEach(function(b){b.classList.remove('sel');});
   if(on)btn.classList.add('sel');
 });
+var formRef='';
 document.getElementById('bizGrid').addEventListener('click',function(e){
   var btn=e.target.closest('.biz-b');
   if(!btn)return;
@@ -2244,6 +2313,7 @@ document.getElementById('bizGrid').addEventListener('click',function(e){
   industryInput.value=btn.dataset.biz;
   chipTxt.textContent=btn.dataset.biz;
   storeEl.placeholder=STORE_PLACEHOLDER[btn.dataset.biz]||'무이 상사';
+  formRef=(window.__bizFromTab&&bizView&&MUYI_VIEWS[bizView].ref)||''; /* 폼 업종 값만으로 구분 안 되는 화면(카페·F&B 본사) 표시 */
   step1.style.display='none';
   chipRow.style.display='flex';
   step2.classList.add('on');
@@ -2251,26 +2321,63 @@ document.getElementById('bizGrid').addEventListener('click',function(e){
   if(!e.isTrusted&&window.__bizFromTab)return; /* 업종 탭에서 미리 고른 경우: 폼으로 끌고 가지 않음 */
   storeEl.focus();
 });
-/* 히어로 업종 탭 · ?biz= → 폼 업종 미리 선택(2단계 연락처 바로 열림)
-   광고 업종별 캠페인용: fnb·clinic·beauty·etc(히어로 탭) + fitness·pro·edu(폼 업종만) + 별칭 */
+/* 업종별 화면: 히어로 탭 · ?biz=<업종> → 히어로·문제·고객사·사례·가이드·폼을 그 업종 내용으로 (데이터 = 히어로 아래 MUYI_VIEWS, 원본 scripts/landings-data.js)
+   광고 업종별 캠페인 주소: ?biz=fnb·cafe·franchise·clinic·beauty·fitness·pro·edu + 별칭 */
+var bizView='';
 (function(){
   var tabs=document.getElementById('bizTabs');if(!tabs)return;
-  var ALIAS={restaurant:'fnb',food:'fnb',cafe:'fnb',hospital:'clinic',medical:'clinic',hair:'beauty',salon:'beauty',gym:'fitness',pt:'fitness',pilates:'fitness',law:'pro',lawyer:'pro',tax:'pro',labor:'pro'};
-  var FORM_ONLY={fitness:'피트니스',pro:'전문직',edu:'학원·교육'};
+  var V=window.MUYI_VIEWS||{},A=window.MUYI_VIEW_ALIAS||{};
+  var $=function(s){return document.querySelector(s);},$$=function(s){return [].slice.call(document.querySelectorAll(s));};
+  var painH=$('#pain .sec-h2'),painP=$('#pain .pain-lead'),steps=$$('#pain .step'),credH=$('#cred .cred-n'),credRows=$('#credRows'),
+    grid=$('#cases .cs-grid'),cards=$$('#cases .cs-c'),caseH=$('#cases .sec-h2'),caseP=$('#cases .sec-p'),rule=$('#csRule'),shops=$('#cases .cs-shops');
+  var base={ph:painH.innerHTML,pp:painP.innerHTML,st:steps.map(function(s){return [s.querySelector('.step-ico').innerHTML,s.querySelector('.step-q').innerHTML,s.querySelector('.step-a').innerHTML];}),lh:credH.innerHTML,ch:caseH.innerHTML,cp:caseP.innerHTML};
+  var bizRow=null;
+  function logos(v){
+    if(bizRow){bizRow.remove();bizRow=null;}
+    credRows.hidden=!!v;credRows.parentElement.classList.toggle('one',!!v);credH.innerHTML=v?v.lh:base.lh;
+    if(!v)return;
+    bizRow=document.createElement('div');bizRow.className='cred-rows';bizRow.id='credBiz';
+    bizRow.innerHTML='<div class="mq cred-row"><div class="mq-track"><div class="mq-set"></div></div></div>';
+    credRows.after(bizRow);
+    var set=bizRow.querySelector('.mq-set');
+    v.lg.forEach(function(n){var im=credRows.querySelector('img[src$="client-'+n+'.webp"]');if(im)set.appendChild(im.parentElement.cloneNode(true));});
+    fillMq(set);
+  }
+  function cases(v){
+    var ids=v?v.cs:[],n=0;
+    cards.forEach(function(c){var id=c.getAttribute('href').split('#')[1];c.hidden=ids.length?ids.indexOf(id)<0:c.hasAttribute('data-only');if(!c.hidden)n++;});
+    (ids.length?ids.map(function(id){return cards.filter(function(c){return c.getAttribute('href').split('#')[1]===id;})[0];}):cards).forEach(function(c){if(c)grid.appendChild(c);});
+    grid.classList.toggle('n1',n===1);grid.classList.toggle('n2',n===2);
+    caseH.innerHTML=v&&!ids.length?'업종은 달라도, 실제로 한 일입니다':base.ch;
+    caseP.innerHTML=v?(v.cp||'MUYI가 직접 운영한 프로젝트입니다.'):base.cp;
+    $('#csCta').textContent=v?v.cta:'내 매장 무료 진단받기';
+    shops.hidden=!!v&&!v.shops;
+    rule.hidden=!(v&&v.rl);
+    rule.innerHTML=v&&v.rl?'<h3>'+v.rh+'</h3><ul>'+v.rl.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>':'';
+  }
+  function view(k){
+    var v=V[k];bizView=v?k:'';
+    painH.innerHTML=v?v.ph2:base.ph;painP.hidden=!!v;
+    steps.forEach(function(s,i){var t=v?v.pi[i]:base.st[i];
+      s.querySelector('.step-ico').innerHTML=t[0];s.querySelector('.step-q').innerHTML=t[1];s.querySelector('.step-a').innerHTML=t[2];});
+    logos(v);cases(v);
+    if(v&&window.muyiGuide)muyiGuide(v.g);
+  }
   function pickForm(biz){
     var fb=document.querySelector('#bizGrid .biz-b[data-biz="'+biz+'"]');
     if(fb){window.__bizFromTab=true;fb.click();window.__bizFromTab=false;}
+    var v=V[bizView];if(v&&v.ph)storeEl.placeholder=v.ph;if(v&&v.ref)chipTxt.textContent=v.ref;
   }
-  function pick(t){
-    tabs.querySelectorAll('.bt-b').forEach(function(b){b.classList.toggle('sel',b===t);b.setAttribute('aria-pressed',b===t);});
-    pickForm(t.dataset.biz);
-  }
-  tabs.addEventListener('click',function(e){var t=e.target.closest('.bt-b');if(t)pick(t);});
-  var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=ALIAS[k]||k;
-  var t0=k&&tabs.querySelector('.bt-b[data-k="'+k+'"]');
+  tabs.addEventListener('click',function(e){
+    var t=e.target.closest('.bt-b');if(!t)return;
+    var k=t.dataset.k;window.muyiHero(k);view(k);pickForm(t.dataset.biz);
+    /* 주소도 같이 바꿔 공유·새로고침해도 같은 화면 (utm·gclid 등 다른 값은 그대로) */
+    try{var u=new URL(location.href);u.searchParams.set('biz',k);history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(_){}
+  });
+  var k0=window.MUYI_VIEW0||(new URLSearchParams(location.search).get('biz')||'').toLowerCase();
   /* 폼 변수(storeEl 등)가 아래에서 선언된 뒤 실행 */
-  if(t0)setTimeout(function(){pick(t0);},0);
-  else if(FORM_ONLY[k])setTimeout(function(){pickForm(FORM_ONLY[k]);},0);
+  if(V[k0]){view(k0);setTimeout(function(){pickForm(V[k0].biz);},0);}
+  else if(k0==='etc'){window.muyiHero('etc');setTimeout(function(){pickForm('기타');},0);}
 })();
 /* 칩 클릭 → 업종 다시 선택 */
 document.getElementById('chipBtn').addEventListener('click',function(){
@@ -2396,6 +2503,8 @@ function handleSubmit(){
   /* 통화 편한 시간도 같은 방식으로 message 끝에 붙인다 (메일·CRM·카카오워크 알림에 그대로 보임) */
   var ctSel=document.querySelector('#ctGrid .ct-b.sel');
   if(ctSel)msgVal=(msgVal?msgVal+'\n':'')+'[통화 편한 시간] '+ctSel.dataset.ct;
+
+  if(formRef)msgVal='['+formRef+' 화면]'+(msgVal?' '+msgVal:'');
 
   var body={
     name:store,
@@ -2591,7 +2700,9 @@ onScroll();
     if(hit&&push&&history.replaceState)history.replaceState(null,'','#guide-'+slug);
     return hit;
   }
+  window.muyiGuide=function(slug){show(slug,false);}; /* 업종별 화면(?biz=)이 가이드 탭도 같이 맞춤 */
   tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.g,true);});});
+  if(window.MUYI_VIEW0)show(window.MUYI_VIEWS[window.MUYI_VIEW0].g,false);
   var m=location.hash.match(/^#guide-([a-z-]+)$/);
   if(m&&show(m[1])){var sec=document.getElementById('guide');setTimeout(function(){sec.scrollIntoView();},0);}
   document.querySelectorAll('#guide .gd-cta').forEach(function(a){a.addEventListener('click',function(e){

@@ -476,4 +476,20 @@ const ARTICLES = [
   },
 ];
 
-module.exports = { UPDATED, TRUST, CASES, REELS, LOGO, CLIENTS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };
+// /local-business 한 페이지 안 업종별 화면 — 히어로 탭·?biz=<키> 로 히어로·문제·고객사·사례·폼·가이드가 그 업종 내용으로 바뀜.
+// 내용은 위 INDUSTRIES 를 그대로 씀. 순서 = 탭 순서. tab 없는 화면(cafe)은 on 의 탭이 켜짐. cases 없으면 기본 사례 3개를 '업종은 달라도'로 보여줌.
+// ref = 폼 문의 내용 앞에 붙는 표시(폼 업종 값만으로 구분 안 되는 화면만), ph = 상호명 예시
+const VIEWS = {
+  fnb: { slug: 'restaurant', tab: 'F&B 매장', ico: ['📍', '📱', '💬'], cases: ['haengdamdo', 'bokhodu'], shops: true },
+  cafe: { slug: 'cafe', on: 'fnb', ico: ['📱', '🗓️', '📸'], cases: ['bokhodu', 'haengdamdo'], shops: true, ref: '카페·디저트', ph: '무이 카페' },
+  franchise: { slug: 'franchise', tab: 'F&B 본사', ico: ['📍', '📢', '🔁'], cases: ['bokhodu', 'coex'], shops: true, ref: 'F&B 본사·프랜차이즈', ph: '브랜드명' },
+  clinic: { slug: 'clinic', tab: '병의원', ico: ['💸', '🔍', '⚖️'], cases: ['hangaon'] },
+  beauty: { slug: 'hair-salon', tab: '뷰티', ico: ['📸', '🗓️', '💬'] },
+  fitness: { slug: 'pilates', tab: '피트니스', ico: ['🧩', '🔍', '🔁'] },
+  pro: { slug: 'professional', tab: '전문직', ico: ['💸', '🔍', '⚖️'], cases: ['hangaon'], cp: '전문직처럼 상담 후 결정하는 업종에서, 광고를 더 늘리는 대신 상담 신청 구조부터 바꾼 사례입니다.' },
+  edu: { slug: 'academy', tab: '학원', ico: ['🧩', '🔍', '🔁'] },
+};
+// ?biz= 별칭(광고·옛 주소) → VIEWS 키
+const VIEW_ALIAS = { restaurant: 'fnb', food: 'fnb', hospital: 'clinic', medical: 'clinic', hair: 'beauty', salon: 'beauty', 'hair-salon': 'beauty', gym: 'fitness', pt: 'fitness', pilates: 'fitness', law: 'pro', lawyer: 'pro', tax: 'pro', labor: 'pro', professional: 'pro', academy: 'edu', hq: 'franchise' };
+
+module.exports = { VIEWS, VIEW_ALIAS, UPDATED, TRUST, CASES, REELS, LOGO, CLIENTS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };

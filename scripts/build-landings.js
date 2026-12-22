@@ -546,14 +546,43 @@ function show(k){var t=M[k]||'local';if(!s.querySelector('.icol-c[data-k~="'+t+'
 show((new URLSearchParams(location.search).get('biz')||'').toLowerCase());
 var tabs=document.getElementById('bizTabs');if(tabs)tabs.addEventListener('click',function(e){var b=e.target.closest('.bt-b');if(b)show(b.getAttribute('data-k'));});})();
 </script>`;
+  /* 업종별 화면 데이터 — 히어로 바로 뒤에 실어 첫 화면부터 그 업종 문구로 나옴(기본 문구가 번쩍 바뀌지 않게) */
+  const views = Object.fromEntries(Object.entries(D.VIEWS).map(([k, v]) => {
+    const p = D.INDUSTRIES.find((x) => x.slug === v.slug), c = D.CLIENTS[p.clients];
+    return [k, {
+      on: v.on || k, g: v.slug, biz: p.industry, ref: v.ref, ph: v.ph, shops: v.shops ? 1 : 0, cp: v.cp,
+      ey: p.eyebrow, h1: p.h1.split('<br>').map((l) => `<span class="ln">${l}</span>`).join(' '), sub: p.sub, cta: `내 ${p.mine || p.label.split('·')[0]} 무료 진단받기`,
+      ph2: p.pain.h, pi: p.pain.items.map(([h, t], i) => [v.ico[i], h, t]),
+      lh: c.h, lg: c.l.map((x) => String(D.LOGO[x][0]).padStart(2, '0')),
+      cs: (v.cases || []).map((x) => D.CASES[x].id),
+      rh: p.rules ? p.rulesH : p.checks ? '무료 진단에서 이것부터 봅니다' : undefined, rl: p.rules || (p.checks && p.checks.map(([h, t]) => `<b>${esc(h)}</b> ${esc(t)}`)),
+    }];
+  }));
+  const biz = `<script>
+window.MUYI_VIEWS=${json(views)};
+window.MUYI_VIEW_ALIAS=${json(D.VIEW_ALIAS)};
+/* 히어로만 먼저: 나머지 구간은 아래 '업종별 화면' 스크립트가 바꿈 */
+window.muyiHero=(function(){
+  var q=function(s){return document.querySelector('#hero '+s);},el={ey:q('.eyebrow'),h1:q('h1'),sub:q('.hero-sub'),cta:q('.hero-cta-t')},base={};
+  Object.keys(el).forEach(function(k){base[k]=el[k].innerHTML;});
+  function hero(k){var v=window.MUYI_VIEWS[k];
+    el.ey.textContent=v?v.ey:'';if(!v)el.ey.innerHTML=base.ey;
+    el.h1.innerHTML=v?v.h1:base.h1;
+    if(v){el.sub.textContent=v.sub;el.cta.textContent=v.cta;}else{el.sub.innerHTML=base.sub;el.cta.innerHTML=base.cta;}
+    var on=v?v.on:k;
+    [].forEach.call(document.querySelectorAll('#bizTabs .bt-b'),function(b){var s=b.dataset.k===on;b.classList.toggle('sel',s);b.setAttribute('aria-pressed',s);});}
+  var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=window.MUYI_VIEW_ALIAS[k]||k;
+  if(window.MUYI_VIEWS[k]){window.MUYI_VIEW0=k;hero(k);}
+  return hero;
+})();
+</script>`;
   const main = colSection({ key: 'b2b', h: '광고비를 쓰기 전에 읽는 마케팅 칼럼', list: columnsFor('b2b'), cls: ' icol-main' });
-  const put = (f, html) => {
-    const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    const re = /<!-- insights:start[^>]*-->[\s\S]*?<!-- insights:end -->/;
-    if (!re.test(src)) throw new Error(`${f}: <!-- insights:start --> 표시 없음`);
-    return src.replace(re, () => `<!-- insights:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->\n${html}\n<!-- insights:end -->`);
+  const put = (f, html, name = 'insights', src = fs.readFileSync(path.join(ROOT, f), 'utf8')) => {
+    const re = new RegExp(`<!-- ${name}:start[^>]*-->[\\s\\S]*?<!-- ${name}:end -->`);
+    if (!re.test(src)) throw new Error(`${f}: <!-- ${name}:start --> 표시 없음`);
+    return src.replace(re, () => `<!-- ${name}:start (scripts/build-landings.js가 씀 — 직접 고치지 말 것) -->\n${html}\n<!-- ${name}:end -->`);
   };
-  return { 'local-business.html': put('local-business.html', lb), 'index.html': put('index.html', main) };
+  return { 'local-business.html': put('local-business.html', biz, 'biz', put('local-business.html', lb)), 'index.html': put('index.html', main) };
 }
 
 function build() {

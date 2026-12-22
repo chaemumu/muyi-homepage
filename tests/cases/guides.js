@@ -115,6 +115,50 @@ module.exports = [
     },
   },
   {
+    name: 'local-business 업종별 화면: ?biz= 마다 히어로·문제·고객사·사례·가이드·폼이 그 업종 내용 · 별칭 · 탭 전환과 기본 복귀 · 접수 표시',
+    run: async ({ browser, base }) => {
+      const L = require('../../scripts/landings-data');
+      const strip = (s) => s.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
+      const read = (page) => page.evaluate(() => ({
+        h1: document.querySelector('#hero h1').textContent.trim(), pain: [...document.querySelectorAll('#pain .step-q')].map((e) => e.textContent), logos: new Set([...document.querySelectorAll('#credBiz img')].map((i) => i.src)).size,
+        cases: [...document.querySelectorAll('#cases .cs-c:not([hidden])')].map((c) => c.getAttribute('href').split('#')[1]), guide: document.querySelector('#guide .gd-p.on').id, form: document.getElementById('f-industry').value, tab: [...document.querySelectorAll('#bizTabs .bt-b.sel')].map((b) => b.dataset.k), sw: document.documentElement.scrollWidth,
+      }));
+      for (const [k, v] of Object.entries(L.VIEWS)) {
+        const p = L.INDUSTRIES.find((x) => x.slug === v.slug);
+        const page = await open(browser, base, `local-business.html?biz=${k}`, { viewport: { width: 360, height: 780 } });
+        await page.waitForFunction(() => document.getElementById('f-industry').value);
+        const r = await read(page);
+        assert.equal(r.h1, strip(p.h1), k);
+        assert.deepEqual(r.pain, p.pain.items.map((i) => i[0]), k);
+        assert.equal(r.logos, L.CLIENTS[p.clients].l.length, `${k} 고객사 로고`);
+        if (v.cases) assert.deepEqual(r.cases, v.cases.map((c) => L.CASES[c].id), `${k} 사례`);
+        assert.equal(r.guide, 'guide-' + v.slug); assert.equal(r.form, p.industry); assert.deepEqual(r.tab, [v.on || k]);
+        assert.ok(r.sw <= 360, `${k} 가로 넘침`);
+        assert.deepEqual(page.errors, []);
+        await page.context().close();
+      }
+      for (const [a, k] of Object.entries(L.VIEW_ALIAS)) assert.ok(L.VIEWS[k], `별칭 ${a}`);
+      for (const p of L.INDUSTRIES) assert.ok(L.VIEWS[p.slug] || L.VIEWS[L.VIEW_ALIAS[p.slug]], `옛 업종 주소 ${p.slug} → 화면 없음`);
+      const page = await open(browser, base, 'local-business.html?utm_source=google&biz=franchise', { viewport: { width: 390, height: 800 } });
+      await page.waitForFunction(() => document.getElementById('f-industry').value === '기타');
+      let body = null;
+      await page.route(/functions\/v1\/contact/, (r) => { body = JSON.parse(r.request().postData()); r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }); });
+      await page.fill('#f-store', '테스트 본사'); await page.fill('#f-phone', '01012345678'); await page.check('#f-agree'); await page.click('#sbtn');
+      await page.waitForFunction(() => document.querySelector('#f-store').value === '');
+      assert.match(body.message, /^\[F&B 본사·프랜차이즈 화면\]/); assert.equal(body.industry, '기타'); assert.match(body.page_url, /biz=franchise/);
+      const base0 = await open(browser, base, 'local-business.html?utm_source=google', { viewport: { width: 390, height: 800 } });
+      const b0 = await read(base0);
+      await base0.click('#bizTabs .bt-b[data-k="clinic"]');
+      assert.equal((await read(base0)).h1, '광고 클릭 말고, 상담 문의가 늘어야 합니다');
+      assert.equal(new URL(base0.url()).search, '?utm_source=google&biz=clinic', '광고 값 유지');
+      await base0.click('#bizTabs .bt-b[data-k="etc"]');
+      const b1 = await read(base0);
+      assert.deepEqual([b1.h1, b1.pain, b1.cases, b1.logos], [b0.h1, b0.pain, b0.cases, 0], '기타 → 기본 화면');
+      assert.deepEqual([...page.errors, ...base0.errors], []);
+      await page.context().close(); await base0.context().close();
+    },
+  },
+  {
     name: 'local-business 노션 보드: 문제 다음 해결 블록 · 보이면 채널 칩이 보드로 모임 · 이미지 webp·크기 지정 · 360px 넘침 없음',
     run: async ({ browser, base }) => {
       const page = await open(browser, base, 'local-business.html', { viewport: { width: 360, height: 780 } });

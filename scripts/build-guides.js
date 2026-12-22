@@ -130,7 +130,9 @@ const LB_JS = `<script>
     if(hit&&push&&history.replaceState)history.replaceState(null,'','#guide-'+slug);
     return hit;
   }
+  window.muyiGuide=function(slug){show(slug,false);}; /* 업종별 화면(?biz=)이 가이드 탭도 같이 맞춤 */
   tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.g,true);});});
+  if(window.MUYI_VIEW0)show(window.MUYI_VIEWS[window.MUYI_VIEW0].g,false);
   var m=location.hash.match(/^#guide-([a-z-]+)$/);
   if(m&&show(m[1])){var sec=document.getElementById('guide');setTimeout(function(){sec.scrollIntoView();},0);}
   document.querySelectorAll('#guide .gd-cta').forEach(function(a){a.addEventListener('click',function(e){
