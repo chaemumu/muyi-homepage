@@ -1257,11 +1257,8 @@ async function addrSearch(input) {
   }).embed(box, { autoClose: false });
 }
 window.fmtPhone = fmtPhone; window.addrSearch = addrSearch;
-// 정산: 입금확인 미처리 결제가 있으면 사이드바 '정산' 옆에 ! (대표만, 5분마다 다시 확인)
-async function refreshSettleBadge() {
-  const { count } = await sb.from('ledger').select('id', { count: 'exact', head: true }).eq('kind', '결제').gt('amount_won', 0).or('checked.is.null,checked.neq.완료');
-  $('settleBadge').hidden = !count; $('settleBadge').title = count ? `입금확인 미처리 ${count}건` : '';
-}
+// 정산: 입금확인 항목 삭제(2026-12-22) → 사이드바 '정산' 옆 ! 표시 없음 (DB ledger.checked 열은 그대로 둠)
+async function refreshSettleBadge() { $('settleBadge').hidden = true; $('settleBadge').title = ''; }
 window.refreshSettleBadge = refreshSettleBadge;
 setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState === 'visible') refreshSettleBadge(); }, 300000);
 
@@ -1326,7 +1323,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'calendar') loadScript('/assets/crm-calendar.js?v=94').then(() => window.CRM_CALENDAR.mount($('calBody'))).catch(() => toast('캘린더를 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
-    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=13'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
+    if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=14'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
   if (p === 'import' && !$('importBody').childElementCount) {
     $('importBody').replaceChildren(skelList());
