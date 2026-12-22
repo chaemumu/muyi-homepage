@@ -25,10 +25,22 @@ const REELS = {
   kkoyo: '꼬요식당', tteokbokki: '즉석떡볶이 맛집', 'inju-hanok': '인주 한옥점', coffeehouse: '커피하우스178', bandeut: '반듯한잔',
 };
 
-// 고객사 로고 (assets/logos/client-NN.webp, 높이 104 기준 폭) — local-business 마키와 같은 파일
-const LOGOS = {
-  food: [[1, 287, 'CJ프레시웨이'], [2, 257, 'SPC'], [3, 262, 'COEX'], [14, 495, 'IFS'], [22, 288, '헤비스테이크'], [24, 392, '청자다방'], [25, 292, 'YUMMY UDON'], [27, 495, '청담물갈비'], [28, 124, '명륜진사갈비'], [29, 74, 'TIGER SUGAR'], [23, 392, '#맛있는정하네'], [26, 593, 'NANBA UDON']],
-  general: [[1, 287, 'CJ프레시웨이'], [2, 257, 'SPC'], [3, 262, 'COEX'], [4, 278, 'DEXTER STUDIOS'], [5, 474, 'NHN KCP'], [6, 255, 'toss'], [7, 382, 'payhere'], [14, 495, 'IFS'], [17, 320, 'Secta9ine'], [19, 484, '중소벤처기업부'], [10, 394, '인천광역시'], [11, 343, '농림축산식품부']],
+// 고객사 로고 (assets/logos/client-NN.webp, 높이 104 기준 폭) — local-business·메인과 같은 파일
+const LOGO = {
+  cj: [1, 287, 'CJ프레시웨이'], spc: [2, 257, 'SPC'], coex: [3, 262, 'COEX'], dexter: [4, 278, 'DEXTER STUDIOS'], kcp: [5, 474, 'NHN KCP'], toss: [6, 255, 'toss'], payhere: [7, 382, 'payhere'],
+  incheon: [10, 394, '인천광역시'], mafra: [11, 343, '농림축산식품부'], kimchi: [12, 451, '대한민국김치협회'], kfa: [13, 632, 'KFA 한국프랜차이즈산업협회'], ifs: [14, 495, 'IFS'], criteo: [16, 360, 'CRITEO'], secta: [17, 320, 'Secta9ine'],
+  hansung: [18, 420, '한성대학교'], mss: [19, 484, '중소벤처기업부'], ombuds: [20, 690, '중소기업 옴부즈만'],
+  ugyu: [21, 131, '우규'], heavy: [22, 288, '헤비스테이크'], jeonghane: [23, 392, '#맛있는정하네'], cheongja: [24, 392, '청자다방'], yummy: [25, 292, 'YUMMY UDON'], nanba: [26, 593, 'NANBA UDON'], mulgalbi: [27, 495, '청담물갈비'],
+  myungryun: [28, 124, '명륜진사갈비'], tiger: [29, 74, 'TIGER SUGAR'], pie: [30, 86, '파이인더샵'], yukgam: [31, 209, '육감만족'], beom: [32, 103, '범맥주'], jijeul: [33, 121, '지즐미육회관'], duck: [34, 78, 'PIZZA DUCK'], portcan: [35, 102, 'PORT CAN COFFEE'], buttumak: [36, 103, '조선부뚜막'], bokhodu: [37, 91, '복호두'],
+};
+// 업종별 고객사 구성 — 같은 업종 로고가 없는 업종(병원·전문직·필라테스·미용실·학원)은 제목에서 '업종은 달라도'라고 밝힘(동종 고객사처럼 보이게 쓰지 말 것)
+const CLIENTS = {
+  restaurant: { h: '이런 <em>외식 브랜드</em>와 함께했습니다', l: ['myungryun', 'mulgalbi', 'heavy', 'yummy', 'nanba', 'jeonghane', 'yukgam', 'jijeul', 'ugyu', 'buttumak', 'duck', 'beom', 'cj', 'spc'] },
+  cafe: { h: '이런 <em>카페·디저트·식음료 브랜드</em>와 함께했습니다', l: ['cheongja', 'tiger', 'portcan', 'bokhodu', 'pie', 'spc', 'cj', 'duck', 'heavy', 'secta'] },
+  franchise: { h: '이런 <em>프랜차이즈 브랜드·기관</em>과 함께했습니다', l: ['myungryun', 'bokhodu', 'cheongja', 'mulgalbi', 'tiger', 'ifs', 'kfa', 'spc', 'heavy', 'buttumak', 'coex', 'cj'] },
+  store: { h: '업종은 달라도, <em>매장으로 손님을 부르는 일</em>을 함께했습니다', l: ['cheongja', 'myungryun', 'bokhodu', 'mulgalbi', 'portcan', 'heavy', 'tiger', 'payhere', 'spc', 'toss', 'cj', 'coex'] },
+  trust: { h: '업종은 달라도, <em>기업과 공공기관</em>이 함께했습니다', l: ['mss', 'incheon', 'mafra', 'toss', 'kcp', 'spc', 'hansung', 'cj', 'coex', 'payhere', 'dexter', 'ombuds'] },
+  edu: { h: '업종은 달라도, <em>대학·기업·공공기관</em>이 함께했습니다', l: ['hansung', 'mss', 'incheon', 'toss', 'mafra', 'spc', 'cj', 'coex', 'kcp', 'payhere', 'dexter', 'ombuds'] },
 };
 
 const PRICE_ROWS = [
@@ -48,9 +60,9 @@ const INDUSTRIES = [
     keywords: '음식점 마케팅,식당 마케팅 대행,식당 홍보,음식점 네이버 플레이스,맛집 마케팅,식당 숏폼,음식점 광고 대행',
     og: 'lb-restaurant', ogAlt: 'MUYI 음식점 마케팅 무료 진단',
     eyebrow: '음식점·식당 마케팅',
-    h1: '광고보다 먼저,<br>손님이 <em>고르는 곳</em>부터 고칩니다',
+    h1: '광고보다 먼저, 손님이<br><em>고르는 곳</em>부터 고칩니다',
     sub: '손님은 네이버 지도와 인스타그램에서 가게를 고른 뒤에 옵니다. 플레이스·숏폼·지역 광고를 한 팀이 순서대로 맞춥니다.',
-    logos: 'food',
+    clients: 'restaurant',
     journey: [['네이버 지도 검색', '“동네 + 메뉴”로 찾기'], ['플레이스 확인', '사진·메뉴·리뷰 비교', true], ['릴스·쇼츠', '가 볼 이유 확인'], ['방문', '길찾기 · 전화 · 예약']],
     pain: {
       h: '광고를 늘려도 <em>손님이 그대로</em>라면',
@@ -92,7 +104,8 @@ const INDUSTRIES = [
     eyebrow: '병원·한의원 마케팅',
     h1: '광고 클릭 말고,<br><em>상담 문의</em>가 늘어야 합니다',
     sub: '환자는 광고를 보고 바로 예약하지 않습니다. 병원 이름을 다시 검색하고, 블로그와 플레이스를 읽고, 그다음 문의합니다. 그 길을 한 흐름으로 설계합니다.',
-    logos: 'general',
+    clients: 'trust',
+    who: '환자가',
     journey: [['증상·지역 검색', '“동네 + 진료과”'], ['블로그·플레이스', '진료 정보·후기 확인'], ['홈페이지', '의료진·위치·예약 경로', true], ['상담·예약 문의', '전화 · 네이버 예약']],
     pain: {
       h: '광고비는 늘었는데 <em>상담 전화는 그대로</em>라면',
@@ -112,7 +125,7 @@ const INDUSTRIES = [
     ],
     proofH: '한가온 한방병원은 <em>길부터</em> 고쳤습니다',
     proofLead: '광고를 더 늘리는 대신, 광고를 본 사람이 병원 이름을 검색했을 때 플레이스·블로그·홈페이지가 같은 이야기를 하도록 만들었습니다.',
-    cases: ['hangaon', 'bokhodu'],
+    cases: ['hangaon'],
     rules: ['과장·비교·치료 효과 보장 표현은 쓰지 않습니다', '심의 대상 광고는 진행 전에 병원과 문구를 함께 확인합니다', '리뷰 조작·후기 대필은 하지 않습니다', '성과는 노출이 아니라 상담·예약 문의 수로 보고합니다'],
     rulesH: '의료 마케팅에서 지키는 기준',
     faq: [
@@ -134,7 +147,8 @@ const INDUSTRIES = [
     eyebrow: '필라테스·PT·요가 마케팅',
     h1: '노출보다 <em>체험 신청</em>까지<br>이어지는 흐름',
     sub: '회원은 검색하고, 플레이스에서 비교하고, 체험을 신청한 뒤 등록합니다. 그 흐름을 하나로 묶고 등록 이후 재등록까지 설계합니다.',
-    logos: 'general',
+    clients: 'store',
+    who: '회원이',
     journey: [['지역 검색', '“동네 + 필라테스”'], ['플레이스 비교', '강사·시설·가격 확인'], ['체험 신청', '예약 · DM · 전화', true], ['등록·재등록', '추천까지 이어지게']],
     pain: {
       h: '광고를 켜도 <em>체험 신청</em>이 들쭉날쭉하다면',
@@ -155,6 +169,7 @@ const INDUSTRIES = [
     proofH: '진단에서 <em>이것부터</em> 봅니다',
     proofLead: '필라테스 센터 진단은 같은 상권 센터 3곳과 나란히 놓고, 회원이 실제로 거치는 순서대로 비교합니다.',
     checks: [['검색', '“동네 + 필라테스” 검색에서 우리 센터가 보이는지, 광고와 자연 노출이 겹치지 않는지'], ['플레이스', '강사·수업·시설 사진, 가격 안내, 예약 연동, 최근 리뷰와 소식'], ['신청 경로', '예약·DM·전화·블로그 중 실제로 신청이 들어오는 곳과 끊기는 곳'], ['재등록', '체험 → 등록 → 재등록·추천까지 이어지는 안내가 있는지']],
+    casesH: '다른 업종 운영 사례',
     cases: ['bokhodu'],
     faq: [
       ['필라테스 회원 모집은 무엇부터 해야 하나요?', '광고보다 체험 신청 경로를 먼저 정리합니다. 검색 광고 → 네이버 플레이스 예약 → 체험 신청 페이지가 한 흐름으로 이어져야 광고비가 신청으로 바뀝니다. 그다음 강사·수업 콘텐츠와 재등록 관리를 붙입니다.'],
@@ -177,7 +192,7 @@ const INDUSTRIES = [
     eyebrow: '카페·디저트 마케팅',
     h1: '사진 한 장에서<br>손님이 <em>고릅니다</em>',
     sub: '카페 손님은 인스타 릴스에서 분위기를 보고, 네이버 지도에서 위치와 리뷰를 확인한 뒤 옵니다. 공간·메뉴 촬영부터 플레이스·지역 검색까지 한 팀이 맡습니다.',
-    logos: 'food',
+    clients: 'cafe',
     journey: [['인스타·릴스', '분위기·메뉴 보고 저장'], ['네이버 지도', '위치·리뷰·영업시간 확인', true], ['플레이스 사진', '메뉴·좌석 비교'], ['방문', '길찾기 · 예약']],
     pain: {
       h: '릴스는 올리는데 <em>매장은 조용하다</em>면',
@@ -219,7 +234,7 @@ const INDUSTRIES = [
     eyebrow: '미용실·네일·뷰티 마케팅',
     h1: '예약 버튼 앞에서<br><em>멈추지 않게</em>',
     sub: '손님은 "동네 + 미용실"로 검색하고, 시술 사진과 리뷰를 비교한 뒤 네이버 예약을 누릅니다. 그 순서대로 플레이스·시술 콘텐츠·지역 광고를 맞춥니다.',
-    logos: 'general',
+    clients: 'store',
     journey: [['지역 검색', '“동네 + 미용실”'], ['시술 사진·리뷰', '스타일·가격 비교', true], ['인스타 확인', '디자이너·시술 전후'], ['네이버 예약', '시간 선택 · 방문']],
     pain: {
       h: '광고를 켜도 <em>예약이 늘지 않는다</em>면',
@@ -240,6 +255,7 @@ const INDUSTRIES = [
     proofH: '진단에서 <em>이것부터</em> 봅니다',
     proofLead: '미용실·네일샵 진단은 같은 상권 매장 3곳과 나란히 놓고, 손님이 실제로 거치는 순서대로 비교합니다.',
     checks: [['검색', '“동네 + 미용실·네일” 검색에서 우리 매장이 보이는지, 광고와 자연 노출이 겹치지 않는지'], ['플레이스', '최근 시술 사진, 메뉴·가격, 디자이너 소개, 리뷰와 답글'], ['예약', '네이버 예약 연동, 시술별 소요 시간·가격 안내, 예약이 끊기는 단계'], ['콘텐츠', '인스타 시술 전후·스타일 영상이 플레이스·예약으로 이어지는지']],
+    casesH: '다른 업종 운영 사례',
     cases: ['bokhodu'],
     faq: [
       ['미용실 마케팅은 무엇부터 해야 하나요?', '네이버 플레이스 예약 연동, 시술 사진, 리뷰 관리가 먼저입니다. 검색 단계에서 선택받는 기반을 만든 다음 인스타그램 시술 콘텐츠와 지역 키워드 광고를 붙여야 예약이 늘어납니다.'],
@@ -260,7 +276,8 @@ const INDUSTRIES = [
     eyebrow: '학원·교육 마케팅',
     h1: '노출보다 <em>상담 신청</em>이<br>먼저 늘어야 합니다',
     sub: '학부모는 검색하고, 후기와 커리큘럼을 읽고, 상담을 신청한 뒤 등록합니다. 그 흐름을 하나로 묶고 시즌 모집과 재등록까지 설계합니다.',
-    logos: 'general',
+    clients: 'edu',
+    who: '학부모가',
     journey: [['지역·과목 검색', '“동네 + 학원”'], ['플레이스·블로그', '커리큘럼·강사·후기 확인'], ['상담 신청', '전화 · 신청 페이지', true], ['등록·재등록', '시즌마다 이어지게']],
     pain: {
       h: '모집 시즌인데 <em>상담 전화가 없다</em>면',
@@ -301,7 +318,7 @@ const INDUSTRIES = [
     eyebrow: '프랜차이즈·다지점 마케팅',
     h1: '본사는 하나로,<br><em>지점은 상권마다</em>',
     sub: '같은 브랜드라도 지점마다 상권과 경쟁이 다릅니다. 본사 기준은 지키면서 지점 단위 플레이스·검색·광고를 하나의 운영표로 관리합니다.',
-    logos: 'food',
+    clients: 'franchise',
     journey: [['지점 지역 검색', '“동네 + 메뉴·브랜드”'], ['지점 플레이스', '사진·메뉴·리뷰가 지점마다 다름', true], ['릴스·블로그', '브랜드와 지점 이야기'], ['방문', '길찾기 · 전화 · 예약']],
     pain: {
       h: '지점은 늘었는데 <em>지점마다 성과가 들쭉날쭉</em>하다면',
@@ -344,7 +361,9 @@ const INDUSTRIES = [
     eyebrow: '변호사·노무사·세무사 마케팅',
     h1: '검색한 사람이<br><em>상담 신청</em>까지 오게',
     sub: '의뢰인은 광고 한 번 보고 연락하지 않습니다. 자기 상황을 검색하고, 글을 읽고, 사무소를 확인한 뒤 상담을 신청합니다. 그 길을 한 흐름으로 설계합니다.',
-    logos: 'general',
+    clients: 'trust',
+    who: '의뢰인이',
+    mine: '사무소',
     journey: [['상황 검색', '“지역 + 사건·세금·노무”'], ['블로그·칼럼', '내 상황과 맞는지 확인'], ['사무소 확인', '홈페이지·플레이스·상담 경로', true], ['상담 신청', '전화 · 카톡 · 문의 폼']],
     pain: {
       h: '광고비는 나가는데 <em>상담 문의는 그대로</em>라면',
@@ -457,4 +476,20 @@ const ARTICLES = [
   },
 ];
 
-module.exports = { UPDATED, TRUST, CASES, REELS, LOGOS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };
+// /local-business 한 페이지 안 업종별 화면 — 히어로 탭·?biz=<키> 로 히어로·문제·고객사·사례·폼·가이드가 그 업종 내용으로 바뀜.
+// 내용은 위 INDUSTRIES 를 그대로 씀. 순서 = 탭 순서. tab 없는 화면(cafe)은 on 의 탭이 켜짐. cases 없으면 기본 사례 3개를 '업종은 달라도'로 보여줌.
+// ref = 폼 문의 내용 앞에 붙는 표시(폼 업종 값만으로 구분 안 되는 화면만), ph = 상호명 예시
+const VIEWS = {
+  fnb: { slug: 'restaurant', tab: 'F&B 매장', ico: ['📍', '📱', '💬'], cases: ['haengdamdo', 'bokhodu'], shops: true },
+  cafe: { slug: 'cafe', on: 'fnb', ico: ['📱', '🗓️', '📸'], cases: ['bokhodu', 'haengdamdo'], shops: true, ref: '카페·디저트', ph: '무이 카페' },
+  franchise: { slug: 'franchise', tab: 'F&B 본사', ico: ['📍', '📢', '🔁'], cases: ['bokhodu', 'coex'], shops: true, ref: 'F&B 본사·프랜차이즈', ph: '브랜드명' },
+  clinic: { slug: 'clinic', tab: '병의원', ico: ['💸', '🔍', '⚖️'], cases: ['hangaon'] },
+  beauty: { slug: 'hair-salon', tab: '뷰티', ico: ['📸', '🗓️', '💬'] },
+  fitness: { slug: 'pilates', tab: '피트니스', ico: ['🧩', '🔍', '🔁'] },
+  pro: { slug: 'professional', tab: '전문직', ico: ['💸', '🔍', '⚖️'], cases: ['hangaon'], cp: '전문직처럼 상담 후 결정하는 업종에서, 광고를 더 늘리는 대신 상담 신청 구조부터 바꾼 사례입니다.' },
+  edu: { slug: 'academy', tab: '학원', ico: ['🧩', '🔍', '🔁'] },
+};
+// ?biz= 별칭(광고·옛 주소) → VIEWS 키
+const VIEW_ALIAS = { restaurant: 'fnb', food: 'fnb', hospital: 'clinic', medical: 'clinic', hair: 'beauty', salon: 'beauty', 'hair-salon': 'beauty', gym: 'fitness', pt: 'fitness', pilates: 'fitness', law: 'pro', lawyer: 'pro', tax: 'pro', labor: 'pro', professional: 'pro', academy: 'edu', hq: 'franchise' };
+
+module.exports = { VIEWS, VIEW_ALIAS, UPDATED, TRUST, CASES, REELS, LOGO, CLIENTS, PRICE_ROWS, INDUSTRIES, TOPICS, ARTICLES };
