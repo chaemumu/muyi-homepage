@@ -96,6 +96,11 @@
         [e.co, ...(S.coAll || []).filter((c) => c.id === e.co.id && c !== e.co)].forEach((c) => Object.assign(c, patch));
         await addMemo(e.co, q ? `${md(patch.camp_renew_next_on)} 선재계약 +${q}회` : `${md(todayKst())} 선재계약 취소`, P.layer.querySelector('.memo-ta'));
         if (q) P.layer.querySelector('.rc-ack')?.remove();
+        if (q) { // 재계약 칸에서 바로 뺌 (2026-12-23~): 계약일을 칸에 넣은 날보다 앞으로 적거나, 회차를 다 써서 바로 갱신되면 자동 정리(renewedHolds)가 놓침
+          const { data: hs } = await sb.from('camp_holds').select('id,name,company_id').eq('kind', 'renew');
+          const ids = (hs || []).filter((x) => (x.company_id ? x.company_id === e.co.id : nmKey(x.name) === nmKey(e.co.name))).map((x) => x.id);
+          if (ids.length) { const { error: er } = await sb.from('camp_holds').delete().in('id', ids); if (er) toast('재계약 칸에서 빼지 못했습니다: ' + er.message); }
+        }
         paintPre(); P.mark(); D.close(); toast(`${e.co.name} ${q ? `선재계약 +${q}회차` : '선재계약 삭제'}`);
       };
       const D = popup(`${e.co.name} · 선재계약`, [

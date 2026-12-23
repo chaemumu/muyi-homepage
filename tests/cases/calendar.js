@@ -78,6 +78,26 @@ module.exports = [
     },
   },
   {
+    name: '재계약 칸: 모집 팝업 [선재계약] 저장 → 계약일을 과거로 넣거나 바로 1회차로 갱신돼도 그 업체만 칸에서 빠짐',
+    async run({ browser, base }) {
+      for (const [done, on] of [[3, '2026-12-21'], [2, '2026-12-10']]) { // 아직 회차 남음 + 과거 계약일 · 회차 다 씀(저장 즉시 갱신)
+        const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: {
+          companies: [{ id: 'c1', name: '다쓴 지점', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [18], camp_round_total: 3, camp_renew_ack: 3 }],
+          camp_tasks: [{ id: 't1', company_id: 'c1', cycle_on: '2026-12-18', step: '모집', due_on: '2026-12-18', label: String(done + 1), skipped: false }],
+          camp_holds: [{ id: 'h1', kind: 'renew', name: '다쓴 지점', company_id: 'c1', created_at: '2026-12-20T03:00:00Z' }, { id: 'h2', kind: 'renew', name: '다른 지점', company_id: 'zz', created_at: '2026-12-20T03:00:00Z' }, { id: 'h3', kind: 'hold', name: '다쓴 지점', company_id: 'c1', created_at: '2026-12-20T03:00:00Z' }],
+        } });
+        await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: /^모집/ }).first().click(); await p.waitForTimeout(900);
+        await p.locator('.cc-n', { hasText: '다쓴 지점' }).first().click(); await p.waitForTimeout(900);
+        await p.click('.rc-pre'); await p.waitForTimeout(300);
+        const pm = p.locator('.pm-layer').last(); await pm.locator('input[type=date]').fill(on); await pm.locator('.btn.primary').click(); await p.waitForTimeout(700);
+        await p.locator('.pm-layer .pm-h .icon-btn').last().click(); await p.waitForTimeout(1200);
+        const ids = (await writes(p, 'camp_holds')).filter((w) => w.op === 'delete').flatMap((w) => [w.filt.id].flat());
+        assert.deepEqual([...new Set(ids)], ['h1'], `${done}회차 완료 · 계약일 ${on}: ${JSON.stringify(ids)}`);
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }
+    },
+  },
+  {
     name: '재계약 칸: 넣은 뒤 같은 업체(이름 같음 포함)에 계약 등록·선재계약 → 자동으로 빠짐 · 아니면 그대로',
     async run({ browser, base }) {
       const co = (id, name, extra) => ({ id, name, stage: '결제', run_status: '진행 중', service_type: '체험단 패키지', recruit_days: [5], camp_round_total: 10, ...extra });
@@ -484,6 +504,27 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 반복 일정: 기존 일정 수정 창에서도 추가 · 원래 일정은 그대로 두고 오늘 이후 날짜만 새로(기획부터) · 한 묶음',
+    async run({ browser, base }) {
+      for (const [start, end, want] of [['2026-12-23', '2027-01-13', ['2026-12-30', '2027-01-06', '2027-01-13']], ['2026-12-02', '2027-01-06', ['2026-12-23', '2026-12-30', '2027-01-06']]]) {
+        const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: { content_items: [{ id: 'k1', title: '주간 릴스', channel: '인스타', status: '편집', starts_on: start, ends_on: start, memo: '메모' }] } });
+        await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(900);
+        await p.locator('.ct-bar', { hasText: '주간 릴스' }).first().click(); await p.waitForTimeout(500);
+        const pm = p.locator('.ct-pm');
+        await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await pm.locator('.ct-rep-e input').fill(end);
+        assert.match(await pm.locator('.ct-rep').innerText(), /새로 3개/);
+        await pm.locator('.btn.primary').click(); await p.waitForTimeout(700);
+        const w = await writes(p, 'content_items'), up = w.filter((x) => x.op === 'update'), ins = w.filter((x) => x.op === 'insert');
+        assert.equal(up.length, 1); assert.equal(up[0].payload.starts_on, start); assert.equal(up[0].payload.status, '편집');
+        assert.equal(ins.length, 1); assert.deepEqual(ins[0].payload.map((x) => x.starts_on), want);
+        assert.ok(ins[0].payload.every((x) => x.status === '기획' && x.memo === '메모' && x.ends_on === x.starts_on));
+        const g = (await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'content_repeat').pop().payload.value.k1;
+        assert.equal(g[0], 'k1'); assert.equal(g.length, 4);
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }
+    },
+  },
+  {
     name: '콘텐츠 반복 일정 삭제: 이 일정만 / 이후 반복 모두 (앞선 일정은 남김)',
     async run({ browser, base }) {
       const it = (id, d) => ({ id, title: '주간 릴스', channel: '인스타', status: '기획', starts_on: ym + d, ends_on: ym + d });
@@ -492,11 +533,53 @@ module.exports = [
         await p.waitForTimeout(800);
         await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
         await p.locator('.ct-grid .ct-bar').nth(1).click(); await p.waitForTimeout(300);
-        assert.equal(await p.locator('.ct-rep').count(), 0, '수정 창엔 반복 없음');
+        await p.waitForTimeout(300); assert.equal(await p.locator('.ct-rep .chip').count(), 0, '이미 반복 묶음이면 다시 반복 설정 못 함'); assert.match(await p.locator('.ct-rep').innerText(), /이미 반복/);
         await p.locator('.ct-pm button', { hasText: /^삭제$/ }).click(); await p.waitForTimeout(400);
         await p.locator(btn).click(); await p.waitForTimeout(500);
         const d = (await writes(p, 'content_items')).filter((x) => x.op === 'delete');
         assert.equal(d.length, 1); assert.deepEqual(d[0].filt.id, want);
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }
+    },
+  },
+  {
+    name: '체험단 도구 줄: [⚙ 설정]·[명단 변환] 버튼 없음 → 모집일 미설정·단계 간격·휴무일은 ⓘ 창에서 저장',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: { companies: [{ id: 'n', name: '모집일없는집', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지' }] } });
+      await p.waitForTimeout(800);
+      for (const t of [/^오늘/, /^모집/]) {
+        await p.locator('.cal-seg button', { hasText: t }).first().click(); await p.waitForTimeout(800);
+        assert.doesNotMatch(await p.locator('.cal-tools').first().innerText(), /설정|명단 변환/);
+      }
+      await p.click('.cal-info'); await p.waitForTimeout(500);
+      const pm = p.locator('.ci-pm');
+      assert.match(await pm.innerText(), /모집일 미설정[\s\S]*모집일없는집[\s\S]*단계 간격 설정[\s\S]*휴무일 설정/);
+      await pm.locator('summary', { hasText: '휴무일 설정' }).click(); await pm.locator('input[type=date]').fill('2027-02-10');
+      await pm.locator('button', { hasText: '휴무일 추가' }).click(); await p.waitForTimeout(500);
+      assert.deepEqual((await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'cal_offdays').pop().payload.value.off, ['2027-02-10']);
+      await pm.locator('input[placeholder="예: 1, 16"]').fill('5'); await pm.locator('.cs-row button', { hasText: '저장' }).click(); await p.waitForTimeout(600);
+      assert.deepEqual((await writes(p, 'companies')).pop().payload.recruit_days, [5]);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '달력 일요일 시작(일~토) · 일요일·공휴일 숫자 빨간색(대체공휴일·노동절·제헌절 포함) · 토요일·평일은 그대로 (모집·계약·콘텐츠)',
+    async run({ browser, base }) {
+      for (const [now, red, plain] of [['2027-05-20', ['01', '02', '03', '05', '09', '13'], ['04', '08', '14']], ['2027-07-20', ['04', '17', '19'], ['16', '20', '24']]]) {
+        const p = await adminPage(browser, base, { hash: '#calendar', now: now + 'T10:00:00+09:00', data: {} });
+        await p.waitForTimeout(800);
+        for (const tab of [/^모집/, '계약', '무이 콘텐츠']) {
+          await p.locator('.cal-seg button', { hasText: tab }).first().click(); await p.waitForTimeout(900);
+          const r = await p.evaluate(() => {
+            const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--red)'; const RED = getComputedStyle(probe).color; probe.remove();
+            const g = document.querySelector('.cal-grid, .ct-grid'), cells = [...g.querySelectorAll('.cal-day, .ct-day')];
+            return { dow: [...g.querySelectorAll('.cal-dow')].map((x) => x.textContent).join(''), first: cells[0].dataset.d, n: cells.length,
+              red: cells.filter((c) => !c.classList.contains('out') && getComputedStyle(c.querySelector('.dn b')).color === RED).map((c) => c.dataset.d.slice(8)) };
+          });
+          assert.equal(r.dow, '일월화수목금토'); assert.equal(r.n, 42); assert.equal(new Date(r.first + 'T00:00:00Z').getUTCDay(), 0, r.first);
+          red.forEach((d) => assert.ok(r.red.includes(d), `${tab} ${now.slice(0, 7)}-${d} 빨간색 ${r.red}`));
+          plain.forEach((d) => assert.ok(!r.red.includes(d), `${tab} ${d} 그대로 ${r.red}`));
+        }
         assert.deepEqual(p.errors, []); await p.context().close();
       }
     },

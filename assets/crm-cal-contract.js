@@ -1,7 +1,7 @@
 // ── 캘린더 계약 탭 (재계약 달력 · 그룹) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
 // crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
 (window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).contract = function (C) {
-  const { DOW, S, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = C;
+  const { S, dayNum, dowRow, addRenew, dayDiff, draw, dropZone, endDrag, execAlerts, flash, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, startDrag } = C;
   // 계약 그룹: 진행 중 · 재계약 지남 · 홀딩 · 종료(계약종료·환불·양도) · 정보 없음(재계약일·결제일 비어 있음)
   const CGROUPS = [['all', '전체', 'var(--accent)'], ['run', '진행 중', '#16A34A'], ['past', '재계약 지남', '#E11D48'], ['hold', '홀딩', '#D97706'], ['end', '종료', '#71717A'], ['none', '정보 없음', '#7C3AED']];
   const groupOf = (c, today) => {
@@ -41,11 +41,11 @@
     };
     const pri = (c) => ({ '진행 중': 0, 홀딩: 1 })[c.run_status] ?? 2;
     const cells = days.map((d) => { const list = (byDay[d] || []).sort((a, b) => pri(a) - pri(b) || a.name.localeCompare(b.name));
-      const cell = el('div', { className: 'cal-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [el('div', { className: 'dn' }, el('b', { text: String(+d.slice(8)) })), ...list.slice(0, 4).map(chip), list.length > 4 ? el('button', { type: 'button', className: 'cal-more', text: `+${list.length - 4}곳 더`, onclick: (e) => { e.stopPropagation(); popup(`${+d.slice(5, 7)}월 ${+d.slice(8)}일 재계약 ${list.length}곳`, list.map(chip)); } }) : null].filter(Boolean));
+      const cell = el('div', { className: 'cal-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [dayNum(d), ...list.slice(0, 4).map(chip), list.length > 4 ? el('button', { type: 'button', className: 'cal-more', text: `+${list.length - 4}곳 더`, onclick: (e) => { e.stopPropagation(); popup(`${+d.slice(5, 7)}월 ${+d.slice(8)}일 재계약 ${list.length}곳`, list.map(chip)); } }) : null].filter(Boolean));
       markCell(cell, { cal: 'contract', cat: S.cgroup, day: d, color: (CGROUPS.find(([k]) => k === S.cgroup) || CGROUPS[0])[2], marks, add: (v) => addRenew(v, d, all.data || []) });
       dropZone(cell, d, (g) => g.kind === 'renew' && dropRenew(g.c, d));
       return cell; });
-    const grid = el('div', { className: 'cal-grid' }, [...DOW.map((w) => el('div', { className: 'cal-dow', text: w })), ...cells]);
+    const grid = el('div', { className: 'cal-grid' }, [...dowRow(), ...cells]);
     // 그룹 목록 (정렬 · 빠진 정보 표시)
     const SORT = { renew: ['재계약일순', (a, b) => String(a.next_renew_due || '9999').localeCompare(String(b.next_renew_due || '9999'))], paid: ['최근 결제순', (a, b) => String(b.last_paid_at || '').localeCompare(String(a.last_paid_at || ''))], name: ['이름순', (a, b) => a.name.localeCompare(b.name)] };
     if (!S.csort) S.csort = 'renew';

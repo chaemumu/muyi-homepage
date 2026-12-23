@@ -5,7 +5,7 @@
 (function () {
   const STEPS = ['모집', '발표', '마감', '2차마감'];
   const STEP_COLOR = { 모집: '#3B6FC4', 발표: '#B7791F', 마감: '#D9572B', '2차마감': '#A23E62' }; // crm-camp.js STEP_C와 같은 색
-  const DOW = ['월', '화', '수', '목', '금', '토', '일'];
+  const DOW = ['일', '월', '화', '수', '목', '금', '토']; // 달력은 일요일 시작 (2026-12-23~)
   const pad = (n) => String(n).padStart(2, '0');
   const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -112,6 +112,10 @@
 .ct-day.out{background:var(--surface-2)}
 .ct-day.out .dn b{color:var(--t4)}
 .ct-day .dn b{font-size:12px}
+.ci-set{display:block;margin-top:14px}
+.cal-dow.hol{color:var(--red)}
+.cal-day .dn.hol b,.ct-day .dn.hol b,.mk.mk-on .dn.hol b{color:var(--red)}
+.ct-day.out .dn.hol b{color:color-mix(in srgb,var(--red) 50%,var(--surface-2))}
 .ct-day.pick{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .ct-day .cal-more{align-self:flex-start}
 .ct-bar{position:relative;z-index:1;margin:1px 3px;height:21px;display:flex;align-items:center;gap:4px;min-width:0;padding:0 7px;border:0;border-radius:5px;background:color-mix(in srgb,var(--c) 16%,var(--surface));color:color-mix(in srgb,var(--c) 80%,var(--t1));font-size:11.5px;font-weight:600;text-align:left;cursor:grab}
@@ -316,10 +320,12 @@
   }
 
   const S = { box: null, tab: 'camp', month: null, sel: null, cfg: null, drag: null };
-  // ── 휴무일: 주말 + 법정공휴일(대체공휴일 포함) + [⚙ 설정]의 특별 휴무(샌드위치 등) − 출근일(공휴일인데 일하는 날) ──
-  //  [오늘 업무] = 오늘 + 다음 근무일 전까지 쉬는 날 (금요일 → 금·토·일). 공휴일 목록은 해마다 추가
-  const KR_HOL = new Set(['2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-01', '2026-03-02', '2026-05-05', '2026-05-24', '2026-05-25', '2026-06-03', '2026-06-06', '2026-08-15', '2026-08-17', '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03', '2026-10-05', '2026-10-09', '2026-12-25',
-    '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-05', '2027-05-13', '2027-06-06', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25', '2027-12-27']);
+  // ── 휴무일: 주말 + 법정공휴일(대체공휴일 포함) + ⓘ 창 [휴무일 설정]의 특별 휴무(샌드위치 등) − 출근일(공휴일인데 일하는 날) ──
+  //  [오늘 업무] = 오늘 + 다음 근무일 전까지 쉬는 날 (금요일 → 금·토·일). 공휴일 목록은 해마다 추가 (월력요항 기준, 2026년부터 노동절·제헌절 포함 — 2026-12-23)
+  const KR_HOL = new Map(Object.entries({
+    '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴', '2026-03-01': '삼일절', '2026-03-02': '대체공휴일(삼일절)', '2026-05-01': '노동절', '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일(부처님오신날)', '2026-06-03': '지방선거', '2026-06-06': '현충일', '2026-07-17': '제헌절', '2026-08-15': '광복절', '2026-08-17': '대체공휴일(광복절)', '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴', '2026-10-03': '개천절', '2026-10-05': '대체공휴일(개천절)', '2026-10-09': '한글날', '2026-12-25': '성탄절',
+    '2027-01-01': '신정', '2027-02-06': '설 연휴', '2027-02-07': '설날', '2027-02-08': '설 연휴', '2027-02-09': '대체공휴일(설날)', '2027-03-01': '삼일절', '2027-05-01': '노동절', '2027-05-03': '대체공휴일(노동절)', '2027-05-05': '어린이날', '2027-05-13': '부처님오신날', '2027-06-06': '현충일', '2027-07-17': '제헌절', '2027-07-19': '대체공휴일(제헌절)', '2027-08-15': '광복절', '2027-08-16': '대체공휴일(광복절)', '2027-09-14': '추석 연휴', '2027-09-15': '추석', '2027-09-16': '추석 연휴', '2027-10-03': '개천절', '2027-10-04': '대체공휴일(개천절)', '2027-10-09': '한글날', '2027-10-11': '대체공휴일(한글날)', '2027-12-25': '성탄절', '2027-12-27': '대체공휴일(성탄절)',
+  }));
   async function loadOffdays() {
     if (S.offd) return S.offd;
     const { data } = await sb.from('crm_settings').select('value').eq('key', 'cal_offdays').maybeSingle();
@@ -502,10 +508,10 @@
         dot(STEP_COLOR.마감, `마감 — 발표 +${(o.마감 || 0) - (o.발표 || 0)}일 ♥ (발표를 옮기면 같이 옮겨짐) · 링크 취합`),
         dot(STEP_COLOR['2차마감'], `2차마감 — 인원 부족이면 마감 +${o['2차마감'] || 0}일 자동 · 리뷰 재확인(수정 요청)용 · 연장 [+14]는 마감 자체를 +14일로 옮김`),
         `체험+리뷰 기간 = 발표 다음날 ~ 마감 전날`,
-        `간격은 위 [⚙ 설정]에서 바꾸며, 바꾸면 이 설명도 같이 바뀝니다`,
+        `간격은 이 창 맨 아래 [⚙ 단계 간격 설정]에서 바꾸며, 바꾸면 이 설명도 같이 바뀝니다`,
       ]),
       sec('체험단 쓰는 법', [
-        '[오늘 업무] = 그날 할 일을 모집 · 발표 · 마감(2차마감 포함) 3열로. 다음 근무일 전까지 쉬는 날도 같이 (금요일 = 금·토·일, 연휴 전날 = 연휴 끝까지). 마감·2차마감 칸은 전날 달력의 마감 업체 (그날 마감분은 다음 근무일에 처리 — 월요일 = 금·토·일, 연휴 다음날 = 연휴 전 근무일부터). 특별 휴무·공휴일 출근은 [⚙ 설정] → 휴무일 설정',
+        '[오늘 업무] = 그날 할 일을 모집 · 발표 · 마감(2차마감 포함) 3열로. 다음 근무일 전까지 쉬는 날도 같이 (금요일 = 금·토·일, 연휴 전날 = 연휴 끝까지). 마감·2차마감 칸은 전날 달력의 마감 업체 (그날 마감분은 다음 근무일에 처리 — 월요일 = 금·토·일, 연휴 다음날 = 연휴 전 근무일부터). 특별 휴무·공휴일 출근은 이 창 맨 아래 [휴무일 설정]',
         '[모집·발표·마감·2차마감] = 그 단계만 한 달 달력과 아래 목록으로',
         '업체명을 누르면 상세: 모집 = 발표일 정하기·삭제(이번 회차만 / 매월 그 날짜 그만) · 발표/마감 = 명단·점주 안내·가이드·명단 체크리스트·재촉 문자 + 🔍 링크 확인 · +14 연장 · 2차마감 = 리뷰 수정 요청(회차·블로거·사유 → 문구·번호 복사)',
         '칸의 빈 곳을 한 번 누르면 그날 그 업무 완료 표시(단계 색 배경, 팀 전체 공유) · 다시 누르면 해제',
@@ -513,8 +519,8 @@
         '업체명이 아닌 글자를 적으면 메모로 남음 (예전 메모·업체명 자동 완성) · 메모를 누르면 수정·삭제',
         '날짜 바꾸기: 업체명을 끌어 다른 날짜에 놓기',
         '많은 날은 … +n 으로 줄어듭니다. 오른쪽 위 [⤢ 전체 보기]로 모든 칸을 펼칩니다',
-        '리뷰노트 명단: 리뷰노트 체험단 진행(캠페인) 화면에서 북마크 [리뷰노트 → MUYI] → 그 캠페인 명단만 CRM에 저장 (설치: 명단 변환 → 명단 탭 → 리뷰노트 북마크 설치)',
-        '모집일 미설정 업체 · 단계 간격은 위 [⚙ 설정]',
+        '리뷰노트 명단: 리뷰노트 체험단 진행(캠페인) 화면에서 북마크 [리뷰노트 → MUYI] → 그 캠페인 명단만 CRM에 저장 (설치: 발표에서 업체명 누르기 → 명단 탭 → 리뷰노트 북마크 설치)',
+        '모집일 미설정 업체 · 단계 간격 · 휴무일은 이 창 맨 아래',
       ]),
       sec('무이 콘텐츠 달력 (자체 마케팅 제작)', [
         '칸 빈 곳 두 번 = 그날 콘텐츠 등록 창 · 여러 날을 끌어서 고르면 기간 등록 · 한 번 = 색 칠하기 + 그날 끝나는 콘텐츠 완료(다시 누르면 해제)',
@@ -530,7 +536,9 @@
         '그룹: 전체 · 진행 중 · 재계약 지남 · 홀딩 · 종료 · 정보 없음(재계약일·결제일 비어 있음)',
         '실행 소진: 남은 수량 20% 이하 = 임박, 0 = 완료 → 재계약 제안 · 수량 입력 14일 넘게 안 고치면 알림',
       ]),
-    ]).layer.firstChild.classList.add('ci-pm');
+      el('b', { className: 'ci-set', text: '⚙ 체험단 설정' }),
+      S.noDays?.length ? noDaysCard(S.noDays) : null, settingsCard(cfg), offdayCard(),
+    ].filter(Boolean)).layer.firstChild.classList.add('ci-pm');
   }
   async function dropCamp(e, d) {
     if (d === e.due) return;
@@ -577,7 +585,7 @@
     const { data: round } = await sb.from('rounds').select('id,round_no,cycle_on').eq('company_id', e.co.id).eq('cycle_on', e.cycle).maybeSingle();
     const ros = round ? await campLib().then(() => window.CRM_CAMP.rosterOf(e.co.id, round)) : []; // 발표 창과 같은 명단(텍스트 명단 포함)
     const done = (ros || []).filter((r) => r.post_url && !r.cancelled && r.phone);
-    if (!done.length) { toast(round ? '글을 이미 올린 블로거가 없어 따로 보낼 안내가 없습니다' : '저장된 명단이 없어 안내 대상을 찾지 못했습니다 (명단 변환에서 명단 저장)'); return; }
+    if (!done.length) { toast(round ? '글을 이미 올린 블로거가 없어 따로 보낼 안내가 없습니다' : '저장된 명단이 없어 안내 대상을 찾지 못했습니다 (발표 상세에서 명단 저장)'); return; }
     await loadScript('/assets/crm-sms.js?v=6');
     window.CRM_SMS.open({ title: `${e.co.name} 연장 안내 · 이미 등록한 블로거 ${done.length}명`, ad: false,
       text: `안녕하세요, 무이(MUYI)입니다.\n${e.co.name} 체험단 리뷰 마감 연장 안내를 받으셨다면, 이미 리뷰를 등록해주셔서 해당되지 않습니다.\n참여해주셔서 감사합니다 :)`,
@@ -647,12 +655,17 @@
     window.scrollTo(0, y);
   }
 
-  // 달력 칸 (월요일 시작, 6주)
+  // 달력 칸 (일요일 시작, 6주)
   function gridDays() {
-    const first = parse(S.month + '-01'); const lead = (first.getDay() + 6) % 7;
+    const first = parse(S.month + '-01'); const lead = first.getDay();
     const start = new Date(first); start.setDate(1 - lead);
     return Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return iso(d); });
   }
+
+  // 날짜 숫자: 일요일·공휴일이면 빨간색 (공휴일 이름은 마우스를 올리면 보임)
+  const dayNum = (d) => { const h = KR_HOL.get(d), red = h || parse(d).getDay() === 0; return el('div', { className: 'dn' + (red ? ' hol' : ''), ...(h ? { title: h } : {}) }, el('b', { text: String(+d.slice(8)) })); };
+  // 요일 줄 (일요일 빨간색)
+  const dowRow = () => DOW.map((w, i) => el('div', { className: 'cal-dow' + (i === 0 ? ' hol' : ''), text: w }));
 
   // ── 체험단 ──
   function popup(title, kids, foot) {
@@ -940,18 +953,7 @@
       const b = el('button', { type: 'button', className: S.cstep === k ? 'on' : '', onclick: () => { S.cstep = k; draw(); } }, [el('i'), t, isToday || k === '오늘' ? null : el('span', { className: 'n', text: inMonth.filter((e) => e.step === k).length })].filter(Boolean));
       b.style.setProperty('--c', c); return b; }));
 
-    const setBtn = el('button', { className: 'btn', type: 'button', text: `⚙ 설정${noDays.length ? ` · 모집일 미설정 ${noDays.length}` : ''}`, onclick: () => {
-      popup('체험단 설정', [
-        noDays.length ? el('div', { className: 'card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: '모집일 미설정 (체험단 진행 중)' }), el('span', { className: 'n', text: noDays.length })]),
-          ...noDays.slice(0, 60).map((c) => { const inp = el('input', { className: 'fi', placeholder: '예: 1, 16', title: '매월 모집일 (쉼표로 여러 날)' });
-            const save = el('button', { className: 'btn sm', type: 'button', text: '저장', onclick: async () => { const ds = parseDays(inp.value); if (!ds.length) { toast('1~31 사이 날짜를 넣어주세요'); return; } save.disabled = true; await saveDays(c, ds); save.disabled = false; } });
-            return el('div', { className: 'cs-row' }, [el('span'), el('div', { className: 'nm', text: c.name }), el('div', { className: 'acts' }, [inp, save])]); })]) : null,
-        settingsCard(cfg), offdayCard(),
-      ].filter(Boolean));
-    } });
-    const annEv = [...ev.filter((e) => e.step === '발표' && (isToday || monthOf(e.due) === S.month)), ...pending.map((e) => ({ ...e, due: null }))];
-    const campBtn = el('button', { className: 'btn primary', type: 'button', text: `명단 변환${annEv.length ? ` (${annEv.length})` : ''}`, onclick: () => pickCamp(annEv, cfg) });
-
+    S.noDays = noDays; // ⓘ 창의 '모집일 미설정' 목록 (예전 [⚙ 설정] 버튼은 2026-12-23 뺌)
     // 리뷰노트 북마크로 복사한 명단을 캘린더에서 Ctrl+V → 캠페인 제목으로 업체를 찾아 명단 변환을 바로 연다 (예비)
     document.removeEventListener('paste', S.rnPaste || (() => {}));
     S.rnPaste = async (x) => {
@@ -987,7 +989,7 @@
         card.style.setProperty('--c', STEP_COLOR[step]);
         return card;
       };
-      const tools = el('div', { className: 'cal-tools' }, [stepSeg, nav, el('span', { className: 'sp' }), setBtn, campBtn]);
+      const tools = el('div', { className: 'cal-tools' }, [stepSeg, nav, el('span', { className: 'sp' })]);
       return [tools, await board, el('div', { className: 'hint', text: '업체명을 누르면 상세 · 다음 근무일 전까지 쉬는 날(주말·공휴일·설정한 휴무)도 같이 보임 · 마감·2차마감은 전날 달력 업체(월요일 = 금·토·일) · 칸 빈 곳 한 번 = 완료 표시 · 두 번 = 업체명을 적어 일정 추가 · 업체가 아닌 글자는 메모' }), el('div', { className: 'td-wrap' }, ['모집', '발표', '마감'].map(col))].filter(Boolean);
     }
 
@@ -1011,7 +1013,7 @@
     const cells = days.map((d) => {
       const list = (byDay[d] || []).sort(byName);
       const cell = el('div', { className: 'cal-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [
-        el('div', { className: 'dn' }, el('b', { text: String(+d.slice(8)) })),
+        dayNum(d),
         ...list.map(chip),
         list.length > MAXC ? el('button', { type: 'button', className: 'cc-more', text: `… +${list.length - MAXC}`, title: '전체 보기', onclick: (x) => { x.stopPropagation(); setExpand(true); } }) : null,
       ].filter(Boolean));
@@ -1019,7 +1021,7 @@
       dropZone(cell, d, (g) => { if (g.kind !== 'camp') return; g.close?.(); dropCamp(g.e, d); });
       return cell;
     });
-    const grid = el('div', { className: 'cal-grid camp' + (S.expand ? ' expand' : '') }, [...DOW.map((w) => el('div', { className: 'cal-dow', text: w })), ...cells]);
+    const grid = el('div', { className: 'cal-grid camp' + (S.expand ? ' expand' : '') }, [...dowRow(), ...cells]);
     grid.style.setProperty('--sc', STEP_COLOR[S.cstep]);
     const expandBtn = el('button', { className: 'btn sm', type: 'button' });
     const setExpand = (v) => { S.expand = v; grid.classList.toggle('expand', v); expandBtn.textContent = v ? '⤡ 접기' : '⤢ 전체 보기'; try { localStorage.setItem('crm-cal-expand', v ? '1' : '0'); } catch {} };
@@ -1034,18 +1036,23 @@
           el('td', {}, el('button', { className: 'btn sm ghost', type: 'button', text: '상세', onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }))]))),
       ])) : el('div', { className: 'cs-empty cs-char' }, [el('img', { src: '/assets/brand/muyi-char-idea.webp', alt: '' }), '이 달에 해당하는 일정이 없습니다.']),
     ]);
-    const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn, setBtn, campBtn]);
+    const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
   const campLib = () => loadScript('/assets/crm-camp.js?v=53');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=8', 'content');
-  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=5', 'contract');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=9', 'content');
+  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=6', 'recruit');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=7', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
+  // 모집일 미설정 업체 → 매월 모집일 넣기
+  const noDaysCard = (noDays) => el('div', { className: 'card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: '모집일 미설정 (체험단 진행 중)' }), el('span', { className: 'n', text: noDays.length })]),
+      ...noDays.slice(0, 60).map((c) => { const inp = el('input', { className: 'fi', placeholder: '예: 1, 16', title: '매월 모집일 (쉼표로 여러 날)' });
+        const save = el('button', { className: 'btn sm', type: 'button', text: '저장', onclick: async () => { const ds = parseDays(inp.value); if (!ds.length) { toast('1~31 사이 날짜를 넣어주세요'); return; } save.disabled = true; await saveDays(c, ds); save.disabled = false; } });
+        return el('div', { className: 'cs-row' }, [el('span'), el('div', { className: 'nm', text: c.name }), el('div', { className: 'acts' }, [inp, save])]); })]);
   function settingsCard(cfg) {
     const gap = Math.max(0, (cfg.off.마감 || 0) - (cfg.off.발표 || 0));
     const F = { 마감: el('input', { className: 'fi', type: 'number', min: 0, value: gap }), '2차마감': el('input', { className: 'fi', type: 'number', min: 0, value: cfg.off['2차마감'] }) };
@@ -1111,6 +1118,6 @@
   }
 
   // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
-  const CRM_CAL = { CH, CST, DOW, S, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
+  const CRM_CAL = { CH, CST, DOW, S, dayNum, dowRow, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
