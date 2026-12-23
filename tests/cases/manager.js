@@ -1,5 +1,7 @@
 // '관리 담당' 삭제(2026-12-21, 대표 협의): 계약 업체 등록·결제/재계약 등록·업체 정보 수정 화면에 칸 없음 · 저장할 때 안 씀
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { adminPage } = require('../lib');
 
 const DATA = {
@@ -46,6 +48,15 @@ module.exports = [
       assert.ok(!(await writes(p, 'company_events')).some((x) => /관리 /.test(x.payload.body)));
       assert.equal(await p.locator('.drawer label', { hasText: '관리 담당' }).count(), 0, '업체 정보 수정에도 없음');
       assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '관리 담당 없음: 캘린더 파일(crm-calendar · crm-cal-*)이 manager_owner 칸을 읽지 않음 (DB 칸 삭제 대비)',
+    async run() {
+      const dir = path.join(__dirname, '../../assets');
+      const files = fs.readdirSync(dir).filter((f) => /^crm-cal(endar|-[a-z]+)\.js$/.test(f));
+      assert.ok(files.length >= 5, files.join());
+      assert.deepEqual(files.filter((f) => /manager_owner/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), []);
     },
   },
 ];

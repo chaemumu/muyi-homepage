@@ -5,7 +5,7 @@ const { adminPage, writes } = require('../lib');
 
 const data = {
   companies: [
-    { id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중', manager_owner_name: '김동환' },
+    { id: 'c1', name: '가나다식당', stage: '결제', run_status: '진행 중', sales_owner_name: '김동환' },
     { id: 'c2', name: '라마바카페', stage: '결제', run_status: '진행 중' },
   ],
   crm_settings: [],
