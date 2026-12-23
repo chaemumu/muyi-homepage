@@ -1,7 +1,7 @@
 // ── 캘린더 콘텐츠 탭 (무이 자체 마케팅 제작 일정) — crm-calendar.js에서 분리 (2026-12-01, 동작 그대로) ──
 // crm-calendar.js가 필요할 때 불러와 자기 헬퍼·상태(C)를 넘겨 실행함 — 전역 공유 아님(스크립트가 두 번 실려도 각자 짝이 맞게).
 (window.CRM_CAL_MODS = window.CRM_CAL_MODS || {}).content = function (C) {
-  const { CH, CST, DOW, S, addDays, dayDiff, draw, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, toggle } = C;
+  const { CH, CST, DOW, S, dayNum, dowRow, addDays, dayDiff, draw, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, toggle } = C;
   // ── 무이 콘텐츠 (자체 마케팅 제작 일정): 구글 캘린더처럼 날짜를 끌어 등록 · 막대를 끌어 옮기기 · 눌러서 수정 ──
   const CH_C = Object.fromEntries(CH);
   const barColor = (x) => CH_C[x.channel] || '#71717A'; // 막대 = 채널 색 (채널 없음 = 회색)
@@ -26,7 +26,7 @@
   async function editRep(fn) { // 저장 직전에 다시 읽음 (읽기 실패면 저장 안 함 — 다른 묶음을 지우지 않게)
     try { const cur = await loadRep(); fn(cur); const { error } = await sb.from('crm_settings').upsert({ key: REP_KEY, value: cur, updated_at: new Date().toISOString() }); return !error; } catch { return false; }
   }
-  const dowOf = (d) => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7; // 0 = 월
+  const dowOf = (d) => new Date(d + 'T00:00:00Z').getUTCDay(); // 0 = 일 (DOW와 같은 순서)
   // 시작일 ~ 종료일 사이 반복 시작 날짜들. 매달 29~31일은 그 날이 없는 달이면 말일
   function repDates(kind, set, from, to) {
     const out = []; if (!from || !to || !set.size) return out;
@@ -57,7 +57,7 @@
       const row = el('div', { className: 'ct-week' });
       wd.forEach((d, i) => {
         const more = segs.filter((g) => g.l >= MAXL && g.a <= i && g.b >= i).length;
-        const c = el('div', { className: 'ct-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [el('div', { className: 'dn' }, el('b', { text: String(+d.slice(8)) })), more ? el('button', { type: 'button', className: 'cal-more', text: `+${more}개`, onclick: (e) => { e.stopPropagation(); dayList(d); } }) : null].filter(Boolean));
+        const c = el('div', { className: 'ct-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [dayNum(d), more ? el('button', { type: 'button', className: 'cal-more', text: `+${more}개`, onclick: (e) => { e.stopPropagation(); dayList(d); } }) : null].filter(Boolean));
         c.style.gridColumn = `${i + 1}`; c.dataset.d = d;
         markCell(c, { cal: 'content', cat: S.cch || '전체', day: d, color: CH_C[S.cch] || 'var(--accent)', marks, onDbl: () => itemModal({ starts_on: d, ends_on: d, channel: S.cch || '' }),
           onFill: async (on) => { const t = items.filter((x) => x.ends_on === d && isDone(x) !== on); if (!t.length) return; if (await setDone(t.map((x) => x.id), on, d)) { toast(`${t.map((x) => x.title).join(', ')} ${on ? '완료' : '완료 해제'}`); draw(); } } });
@@ -101,7 +101,7 @@
     // 막대를 4px 넘게 움직이면 그때부터 끌기 (그냥 누르면 수정 창)
     const moveStart = (e) => { if (mv && !grid.classList.contains('dragging') && Math.hypot(e.clientX - mv.x0, e.clientY - mv.y0) > 4) grid.classList.add('dragging'); };
     document.removeEventListener('pointermove', S.ctMove || (() => {})); S.ctMove = moveStart; document.addEventListener('pointermove', moveStart);
-    const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, DOW.map((w) => el('div', { className: 'cal-dow', text: w }))), ...weeks]);
+    const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
     function dayList(d) {
       const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d);
       const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: (isDone(x) ? '✓' : '') + LAB(x.status) }), el('span', { className: 'tt', text: x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));

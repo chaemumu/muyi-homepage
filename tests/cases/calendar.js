@@ -502,6 +502,48 @@ module.exports = [
     },
   },
   {
+    name: '체험단 도구 줄: [⚙ 설정]·[명단 변환] 버튼 없음 → 모집일 미설정·단계 간격·휴무일은 ⓘ 창에서 저장',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: { companies: [{ id: 'n', name: '모집일없는집', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지' }] } });
+      await p.waitForTimeout(800);
+      for (const t of [/^오늘/, /^모집/]) {
+        await p.locator('.cal-seg button', { hasText: t }).first().click(); await p.waitForTimeout(800);
+        assert.doesNotMatch(await p.locator('.cal-tools').first().innerText(), /설정|명단 변환/);
+      }
+      await p.click('.cal-info'); await p.waitForTimeout(500);
+      const pm = p.locator('.ci-pm');
+      assert.match(await pm.innerText(), /모집일 미설정[\s\S]*모집일없는집[\s\S]*단계 간격 설정[\s\S]*휴무일 설정/);
+      await pm.locator('summary', { hasText: '휴무일 설정' }).click(); await pm.locator('input[type=date]').fill('2027-02-10');
+      await pm.locator('button', { hasText: '휴무일 추가' }).click(); await p.waitForTimeout(500);
+      assert.deepEqual((await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'cal_offdays').pop().payload.value.off, ['2027-02-10']);
+      await pm.locator('input[placeholder="예: 1, 16"]').fill('5'); await pm.locator('.cs-row button', { hasText: '저장' }).click(); await p.waitForTimeout(600);
+      assert.deepEqual((await writes(p, 'companies')).pop().payload.recruit_days, [5]);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '달력 일요일 시작(일~토) · 일요일·공휴일 숫자 빨간색(대체공휴일·노동절·제헌절 포함) · 토요일·평일은 그대로 (모집·계약·콘텐츠)',
+    async run({ browser, base }) {
+      for (const [now, red, plain] of [['2027-05-20', ['01', '02', '03', '05', '09', '13'], ['04', '08', '14']], ['2027-07-20', ['04', '17', '19'], ['16', '20', '24']]]) {
+        const p = await adminPage(browser, base, { hash: '#calendar', now: now + 'T10:00:00+09:00', data: {} });
+        await p.waitForTimeout(800);
+        for (const tab of [/^모집/, '계약', '무이 콘텐츠']) {
+          await p.locator('.cal-seg button', { hasText: tab }).first().click(); await p.waitForTimeout(900);
+          const r = await p.evaluate(() => {
+            const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--red)'; const RED = getComputedStyle(probe).color; probe.remove();
+            const g = document.querySelector('.cal-grid, .ct-grid'), cells = [...g.querySelectorAll('.cal-day, .ct-day')];
+            return { dow: [...g.querySelectorAll('.cal-dow')].map((x) => x.textContent).join(''), first: cells[0].dataset.d, n: cells.length,
+              red: cells.filter((c) => !c.classList.contains('out') && getComputedStyle(c.querySelector('.dn b')).color === RED).map((c) => c.dataset.d.slice(8)) };
+          });
+          assert.equal(r.dow, '일월화수목금토'); assert.equal(r.n, 42); assert.equal(new Date(r.first + 'T00:00:00Z').getUTCDay(), 0, r.first);
+          red.forEach((d) => assert.ok(r.red.includes(d), `${tab} ${now.slice(0, 7)}-${d} 빨간색 ${r.red}`));
+          plain.forEach((d) => assert.ok(!r.red.includes(d), `${tab} ${d} 그대로 ${r.red}`));
+        }
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }
+    },
+  },
+  {
     name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
     async run({ browser, base }) {
       const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
