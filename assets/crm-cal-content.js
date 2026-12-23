@@ -127,16 +127,18 @@
     let ch = x.channel || '', st = copy ? '기획' : x.status || '기획', ok = isDone(x);
     const okBox = isNew ? null : el('button', { type: 'button', className: 'chip ct-ok' + (ok ? ' on' : ''), text: '✓ 완료', title: '진행 단계와 따로 체크 (예: 편집 + 완료 = 편집 끝남)', onclick: () => { ok = !ok; okBox.classList.toggle('on', ok); } });
     const chips = (list, get, set, colors) => { const box = el('div', { className: 'fs-btns' }); const paint = () => box.replaceChildren(...list.map((v) => { const b = el('button', { type: 'button', className: 'chip' + (get() === v ? ' on' : ''), text: LAB(v), onclick: () => { set(v); paint(); } }); if (colors) b.style.setProperty('--c', colors[v]); return b; })); paint(); return box; };
-    // 반복 (새 일정·복사에서만): 요일·날짜는 직접 고르기 전엔 시작일을 따라감
-    const R = { kind: '없음', set: new Set(), own: false, end: f('input', { type: 'date', value: addDays(x.starts_on, 90) }), ownEnd: false };
+    // 반복: 요일·날짜는 직접 고르기 전엔 시작일을 따라감
+    //  기존 일정(2026-12-23~): 이 일정은 그대로 두고 이후 날짜(오늘 이후)만 새로 만들어 한 묶음으로. 이미 반복 묶음이면 안내만
+    const from = () => (isNew ? F.s.value : F.s.value > todayKst() ? F.s.value : todayKst());
+    const R = { kind: '없음', set: new Set(), own: false, end: f('input', { type: 'date', value: addDays(!isNew && x.starts_on < todayKst() ? todayKst() : x.starts_on, 90) }), ownEnd: false };
     const repBox = el('div', { className: 'ct-rep' });
     const endOf = () => (F.e.value && F.e.value >= F.s.value ? F.e.value : F.s.value);
-    const dates = () => repDates(R.kind, R.set, F.s.value, R.end.value);
+    const dates = () => repDates(R.kind, R.set, from(), R.end.value).filter((d) => isNew || d > F.s.value);
     const repInfo = el('div', { className: 'ct-rep-n' });
-    const paintInfo = () => { const ds = dates(); repInfo.textContent = !ds.length ? '기간 안에 해당하는 날짜가 없습니다' : ds.length > REP_MAX ? `한 번에 ${REP_MAX}개까지 등록할 수 있습니다. 종료일을 줄여 주세요` : `${ds.slice(0, 4).map(md).join(', ')}${ds.length > 4 ? ` … ${md(ds[ds.length - 1])}` : ''} · 총 ${ds.length}개`; };
+    const paintInfo = () => { const ds = dates(); repInfo.textContent = !ds.length ? '기간 안에 해당하는 날짜가 없습니다' : ds.length > REP_MAX ? `한 번에 ${REP_MAX}개까지 등록할 수 있습니다. 종료일을 줄여 주세요` : `${ds.slice(0, 4).map(md).join(', ')}${ds.length > 4 ? ` … ${md(ds[ds.length - 1])}` : ''} · ${isNew ? '총' : '이 일정 말고 새로'} ${ds.length}개`; };
     const paintRep = () => {
       if (!R.own && F.s.value) R.set = new Set([R.kind === '매달' ? +F.s.value.slice(8) : dowOf(F.s.value)]);
-      if (!R.ownEnd && F.s.value) R.end.value = addDays(F.s.value, 90);
+      if (!R.ownEnd && F.s.value) R.end.value = addDays(from(), 90);
       const pick = (v, t) => el('button', { type: 'button', className: 'chip' + (R.set.has(v) ? ' on' : ''), text: t, onclick: () => { R.own = true; if (R.set.has(v)) R.set.delete(v); else R.set.add(v); paintRep(); } });
       repBox.replaceChildren(el('div', { className: 'fs-btns' }, ['없음', '매주', '매달'].map((k) => el('button', { type: 'button', className: 'chip' + (R.kind === k ? ' on' : ''), text: k, onclick: () => { if (R.kind === k) return; R.kind = k; R.own = false; paintRep(); } }))),
         ...(R.kind === '없음' ? [] : [
@@ -146,8 +148,11 @@
       paintInfo();
     };
     R.end.oninput = () => { R.ownEnd = true; paintInfo(); };
+    let canRep = isNew;
     if (isNew) paintRep();
-    F.s.oninput = () => { if (copy && F.s.value) F.e.value = addDays(F.s.value, len); else if (!F.e.value || F.e.value < F.s.value) F.e.value = F.s.value; if (isNew) paintRep(); };
+    else loadRep().then((c) => { canRep = !Object.values(c).some((v) => Array.isArray(v) && v.includes(x.id)); if (canRep) paintRep(); else repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: '이미 반복으로 등록된 일정입니다' })); })
+      .catch(() => repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: '반복 정보를 불러오지 못했습니다. 창을 다시 열어 주세요' })));
+    F.s.oninput = () => { if (copy && F.s.value) F.e.value = addDays(F.s.value, len); else if (!F.e.value || F.e.value < F.s.value) F.e.value = F.s.value; if (canRep) paintRep(); };
     const L = (t, c) => el('label', {}, [el('span', { className: 'lbl', text: t }), c]);
     const err = el('div', { className: 'err' });
     let busy = false;
@@ -165,9 +170,18 @@
         const linked = ids.length < 2 || (await editRep((c) => { c[ids[0]] = ids; }));
         P.close(); toast(linked ? `${title} 반복 ${ds.length}개 등록` : `${title} ${ds.length}개 등록 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
       }
+      const more = !isNew && canRep && R.kind !== '없음' ? dates() : null; // 기존 일정에 반복 추가
+      if (more && (!more.length || more.length > REP_MAX)) { err.textContent = !more.length ? '반복할 요일·날짜와 종료일을 확인하세요' : `한 번에 ${REP_MAX}개까지 등록할 수 있습니다`; return; }
       const q = isNew ? sb.from('content_items').insert(row) : sb.from('content_items').update(row).eq('id', x.id);
       const { error } = await q; if (error) { err.textContent = '저장 실패: ' + error.message; return; }
       if (!isNew && ok !== isDone(x) && !(await setDone([x.id], ok, todayKst()))) return;
+      if (more) {
+        const span = dayDiff(row.ends_on, row.starts_on);
+        const { data, error: e2 } = await sb.from('content_items').insert(more.map((d) => ({ ...row, status: '기획', starts_on: d, ends_on: addDays(d, span) }))).select('id');
+        if (e2) { err.textContent = '이 일정은 저장됨 · 반복 등록 실패: ' + e2.message; return; }
+        const ids = [x.id, ...(data || []).map((r) => r.id)], linked = await editRep((c) => { c[x.id] = ids; });
+        P.close(); toast(linked ? `${title} 반복 ${more.length}개 추가` : `${title} ${more.length}개 추가 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
+      }
       P.close(); toast(copy ? `${title} 복사해 등록` : isNew ? `${title} 등록` : '저장됨'); draw();
     };
     const dup = isNew ? null : el('button', { className: 'btn ghost ct-copy', type: 'button', text: '복사', title: '같은 내용으로 새 일정 만들기 (날짜만 고르기)', onclick: () => { P.close(); itemModal({ title: x.title, channel: x.channel, owner: x.owner, link: x.link, memo: x.memo, starts_on: x.starts_on, ends_on: x.ends_on }, true); } });
@@ -192,7 +206,7 @@
       el('div', {}, [el('span', { className: 'lbl', text: '채널' }), chips(CH.map(([k]) => k), () => ch, (v) => { ch = ch === v ? '' : v; }, CH_C)]),
       el('div', {}, [el('span', { className: 'lbl', text: '진행 상태' }), el('div', { className: 'ct-st-row' }, [chips(CST, () => st, (v) => { st = v; }), okBox].filter(Boolean))]),
       el('div', { className: 'ct-form' }, [L('시작', F.s), L('끝', F.e), L('담당', F.owner)]),
-      isNew ? el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repBox]) : null,
+      el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repBox]),
       L('링크', F.link), L('메모', F.memo), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm');

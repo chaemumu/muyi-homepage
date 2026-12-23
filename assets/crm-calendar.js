@@ -1045,7 +1045,7 @@
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=9', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=6', 'recruit');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=7', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   // 모집일 미설정 업체 → 매월 모집일 넣기
