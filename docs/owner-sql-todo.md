@@ -16,6 +16,7 @@
 
 ## 나중에 (조건 충족 후)
 - **'관리 담당' 칸(열) 자체 삭제** — 위 SQL 파일 ⑤. 조건: 캘린더 담당자가 `docs/calendar-sync-todo.md` 6번 정리 + 서버 함수(daily-digest·crm-notify·notify-assign)에서 이 칸 제거 후
+   - 진행(2026-12-23): 캘린더 ✅ 배포됨(PR #223) · daily-digest 코드 수정됨, **소유자 배포 필요**(배포 전에 대시보드에서 지금 verify_jwt 값을 확인하고 그대로 유지 — `supabase/config.toml`에 이 함수가 없어 `scripts/fn.sh deploy`는 기본값 true로 올릴 수 있음) · crm-notify·notify-assign은 저장소에 소스가 없어 확인 필요
 - **관리 담당 계정 지정(백엔드 새 기능)** — 행님 구상: 관리 담당 계정을 지정해 두면 ① '인수인계 확인' 버튼은 그 계정만 누를 수 있게 ② 결제 등록 카카오워크 알림(crm-notify)은 그 계정으로. 지금은 인수인계 확인을 누구나 누를 수 있고, 알림 수신자는 함수가 저장소에 없어 확인 불가
 
 ## 결정 대기 (SQL 아직 안 만듦)

@@ -59,4 +59,13 @@ module.exports = [
       assert.deepEqual(files.filter((f) => /manager_owner/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), []);
     },
   },
+  {
+    name: '관리 담당 없음: Edge Function 소스(supabase/functions)가 manager_owner 칸을 읽지 않음 (DB 칸 삭제 대비)',
+    async run() {
+      const dir = path.join(__dirname, '../../supabase/functions');
+      const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(ts|js)$/.test(f));
+      assert.ok(files.some((f) => /daily-digest/.test(f)), files.join());
+      assert.deepEqual(files.filter((f) => /manager_owner/.test(fs.readFileSync(path.join(dir, f), 'utf8'))), []);
+    },
+  },
 ];
