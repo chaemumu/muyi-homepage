@@ -60,6 +60,28 @@ module.exports = [
     },
   },
   {
+    name: '문의함: 광고 보관함 — 수동으로 보내고 되돌리기, 진행중에서 빠짐',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data, hash: '#inbox' });
+      await p.waitForSelector('#list tr');
+      p.on('dialog', (d) => d.accept());
+      assert.equal(await p.locator('#list tr').count(), 2);
+      await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      await p.click('.panel .ad-move');
+      await p.waitForTimeout(400);
+      assert.match(JSON.stringify(await writes(p, '')), /광고/);
+      assert.equal(await p.locator('#list tr').count(), 1, '진행중에서 빠짐');
+      await p.click('#pg-inbox .tab[data-box=ad]');
+      assert.equal(await p.locator('#list tr').count(), 1, '광고 보관함에 1건');
+      await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
+      assert.equal((await p.innerText('.panel .ad-move')).trim(), '진행중으로 되돌리기');
+      await p.click('.panel .ad-move'); await p.waitForTimeout(400);
+      await p.click('#pg-inbox .tab[data-box=open]');
+      assert.equal(await p.locator('#list tr').count(), 2, '되돌리면 진행중으로');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '문의함: 진행중 / 종료 보관함 탭 · 종료·계약은 보관함에만',
     async run({ browser, base }) {
       const d2 = { ...data, contacts: [...contacts,
@@ -67,7 +89,7 @@ module.exports = [
         { id: 'k4', created_at: now, name: '종료고객', phone: '010-7777-8888', source: 'manual', status: '종료', meta: {} }] };
       const p = await adminPage(browser, base, { data: d2, hash: '#inbox' });
       await p.waitForSelector('#list tr');
-      assert.equal(await p.locator('.ib-switch').first().locator('.tab').count(), 3);
+      assert.equal(await p.locator('.ib-switch').first().locator('.tab').count(), 4);
       assert.equal(await p.locator('#pg-inbox .tab.on').getAttribute('data-box'), 'open');
       const openN = await p.locator('#list tr').count();
       assert.ok(!/종료|계약/.test(await p.innerText('#list .pill >> nth=0')));
