@@ -112,7 +112,7 @@
 .ct-day.out{background:var(--surface-2)}
 .ct-day.out .dn b{color:var(--t4)}
 .ct-day .dn b{font-size:12px}
-.ci-set{display:block;margin-top:14px}
+.ct-cols{display:flex;flex-wrap:wrap;gap:8px}.ct-col{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--c);cursor:pointer}.ct-col.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}.ct-priv-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ct-priv:disabled{opacity:.5;cursor:not-allowed}
 .ct-rep-er{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ct-rep-er .fi{width:auto;min-width:0}
 .cal-dow.hol{color:var(--red)}
 .cal-day .dn.hol b,.ct-day .dn.hol b,.mk.mk-on .dn.hol b{color:var(--red)}
@@ -140,14 +140,10 @@
 .ct-pm .fs-btns .chip.on{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface))}
 .ct-rep{display:flex;flex-direction:column;gap:8px}.ct-rep-d{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}.ct-rep-d .chip{padding:0;justify-content:center;text-align:center;min-width:0}.ct-pm .ct-rep .chip.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.ct-rep-e{max-width:200px}.ct-rep-n{font-size:12px;color:var(--t3)}
 .ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-@media (max-width:720px){.ct-week{grid-template-rows:22px repeat(4,18px) 1fr;min-height:110px}.ct-bar{font-size:10px;padding:0 4px}.ct-form{grid-template-columns:1fr 1fr}}
-.cal-info{width:30px;height:30px;border-radius:50%;border:1px solid var(--line-strong);font:italic 700 14px Georgia,serif;color:var(--t2);background:var(--surface)}
-.cal-info:hover{color:var(--accent);border-color:var(--accent)}
+@media (max-width:720px){.ct-seg{flex-wrap:wrap;max-width:100%}.ct-seg button{white-space:nowrap;padding-left:10px;padding-right:10px}.ct-week{grid-template-rows:22px repeat(4,18px) 1fr;min-height:110px}.ct-bar{font-size:10px;padding:0 4px}.ct-form{grid-template-columns:1fr 1fr}}
+.cal-set{justify-self:start;align-self:flex-start;padding:4px 2px;border:0;background:none;font-size:12px;color:var(--t3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cal-set:hover{color:var(--t1)}
 .ci-pm{width:min(640px,100%)!important}
-.ci-sec{display:grid;gap:6px;padding:4px 0 10px}
-.ci-sec b{font-size:13px}
-.ci-sec ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:var(--t2);line-height:1.5}
-.ci-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
 .cg-tbl td.today{color:var(--accent);font-weight:700}
 .cg-tbl td.ok{color:var(--green)}
 .cg-seg button{display:inline-flex;align-items:center;gap:6px}
@@ -321,7 +317,7 @@
   }
 
   const S = { box: null, tab: 'camp', month: null, sel: null, cfg: null, drag: null };
-  // ── 휴무일: 주말 + 법정공휴일(대체공휴일 포함) + ⓘ 창 [휴무일 설정]의 특별 휴무(샌드위치 등) − 출근일(공휴일인데 일하는 날) ──
+  // ── 휴무일: 주말 + 법정공휴일(대체공휴일 포함) + 맨 아래 [체험단 설정]의 특별 휴무(샌드위치 등) − 출근일(공휴일인데 일하는 날) ──
   //  [오늘 업무] = 오늘 + 다음 근무일 전까지 쉬는 날 (금요일 → 금·토·일). 공휴일 목록은 해마다 추가 (월력요항 기준, 2026년부터 노동절·제헌절 포함 — 2026-12-23)
   const KR_HOL = new Map(Object.entries({
     '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴', '2026-03-01': '삼일절', '2026-03-02': '대체공휴일(삼일절)', '2026-05-01': '노동절', '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일(부처님오신날)', '2026-06-03': '지방선거', '2026-06-06': '현충일', '2026-07-17': '제헌절', '2026-08-15': '광복절', '2026-08-17': '대체공휴일(광복절)', '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴', '2026-10-03': '개천절', '2026-10-05': '대체공휴일(개천절)', '2026-10-09': '한글날', '2026-12-25': '성탄절',
@@ -511,50 +507,10 @@
       el('button', { className: 'btn primary', type: 'button', text: '저장', onclick: async () => { const ds = parseDays(inp.value); if (!ds.length) { toast('1~31 사이 날짜를 넣어주세요'); return; } if (await saveDays(co, ds)) P.close(); } })]);
     inp.focus();
   }
-  // ⓘ 사용법·기준: 열 때마다 현재 설정(단계 간격 등)으로 만든다 → 설정이 바뀌면 설명도 자동으로 바뀜
-  async function showInfo() {
-    const cfg = await loadCfg(), o = cfg.off;
-    const sec = (t, items) => el('div', { className: 'ci-sec' }, [el('b', { text: t }), el('ul', {}, items.map((x) => el('li', {}, x)))]);
-    const dot = (c, t) => { const i = el('span', { className: 'ci-dot' }); i.style.background = c; return el('span', {}, [i, t]); };
-    popup('캘린더 사용법 · 기준', [
-      sec('체험단 일정 (모든 업체 같은 간격)', [
-        dot(STEP_COLOR.모집, `모집 — 매월 모집일 (업체마다 설정). 모집은 혼자 움직이고 발표·마감에 영향 없음`),
-        dot(STEP_COLOR.발표, `발표 — 모집 달력에서 업체명을 눌러 발표일을 정하면 생김 · 선정·가이드라인·일정 안내`),
-        dot(STEP_COLOR.마감, `마감 — 발표 +${(o.마감 || 0) - (o.발표 || 0)}일 ♥ (발표를 옮기면 같이 옮겨짐) · 링크 취합`),
-        dot(STEP_COLOR['2차마감'], `2차마감 — 인원 부족이면 마감 +${o['2차마감'] || 0}일 자동 · 리뷰 재확인(수정 요청)용 · 연장 [+14]는 마감 자체를 +14일로 옮김`),
-        '자동으로 잡힌 마감·2차마감이 연휴(공휴일·특별 휴무)에 걸리면 다음 근무일로 (12/24 이후 발표부터) · 평범한 주말, 직접 옮긴 날짜, 북마크로 가져온 마감일은 그대로',
-        `체험+리뷰 기간 = 발표 다음날 ~ 마감 전날`,
-        `간격은 이 창 맨 아래 [⚙ 단계 간격 설정]에서 바꾸며, 바꾸면 이 설명도 같이 바뀝니다`,
-      ]),
-      sec('체험단 쓰는 법', [
-        '[오늘 업무] = 그날 할 일을 모집 · 발표 · 마감(2차마감 포함) 3열로. 다음 근무일 전까지 쉬는 날도 같이 (금요일 = 금·토·일, 연휴 전날 = 연휴 끝까지). 마감·2차마감 칸은 전날 달력의 마감 업체 (그날 마감분은 다음 근무일에 처리 — 월요일 = 금·토·일, 연휴 다음날 = 연휴 전 근무일부터). 특별 휴무·공휴일 출근은 이 창 맨 아래 [휴무일 설정]',
-        '[모집·발표·마감·2차마감] = 그 단계만 한 달 달력과 아래 목록으로',
-        '업체명을 누르면 상세: 모집 = 발표일 정하기·삭제(이번 회차만 / 매월 그 날짜 그만) · 발표/마감 = 명단·점주 안내·가이드·명단 체크리스트·재촉 문자 + 🔍 링크 확인 · +14 연장 · 2차마감 = 리뷰 수정 요청(회차·블로거·사유 → 문구·번호 복사)',
-        '칸의 빈 곳을 한 번 누르면 그날 그 업무 완료 표시(단계 색 배경, 팀 전체 공유) · 다시 누르면 해제',
-        '칸의 빈 곳을 두 번 누르면 업체명 입력 → 그 단계 일정으로 추가 (모집 = 그날 새 회차, 추가만 · 발표/마감 = 최근 회차의 날짜를 그날로 + 바로 상세)',
-        '업체명이 아닌 글자를 적으면 메모로 남음 (예전 메모·업체명 자동 완성) · 메모를 누르면 수정·삭제',
-        '날짜 바꾸기: 업체명을 끌어 다른 날짜에 놓기',
-        '많은 날은 … +n 으로 줄어듭니다. 오른쪽 위 [⤢ 전체 보기]로 모든 칸을 펼칩니다',
-        '리뷰노트 명단: 리뷰노트 체험단 진행(캠페인) 화면에서 북마크 [리뷰노트 → MUYI] → 그 캠페인 명단만 CRM에 저장 (설치: 발표에서 업체명 누르기 → 명단 탭 → 리뷰노트 북마크 설치)',
-        '모집일 미설정 업체 · 단계 간격 · 휴무일은 이 창 맨 아래',
-      ]),
-      sec('무이 콘텐츠 달력 (자체 마케팅 제작)', [
-        '칸 빈 곳 두 번 = 그날 콘텐츠 등록 창 · 여러 날을 끌어서 고르면 기간 등록 · 한 번 = 색 칠하기 + 그날 끝나는 콘텐츠 완료(다시 누르면 해제)',
-        '막대를 끌어 다른 날짜에 놓으면 기간 그대로 옮겨지고, 누르면 수정·삭제',
-        `채널: ${CH.map(([k]) => k).join(' · ')} — 위 채널 탭을 누르면 그 채널만`,
-        `진행 단계: ${CST.map((s) => (s === '업로드 완료' ? '업로드' : s)).join(' → ')} · 완료는 단계와 따로 체크(✓, 흐리게·취소선) — 콘텐츠 창 [✓ 완료] 또는 칸 색`,
-      ]),
-      sec('계약 (재계약) 달력', [
-        '칩 앞 글자: D-n(재계약까지 남은 날) · 지남 · 홀딩 · 종료/환불(취소선)',
-        '칸 빈 곳 한 번 = 완료 표시(그룹 색) · 두 번 = 업체명을 적어 그날을 재계약일로(업체 상세 열림), 그 외 글자는 메모',
-        '재계약일은 [결제 등록]·[재계약 등록] 시 결제일 + 기간으로 자동 계산, 업체 상세에서 직접 수정 가능',
-        '칩을 끌어 다른 날짜에 놓으면 재계약일 변경',
-        '그룹: 전체 · 진행 중 · 재계약 지남 · 홀딩 · 종료 · 정보 없음(재계약일·결제일 비어 있음)',
-        '실행 소진: 남은 수량 20% 이하 = 임박, 0 = 완료 → 재계약 제안 · 수량 입력 14일 넘게 안 고치면 알림',
-      ]),
-      el('b', { className: 'ci-set', text: '⚙ 체험단 설정' }),
-      S.noDays?.length ? noDaysCard(S.noDays) : null, settingsCard(cfg), offdayCard(),
-    ].filter(Boolean)).layer.firstChild.classList.add('ci-pm');
+  // 체험단 설정: 달력 맨 아래 글자 링크 (사용법 ⓘ 창은 2026-12-23 없앰)
+  async function showSettings() {
+    const cfg = await loadCfg();
+    popup('체험단 설정', [S.noDays?.length ? noDaysCard(S.noDays) : null, settingsCard(cfg), offdayCard()].filter(Boolean)).layer.firstChild.classList.add('ci-pm');
   }
   async function dropCamp(e, d) {
     if (d === e.due) return;
@@ -656,14 +612,13 @@
   async function draw(opt = {}) {
     const seg = el('div', { className: 'cal-seg' }, TABS.map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-cal-tab', k); } catch {} draw(); } })));
     // 다시 그릴 때 화면을 비우지 않는다: 새 내용이 준비되면 한 번에 교체 (깜빡임·스크롤 튐 방지)
-    const info = el('button', { className: 'icon-btn cal-info', type: 'button', text: 'i', title: '캘린더 사용법 · 기준', onclick: () => showInfo() });
-    const top = el('div', { className: 'cal-top' }, [seg, info]); // 월 이동은 달력 바로 위(monthBar)
+    const top = el('div', { className: 'cal-top' }, [seg]); // 월 이동은 달력 바로 위(monthBar)
     const first = !S.box.querySelector('.cal-top');
     if (first) S.box.replaceChildren(top, el('div', { className: 'stack' }, el('div', { className: 'hint', text: '불러오는 중…' })));
     const tok = (S.drawTok = (S.drawTok || 0) + 1);
     if (!opt.quiet) S.box.classList.add('cal-busy'); // 팝업 닫고 다시 그릴 땐 흐리게 하지 않음
     let kids;
-    try { kids = S.tab === 'side' ? await (await sideLib()).sideView() : S.tab === 'camp' ? await campView() : S.tab === 'contract' ? await (await contractLib()).contractView() : await (await contentLib()).contentView(); }
+    try { kids = S.tab === 'side' ? await (await sideLib()).sideView() : S.tab === 'camp' ? [...(await campView()), el('button', { className: 'cal-set', type: 'button', text: '체험단 설정 (휴무일 · 단계 간격 · 모집일 미설정)', onclick: () => showSettings() })] : S.tab === 'contract' ? await (await contractLib()).contractView() : await (await contentLib()).contentView(); }
     catch (e) { kids = [el('div', { className: 'err', text: '불러오기 실패: ' + e.message })]; }
     if (tok !== S.drawTok) return; // 더 최신 draw가 있으면 버림
     S.box.classList.remove('cal-busy');
@@ -970,7 +925,7 @@
       const b = el('button', { type: 'button', className: S.cstep === k ? 'on' : '', onclick: () => { S.cstep = k; draw(); } }, [el('i'), t, isToday || k === '오늘' ? null : el('span', { className: 'n', text: inMonth.filter((e) => e.step === k).length })].filter(Boolean));
       b.style.setProperty('--c', c); return b; }));
 
-    S.noDays = noDays; // ⓘ 창의 '모집일 미설정' 목록 (예전 [⚙ 설정] 버튼은 2026-12-23 뺌)
+    S.noDays = noDays; // [체험단 설정] 창의 '모집일 미설정' 목록 (예전 [⚙ 설정] 버튼은 2026-12-23 뺌)
     // 리뷰노트 북마크로 복사한 명단을 캘린더에서 Ctrl+V → 캠페인 제목으로 업체를 찾아 명단 변환을 바로 연다 (예비)
     document.removeEventListener('paste', S.rnPaste || (() => {}));
     S.rnPaste = async (x) => {
@@ -1059,7 +1014,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=54');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=10', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=11', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=7', 'recruit');
