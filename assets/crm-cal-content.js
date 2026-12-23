@@ -4,9 +4,19 @@
   const { CH, CST, DOW, S, dayNum, dowRow, addDays, dayDiff, draw, gridDays, loadMarks, markCell, md, monthBar, monthOf, popup, toggle } = C;
   // ── 무이 콘텐츠 (자체 마케팅 제작 일정): 구글 캘린더처럼 날짜를 끌어 등록 · 막대를 끌어 옮기기 · 눌러서 수정 ──
   const CH_C = Object.fromEntries(CH);
-  const barColor = (x) => CH_C[x.channel] || '#71717A'; // 막대 = 채널 색 (채널 없음 = 회색)
+  // 막대 색 (2026-12-23~): 등록 창에서 고른 색(crm_settings 'content_color' { 콘텐츠 id: 색 }) → 없으면 예전 채널 색 → 회색
+  const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A';
+  let colors = {}, priv = {};
+  const barColor = (x) => (x.id && colors[x.id]) || CH_C[x.channel] || GRAY;
+  // 나만 보기 (2026-12-23~): crm_settings 'content_private' { 콘텐츠 id: 만든 사람 id } — 화면에서만 숨김(DB 권한으로 막는 것은 아님)
+  const COLOR_KEY = 'content_color', PRIV_KEY = 'content_private';
+  const isMine = (x) => !!(x && x.id && priv[x.id] === me);
+  const canSee = (x) => !priv[x.id] || priv[x.id] === me;
+  // 위 탭 = 진행 상태 (2026-12-23~, 예전 채널 탭). 완료 체크한 것은 단계 탭에서 빠지고 '완료' 탭에
+  const TAB_C = { 기획: '#71717A', 촬영: '#EA580C', 편집: '#2563EB', '업로드 완료': '#7C3AED', 보류: '#D97706', 완료: '#16A34A' };
+  const inTab = (x, k) => (!k ? true : k === '완료' ? isDone(x) : x.status === k && !isDone(x));
   // (2026-12-15) 진행 단계와 따로 '완료' 체크 — crm_settings 'content_done' = { 콘텐츠 id: 완료한 날 } (표에 칸 추가 없이)
-  //   칸을 눌러 색(완료 표시)이 들어가면 그날 끝나는 콘텐츠(채널 탭을 골랐으면 그 채널만)를 완료, 색을 지우면 완료 해제
+  //   칸을 눌러 색(완료 표시)이 들어가면 그날 끝나는 콘텐츠(진행 상태 탭을 골랐으면 그 탭에 보이는 것만)를 완료, 색을 지우면 완료 해제
   //   단계 이름 '업로드 완료'는 화면에서 '업로드'로 (저장값은 그대로 — 예전 데이터·DB 제약과 맞춤)
   const LAB = (s) => (s === '업로드 완료' ? '업로드' : s);
   const DONE_KEY = 'content_done';
@@ -39,19 +49,26 @@
   // 종료일 없는 반복 (2026-12-23~): 6개월 앞까지 먼저 만들고, 콘텐츠 달력을 열 때 모자라면 이어서 만듦
   //  규칙 = crm_settings 'content_repeat_open' { 묶음 id: { kind, set, until(여기까지 만듦), span, row } } · '이후 반복 모두' 삭제하면 규칙도 지움
   const OPEN_KEY = 'content_repeat_open', AHEAD = 180;
-  const loadOpen = async () => { const { data, error } = await sb.from('crm_settings').select('value,updated_at').eq('key', OPEN_KEY).maybeSingle(); if (error) throw error; const v = data && data.value; return { v: v && typeof v === 'object' && !Array.isArray(v) ? v : {}, at: data ? data.updated_at : null, has: !!data }; };
+  const loadMap = async (key) => { const { data, error } = await sb.from('crm_settings').select('value,updated_at').eq('key', key).maybeSingle(); if (error) throw error; const v = data && data.value; return { v: v && typeof v === 'object' && !Array.isArray(v) ? v : {}, at: data ? data.updated_at : null, has: !!data }; };
+  const loadOpen = () => loadMap(OPEN_KEY), editOpen = (fn) => editMap(OPEN_KEY, fn);
   // 읽은 뒤 다른 사람이 먼저 바꿨으면 다시 읽고 시도 → 두 명이 동시에 열어도 같은 날짜가 두 번 안 생김. fn이 false면 바꿀 것 없음
-  async function editOpen(fn) {
+  async function editMap(key, fn) {
     try {
       for (let i = 0; i < 3; i++) {
-        const cur = await loadOpen(); if (fn(cur.v) === false) return false;
+        const cur = await loadMap(key); if (fn(cur.v) === false) return false;
         const row = { value: cur.v, updated_at: new Date().toISOString() };
-        if (!cur.has) { const { error } = await sb.from('crm_settings').insert({ key: OPEN_KEY, ...row }); if (!error) return true; continue; }
-        const { data, error } = await sb.from('crm_settings').update(row).eq('key', OPEN_KEY).eq('updated_at', cur.at).select('key');
+        if (!cur.has) { const { error } = await sb.from('crm_settings').insert({ key, ...row }); if (!error) return true; continue; }
+        const { data, error } = await sb.from('crm_settings').update(row).eq('key', key).eq('updated_at', cur.at).select('key');
         if (error) return false; if ((data || []).length) return true;
       }
     } catch { /* 아래에서 실패로 */ }
     return false;
+  }
+  // 새로 만든 일정에 색·나만 보기 붙이기. 나만 보기 저장이 안 되면 남에게 보이지 않게 방금 만든 일정을 지움 → false
+  async function tagNew(ids, color, who) {
+    if (who && !(await editMap(PRIV_KEY, (c) => { ids.forEach((id) => { c[id] = who; }); }))) { for (const part of chunk(ids)) await sb.from('content_items').delete().in('id', part); return false; }
+    if (color && !(await editMap(COLOR_KEY, (c) => { ids.forEach((id) => { c[id] = color; }); }))) toast('색은 저장하지 못했습니다. 일정을 눌러 다시 골라 주세요');
+    return true;
   }
   const tried = new Set(); // 이 화면에서 이미 이어 만든 구간
   async function growOpen(open, gridEnd) {
@@ -65,7 +82,7 @@
       if (!(await editOpen((c) => { if (!c[gid] || c[gid].until !== o.until) return false; c[gid].until = to; }))) continue; // 구간을 먼저 차지한 사람만 만듦
       if (!ds.length) continue;
       const { data, error } = await sb.from('content_items').insert(ds.map((d) => ({ ...o.row, status: '기획', starts_on: d, ends_on: addDays(d, o.span || 0) }))).select('id');
-      if (error) { await editOpen((c) => { if (!c[gid] || c[gid].until !== to) return false; c[gid].until = o.until; }); toast('반복 일정을 이어 만들지 못했습니다: ' + error.message); continue; }
+      if (error || !(await tagNew((data || []).map((x) => x.id), o.color, o.who))) { await editOpen((c) => { if (!c[gid] || c[gid].until !== to) return false; c[gid].until = o.until; }); toast('반복 일정을 이어 만들지 못했습니다' + (error ? ': ' + error.message : '')); continue; }
       made += ds.length; await editRep((c) => { c[gid] = [...(c[gid] || [gid]), ...(data || []).map((x) => x.id)]; });
     }
     return made;
@@ -74,14 +91,15 @@
   async function contentView() {
     const days = gridDays(), today = todayKst();
     const items0 = () => sb.from('content_items').select('*').lte('starts_on', days[41]).gte('ends_on', days[0]).order('starts_on').limit(1000);
-    let [{ data, error }, marks, dn, open] = await Promise.all([items0(), loadMarks('content', days[0], days[41]), loadDone(), loadOpen().catch(() => null)]);
-    if (!error && open && (await growOpen(open.v, days[41]))) ({ data, error } = await items0());
+    let [{ data, error }, marks, dn, open, cm, pm] = await Promise.all([items0(), loadMarks('content', days[0], days[41]), loadDone(), loadOpen().catch(() => null), loadMap(COLOR_KEY).catch(() => ({ v: {} })), loadMap(PRIV_KEY)]); // 나만 보기 목록을 못 읽으면 달력을 안 그림(남의 일정이 보이지 않게)
+    if (!error && open && (await growOpen(open.v, days[41]))) { ({ data, error } = await items0()); [cm, pm] = await Promise.all([loadMap(COLOR_KEY).catch(() => cm), loadMap(PRIV_KEY)]); }
     if (error) throw error;
-    done = dn;
-    const items = (data || []).filter((x) => !S.cch || x.channel === S.cch);
-    // 채널 필터 (누르면 그 채널만)
-    const inMonth = (data || []).filter((x) => x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`);
-    const chSeg = el('div', { className: 'cal-seg cg-seg' }, [['', 'var(--accent)'], ...CH].map(([k, c]) => { const b = el('button', { type: 'button', className: (S.cch || '') === k ? 'on' : '', onclick: () => { S.cch = (S.cch || '') === k ? '' : k; draw(); } }, [el('i'), k || '전체', el('span', { className: 'n', text: (k ? inMonth.filter((x) => x.channel === k) : inMonth).length })]); b.style.setProperty('--c', c); return b; }));
+    done = dn; colors = cm.v; priv = pm.v;
+    data = (data || []).filter(canSee);
+    const items = data.filter((x) => inTab(x, S.cst));
+    // 진행 상태 탭 (누르면 그 상태만)
+    const inMonth = data.filter((x) => x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`);
+    const chSeg = el('div', { className: 'cal-seg cg-seg' }, [['', 'var(--accent)'], ...[...CST, '완료'].map((k) => [k, TAB_C[k]])].map(([k, c]) => { const b = el('button', { type: 'button', className: (S.cst || '') === k ? 'on' : '', onclick: () => { S.cst = (S.cst || '') === k ? '' : k; draw(); } }, [el('i'), k ? LAB(k) : '전체', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, k)).length })]); b.style.setProperty('--c', c); return b; }));
     // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
     let sel = null; // 끌어서 고르는 중인 범위 {a, b}
     const weeks = [];
@@ -96,7 +114,7 @@
         const more = segs.filter((g) => g.l >= MAXL && g.a <= i && g.b >= i).length;
         const c = el('div', { className: 'ct-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today' : '') }, [dayNum(d), more ? el('button', { type: 'button', className: 'cal-more', text: `+${more}개`, onclick: (e) => { e.stopPropagation(); dayList(d); } }) : null].filter(Boolean));
         c.style.gridColumn = `${i + 1}`; c.dataset.d = d;
-        markCell(c, { cal: 'content', cat: S.cch || '전체', day: d, color: CH_C[S.cch] || 'var(--accent)', marks, onDbl: () => itemModal({ starts_on: d, ends_on: d, channel: S.cch || '' }),
+        markCell(c, { cal: 'content', cat: S.cst || '전체', day: d, color: TAB_C[S.cst] || 'var(--accent)', marks, onDbl: () => itemModal({ starts_on: d, ends_on: d, status: tabSt() }),
           onFill: async (on) => { const t = items.filter((x) => x.ends_on === d && isDone(x) !== on); if (!t.length) return; if (await setDone(t.map((x) => x.id), on, d)) { toast(`${t.map((x) => x.title).join(', ')} ${on ? '완료' : '완료 해제'}`); draw(); } } });
         c.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.target.closest('.ct-bar, .cal-more, .mk-note, .mk-in')) return; e.preventDefault(); sel = { a: d, b: d }; grid.classList.add('dragging'); paintSel(); });
         c.addEventListener('pointerenter', () => { if (sel) { sel.b = d; paintSel(); } if (mv) { mv.to = d; paintMove(); } });
@@ -104,8 +122,8 @@
       });
       segs.filter((g) => g.l < MAXL).forEach((g) => {
         const x = g.x, ok = isDone(x);
-        const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title} · ${x.channel || '채널 없음'} · ${LAB(x.status)}${ok ? ' · 완료' : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
-          [el('span', { className: 'st', text: (ok ? '✓' : '') + (x.status === '기획' && !ok ? '' : LAB(x.status)) }), el('span', { className: 'tt', text: x.title })]);
+        const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''} · ${LAB(x.status)}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
+          [el('span', { className: 'st', text: (isMine(x) ? '🔒' : '') + (ok ? '✓' : '') + (x.status === '기획' && !ok ? '' : LAB(x.status)) }), el('span', { className: 'tt', text: x.title })]);
         bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x));
         bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
         bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
@@ -141,27 +159,39 @@
     const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
     function dayList(d) {
       const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d);
-      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: (isDone(x) ? '✓' : '') + LAB(x.status) }), el('span', { className: 'tt', text: x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
+      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: (isMine(x) ? '🔒' : '') + (isDone(x) ? '✓' : '') + LAB(x.status) }), el('span', { className: 'tt', text: x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
     }
     // 오른쪽: 이번 달 상태별
-    const mine = inMonth.filter((x) => !S.cch || x.channel === S.cch);
+    const mine = inMonth, shown = inMonth.filter((x) => (S.cst ? inTab(x, S.cst) : !isDone(x)));
     const side = el('div', { className: 'cal-side' }, [
       el('div', { className: 'card cs-card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: `${+S.month.slice(5)}월 콘텐츠` }), el('span', { className: 'n', text: mine.length })]),
         el('div', { className: 'ct-stat' }, [...CST.map((st) => el('div', {}, [el('b', { text: mine.filter((x) => x.status === st && !isDone(x)).length }), el('small', { text: LAB(st) })])), el('div', { className: 'ok' }, [el('b', { text: mine.filter(isDone).length }), el('small', { text: '완료' })])]),
-        el('div', { className: 'cs-list' }, mine.filter((x) => !isDone(x)).sort((a, b) => a.ends_on.localeCompare(b.ends_on)).slice(0, 12).map((x) => el('button', { type: 'button', className: 'cs-line', onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: x.ends_on < today ? 'late' : '', text: `${x.channel || '—'} · ${LAB(x.status)} · ${x.ends_on < today ? '마감 지남 ' : ''}~${md(x.ends_on)}` }), el('span', { className: 'go', text: '›' })])))]),
-      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today }) }),
+        el('div', { className: 'cs-list' }, shown.sort((a, b) => a.ends_on.localeCompare(b.ends_on)).slice(0, 12).map((x) => el('button', { type: 'button', className: 'cs-line', onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: x.ends_on < today && !isDone(x) ? 'late' : '', text: `${isMine(x) ? '🔒 ' : ''}${x.channel ? x.channel + ' · ' : ''}${LAB(x.status)} · ${x.ends_on < today && !isDone(x) ? '마감 지남 ' : ''}~${md(x.ends_on)}` }), el('span', { className: 'go', text: '›' })])))]),
+      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, status: tabSt() }) }),
     ]);
     return [el('div', { className: 'cal-tools' }, [chSeg, el('span', { className: 'sp' }), el('span', { className: 'ct-hint', text: '빈 곳 두 번 = 등록 · 여러 날 끌어서 기간 등록 · 막대 끌어서 옮기기 · 한 번 = 그날 끝나는 콘텐츠 완료' })]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), side])];
   }
+  const tabSt = () => (CST.includes(S.cst) ? S.cst : ''); // 진행 상태 탭에서 등록하면 그 상태로 시작
   // 콘텐츠 등록·수정 창
-  // copy = 기존 일정 복사(2026-12-18~): 제목·채널·담당·링크·메모·기간 길이 그대로, 진행 상태는 기획부터 · 날짜만 고르면 새 일정
+  // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로, 진행 상태는 기획부터 · 날짜만 고르면 새 일정
   function itemModal(x, copy) {
     const isNew = !x.id, len = copy ? Math.max(0, dayDiff(x.ends_on || x.starts_on, x.starts_on)) : 0;
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = { title: f('input', { value: x.title || '', placeholder: '예: 체험단 브이로그 2편 · 릴스 3개' }), s: f('input', { type: 'date', value: x.starts_on }), e: f('input', { type: 'date', value: x.ends_on || x.starts_on }),
       owner: f('select', {}, [el('option', { value: '', text: '담당 없음' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === (isNew && !copy ? me : x.owner) }))]),
       link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 3, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
-    let ch = x.channel || '', st = copy ? '기획' : x.status || '기획', ok = isDone(x);
+    let hide = copy ? !!x.hide : isMine(x), col = copy ? x.color : barColor(x);
+    const ch = x.channel || ''; // 채널은 더 안 고름 (예전 일정의 값은 그대로 둠)
+    const colBox = el('div', { className: 'ct-cols' });
+    const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
+    paintCol();
+    // 나만 보기: 새 일정이거나 내가 담당(또는 담당 없음)인 일정만 — 다른 사람 일정을 숨기지 못하게
+    const canHide = isNew || isMine(x) || !x.owner || x.owner === me;
+    const hideBtn = el('button', { type: 'button', className: 'chip ct-priv', text: '🔒 나만 보기', disabled: !canHide, onclick: () => { hide = !hide; paintHide(); } });
+    const hideTxt = el('div', { className: 'ct-rep-n' });
+    const paintHide = () => { hideBtn.classList.toggle('on', hide); if (hide) F.owner.value = me; F.owner.disabled = hide; hideTxt.textContent = !canHide ? '내가 담당인 일정만 숨길 수 있습니다' : hide ? '다른 직원 화면에는 보이지 않습니다' : '모든 직원에게 보입니다'; };
+    paintHide();
+    let st = copy ? '기획' : x.status || '기획', ok = isDone(x);
     const okBox = isNew ? null : el('button', { type: 'button', className: 'chip ct-ok' + (ok ? ' on' : ''), text: '✓ 완료', title: '진행 단계와 따로 체크 (예: 편집 + 완료 = 편집 끝남)', onclick: () => { ok = !ok; okBox.classList.toggle('on', ok); } });
     const chips = (list, get, set, colors) => { const box = el('div', { className: 'fs-btns' }); const paint = () => box.replaceChildren(...list.map((v) => { const b = el('button', { type: 'button', className: 'chip' + (get() === v ? ' on' : ''), text: LAB(v), onclick: () => { set(v); paint(); } }); if (colors) b.style.setProperty('--c', colors[v]); return b; })); paint(); return box; };
     // 반복: 요일·날짜는 직접 고르기 전엔 시작일을 따라감
@@ -196,7 +226,9 @@
     let busy = false;
     // 종료일 없음: 만든 묶음을 이어 갈 규칙 저장
     const keepOpen = (gid, row, span) => { const base = from() > todayKst() ? from() : todayKst(), { title, channel, owner, owner_name, link, memo } = row;
-      return editOpen((c) => { c[gid] = { kind: R.kind, set: [...R.set], until: addDays(base, AHEAD), span, row: { title, channel, owner, owner_name, link, memo } }; }); };
+      return editOpen((c) => { c[gid] = { kind: R.kind, set: [...R.set], until: addDays(base, AHEAD), span, color: newCol(), who: hide ? me : null, row: { title, channel, owner, owner_name, link, memo } }; }); };
+    const newCol = () => (col === (CH_C[ch] || GRAY) ? null : col); // 기본색이면 따로 저장 안 함
+    const privFail = '나만 보기를 저장하지 못해 등록을 취소했습니다. 다시 눌러 주세요';
     const openFail = ' · 종료일 없음 저장 실패 (등록된 날짜까지만 반복)';
     const save = async () => { if (busy) return; busy = true; try { await doSave(); } finally { busy = false; } }; // 두 번 눌러 중복 등록 방지
     const doSave = async () => {
@@ -209,26 +241,31 @@
         const { data, error } = await sb.from('content_items').insert(ds.map((d) => ({ ...row, starts_on: d, ends_on: addDays(d, span) }))).select('id');
         if (error) { err.textContent = '저장 실패: ' + error.message; return; }
         const ids = (data || []).map((r) => r.id);
+        if (!(await tagNew(ids, newCol(), hide ? me : null))) { err.textContent = privFail; return; }
         const linked = ids.length < 2 || (await editRep((c) => { c[ids[0]] = ids; }));
         if (R.open && !(await keepOpen(ids[0], row, span))) { P.close(); toast(`${title} 반복 ${ds.length}개 등록${openFail}`); draw(); return; }
         P.close(); toast(linked ? `${title} 반복 ${ds.length}개 등록` : `${title} ${ds.length}개 등록 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
       }
       const more = !isNew && canRep && R.kind !== '없음' ? dates() : null; // 기존 일정에 반복 추가
       if (more && (!more.length || more.length > REP_MAX)) { err.textContent = !more.length ? '반복할 요일·날짜와 종료일을 확인하세요' : `한 번에 ${REP_MAX}개까지 등록할 수 있습니다`; return; }
-      const q = isNew ? sb.from('content_items').insert(row) : sb.from('content_items').update(row).eq('id', x.id);
-      const { error } = await q; if (error) { err.textContent = '저장 실패: ' + error.message; return; }
+      if (!isNew && hide !== isMine(x) && !(await editMap(PRIV_KEY, (c) => { if (hide) c[x.id] = me; else delete c[x.id]; }))) { err.textContent = '나만 보기를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
+      const { data: nw, error } = await (isNew ? sb.from('content_items').insert(row).select('id') : sb.from('content_items').update(row).eq('id', x.id));
+      if (error) { err.textContent = '저장 실패: ' + error.message; return; }
+      if (isNew && !(await tagNew((nw || []).map((v) => v.id), newCol(), hide ? me : null))) { err.textContent = privFail; return; }
+      if (!isNew && col !== barColor(x) && !(await editMap(COLOR_KEY, (c) => { c[x.id] = col; }))) { err.textContent = '색을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
       if (!isNew && ok !== isDone(x) && !(await setDone([x.id], ok, todayKst()))) return;
       if (more) {
         const span = dayDiff(row.ends_on, row.starts_on);
         const { data, error: e2 } = await sb.from('content_items').insert(more.map((d) => ({ ...row, status: '기획', starts_on: d, ends_on: addDays(d, span) }))).select('id');
         if (e2) { err.textContent = '이 일정은 저장됨 · 반복 등록 실패: ' + e2.message; return; }
+        if (!(await tagNew((data || []).map((r) => r.id), newCol(), hide ? me : null))) { err.textContent = '이 일정은 저장됨 · 나만 보기를 저장하지 못해 반복 등록은 취소했습니다'; return; }
         const ids = [x.id, ...(data || []).map((r) => r.id)], linked = await editRep((c) => { c[x.id] = ids; });
         if (R.open && !(await keepOpen(x.id, row, span))) { P.close(); toast(`${title} 반복 ${more.length}개 추가${openFail}`); draw(); return; }
         P.close(); toast(linked ? `${title} 반복 ${more.length}개 추가` : `${title} ${more.length}개 추가 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
       }
       P.close(); toast(copy ? `${title} 복사해 등록` : isNew ? `${title} 등록` : '저장됨'); draw();
     };
-    const dup = isNew ? null : el('button', { className: 'btn ghost ct-copy', type: 'button', text: '복사', title: '같은 내용으로 새 일정 만들기 (날짜만 고르기)', onclick: () => { P.close(); itemModal({ title: x.title, channel: x.channel, owner: x.owner, link: x.link, memo: x.memo, starts_on: x.starts_on, ends_on: x.ends_on }, true); } });
+    const dup = isNew ? null : el('button', { className: 'btn ghost ct-copy', type: 'button', text: '복사', title: '같은 내용으로 새 일정 만들기 (날짜만 고르기)', onclick: () => { P.close(); itemModal({ title: x.title, channel: x.channel, color: barColor(x), hide: isMine(x), owner: x.owner, link: x.link, memo: x.memo, starts_on: x.starts_on, ends_on: x.ends_on }, true); } });
     const remove = async (ids, msg) => {
       for (const part of chunk(ids)) { const { error } = await sb.from('content_items').delete().in('id', part); if (error) { toast('삭제 실패: ' + error.message); return; } }
       P.close(); toast(msg); draw();
@@ -250,9 +287,10 @@
     } });
     const P = popup(copy ? '콘텐츠 복사 — 날짜를 고르세요' : isNew ? '콘텐츠 추가' : '콘텐츠 수정', [
       L('제목', F.title),
-      el('div', {}, [el('span', { className: 'lbl', text: '채널' }), chips(CH.map(([k]) => k), () => ch, (v) => { ch = ch === v ? '' : v; }, CH_C)]),
+      el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
       el('div', {}, [el('span', { className: 'lbl', text: '진행 상태' }), el('div', { className: 'ct-st-row' }, [chips(CST, () => st, (v) => { st = v; }), okBox].filter(Boolean))]),
       el('div', { className: 'ct-form' }, [L('시작', F.s), L('끝', F.e), L('담당', F.owner)]),
+      el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [hideBtn, hideTxt])]),
       el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repBox]),
       L('링크', F.link), L('메모', F.memo), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));

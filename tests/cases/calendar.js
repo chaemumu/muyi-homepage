@@ -444,7 +444,7 @@ module.exports = [
       await p.locator('.cal-seg button', { hasText: '계약' }).first().click(); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
       await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
-      assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 채널 버튼');
+      assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 진행 상태 버튼');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -581,7 +581,7 @@ module.exports = [
     },
   },
   {
-    name: '체험단 도구 줄: [⚙ 설정]·[명단 변환] 버튼 없음 → 모집일 미설정·단계 간격·휴무일은 ⓘ 창에서 저장',
+    name: '체험단 도구 줄: [⚙ 설정]·[명단 변환] 버튼 없음 → 모집일 미설정·단계 간격·휴무일은 달력 맨 아래 [체험단 설정]에서 저장 · ⓘ 버튼 없음',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: { companies: [{ id: 'n', name: '모집일없는집', stage: '결제', run_status: '진행 중', service_type: '체험단 패키지' }] } });
       await p.waitForTimeout(800);
@@ -589,7 +589,7 @@ module.exports = [
         await p.locator('.cal-seg button', { hasText: t }).first().click(); await p.waitForTimeout(800);
         assert.doesNotMatch(await p.locator('.cal-tools').first().innerText(), /설정|명단 변환/);
       }
-      await p.click('.cal-info'); await p.waitForTimeout(500);
+      assert.equal(await p.locator('.cal-info').count(), 0); await p.click('.cal-set'); await p.waitForTimeout(500);
       const pm = p.locator('.ci-pm');
       assert.match(await pm.innerText(), /모집일 미설정[\s\S]*모집일없는집[\s\S]*단계 간격 설정[\s\S]*휴무일 설정/);
       await pm.locator('summary', { hasText: '휴무일 설정' }).click(); await pm.locator('input[type=date]').fill('2027-02-10');
@@ -645,6 +645,45 @@ module.exports = [
         }
         assert.deepEqual(p.errors, []); await p.context().close();
       }
+    },
+  },
+  {
+    name: '콘텐츠 탭: 채널 대신 색 고르기 · 진행 상태 탭(완료 따로) · 나만 보기는 만든 사람 화면에만 · 예전 채널 값은 그대로',
+    async run({ browser, base }) {
+      const it = (id, title, status, x = {}) => ({ id, title, channel: null, status, starts_on: '2026-12-10', ends_on: '2026-12-10', ...x });
+      const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: {
+        content_items: [it('k1', '예전 유튜브', '편집', { channel: '유튜브', owner: 'zz' }), it('k2', '내 비밀', '기획', { starts_on: '2026-12-15', ends_on: '2026-12-15' }), it('k3', '남의 비밀', '기획'), it('k4', '끝난 것', '편집'), it('k5', '파란 것', '촬영')],
+        admins: [{ user_id: 'u1', name: '나' }, { user_id: 'zz', name: '동료' }],
+        crm_settings: [{ key: 'content_private', value: { k2: 'u1', k3: 'zz' }, updated_at: 'a' }, { key: 'content_color', value: { k5: '#2563EB' }, updated_at: 'b' }, { key: 'content_done', value: { k4: '2026-12-10' } }],
+      } });
+      await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1000);
+      const bars = () => p.$$eval('.ct-grid .ct-bar', (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
+      assert.deepEqual(await bars(), { '예전 유튜브': '#E11D48', '끝난 것': '#71717A', '파란 것': '#2563EB', '내 비밀': '#71717A' });
+      assert.ok(!(await p.locator('#calBody').innerText()).includes('남의 비밀'));
+      assert.match(await p.locator('.ct-bar', { hasText: '내 비밀' }).first().innerText(), /🔒/);
+      const seg = await p.$$eval('.cg-seg button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, '')));
+      assert.deepEqual(seg, ['전체4', '기획1', '촬영1', '편집1', '업로드0', '보류0', '완료1']);
+      const tab = async (t) => { await p.locator('.cg-seg button', { hasText: t }).click(); await p.waitForTimeout(700); };
+      await tab('편집'); assert.deepEqual(Object.keys(await bars()), ['예전 유튜브']);
+      // 다른 사람 담당 일정은 숨기지 못함 · 채널 칸 없음 · 색 바꾸면 색만 저장하고 채널은 그대로
+      await p.locator('.ct-bar').first().click(); await p.waitForTimeout(400);
+      const pm = p.locator('.ct-pm');
+      assert.ok(await pm.locator('.ct-priv').isDisabled()); assert.ok(!/채널/.test(await pm.innerText())); assert.match(await pm.innerText(), /진행 상태/);
+      await pm.locator('.ct-col[title="초록"]').click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
+      const set = async (id) => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === id || x.payload?.key === id);
+      assert.deepEqual((await set('content_color')).pop().payload.value, { k5: '#2563EB', k1: '#16A34A' });
+      assert.equal((await writes(p, 'content_items')).pop().payload.channel, '유튜브'); assert.equal((await set('content_private')).length, 0);
+      await tab('완료'); assert.deepEqual(Object.keys(await bars()), ['끝난 것']);
+      // 새 일정: 상태 탭에서 열면 그 상태 · 색 + 나만 보기 저장
+      await tab('촬영'); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400);
+      await pm.locator('input').first().fill('개인 촬영'); await pm.locator('.ct-col[title="보라"]').click(); await pm.locator('.ct-priv').click();
+      assert.match(await pm.innerText(), /다른 직원 화면에는 보이지 않습니다/);
+      await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
+      const ins = (await writes(p, 'content_items')).filter((x) => x.op === 'insert'); assert.equal(ins.length, 1);
+      assert.equal(ins[0].payload.status, '촬영'); assert.equal(ins[0].payload.channel, null); assert.equal(ins[0].payload.owner, 'u1');
+      const pv = (await set('content_private')).pop().payload.value, nid = Object.keys(pv).find((k) => /^new/.test(k));
+      assert.deepEqual(pv, { k2: 'u1', k3: 'zz', [nid]: 'u1' }); assert.equal((await set('content_color')).pop().payload.value[nid], '#7C3AED');
+      assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
