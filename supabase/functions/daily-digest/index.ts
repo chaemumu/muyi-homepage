@@ -3,7 +3,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 // 매일 아침 카카오워크로 담당자별 오늘 할 일을 보낸다. pg_cron(daily-digest)이 평일 09:00 KST에 호출한다.
 // 문의: 내 담당 중 다음 연락일이 오늘이거나 지난 건 + 내 담당 신규 + 모두에게 공통으로 미배정 신규
-// 계약 업체(영업 또는 관리 담당 기준): 재계약 임박(30일) · 결제 체크리스트 미완료 · 확인 필요
+// 계약 업체(영업 담당 기준 — 관리 담당은 2026-12-23 뺌): 재계약 임박(30일) · 결제 체크리스트 미완료 · 확인 필요
 // (2026-12-17) 실행 소진 · 실행 수량 입력 필요 알림도 뺌 (체험단 패키지 수량 기준이라 체험단 알림처럼 보임)
 // (2026-12-15) 체험단 알림(체험단 일정 · 발표일 정하기 · 포스팅 마감 지남)은 뺌 — CRM '오늘 할 일' 화면을 없앤 것과 맞춤. 체험단 일정은 CRM 캘린더에서 봄
 const KW = 'https://api.kakaowork.com/v1';
@@ -17,14 +17,14 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const today = kstDay(Date.now());
   const addD = (n: number) => kstDay(Date.now() + n * 864e5);
-  const COLS = 'id,name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,next_renew_due,recruit_days';
+  const COLS = 'id,name,sales_owner,sales_owner_name,next_renew_due,recruit_days';
   const [{ data: rows }, { data: admins }, { data: renew }, { data: running }, { data: cts }, { data: rev }] = await Promise.all([
     sb.from('contacts').select('id,created_at,name,phone,status,assignee,next_contact_at').not('status', 'in', '("계약","종료")').order('created_at').limit(2000),
     sb.from('admins').select('user_id,name,email').not('email', 'is', null),
     sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').gte('next_renew_due', addD(-30)).lte('next_renew_due', addD(30)).order('next_renew_due').limit(300),
     sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
     sb.from('contracts').select('id,company_id,kind,paid_at,handover_at,tax_invoice').gte('paid_at', addD(-90)).limit(500),
-    sb.from('companies').select('id,name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,review_reason').eq('needs_review', true).eq('archived', false).limit(3000),
+    sb.from('companies').select('id,name,sales_owner,sales_owner_name,review_reason').eq('needs_review', true).eq('archived', false).limit(3000),
   ]);
   // 재계약 연락 기록(renew_calls): 확정(60일 안) · 보류(다시 연락할 날 전)는 알림에서 뺌
   const quiet = new Set<string>();
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
 
   const result: string[] = [];
   for (const a of admins || []) {
-    const mine = (c: any) => c && (c.sales_owner === a.user_id || c.manager_owner === a.user_id || (a.name && (c.sales_owner_name === a.name || c.manager_owner_name === a.name)));
+    const mine = (c: any) => c && (c.sales_owner === a.user_id || (a.name && c.sales_owner_name === a.name));
     const due = (rows || []).filter((r: any) => r.assignee === a.user_id && r.next_contact_at && kstDay(r.next_contact_at) <= today);
     const mineNew = (rows || []).filter((r: any) => r.assignee === a.user_id && r.status === '신규');
     const ren = (renew || []).filter(mine).filter((c: any) => !quiet.has(c.id)); // 확정·보류 중인 곳은 뺌
