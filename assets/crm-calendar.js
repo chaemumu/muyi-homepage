@@ -362,7 +362,7 @@
     return [...cs].filter((x) => x && x <= dl && !skip.has(x)).sort().pop() || dl;
   };
   // ── 체험단 일정 만들기: [from, to] 사이에 날짜가 걸리는 단계 (모집·발표·마감은 모집일에서, 2차마감은 마감 인원 부족 시 저장된 행) ──
-  const CO_COLS = 'id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type,run_status';
+  const CO_COLS = 'id,name,brand,recruit_days,camp_teams,camp_round_done,camp_round_cycle,camp_round_total,camp_renew_ack,camp_renew_next,camp_renew_next_on,phone,store_phone,rep_name,sales_owner,sales_owner_name,service_type,run_status';
   async function campEvents(from, to) {
     const cfg = await loadCfg();
     const maxOff = Math.max(cfg.off.발표 || 0, (cfg.off.마감 || 0) + (cfg.off['2차마감'] || 0), 0);
@@ -613,7 +613,7 @@
   // 바깥 링크(#camp-업체_회차, 리뷰노트 북마크 결과)로 그 회차의 명단 변환 열기 — 실제 발표·마감 날짜로
   async function openCampLink(id, cycle) {
     const cfg = await loadCfg();
-    const { data: co } = await sb.from('companies').select('id,name,brand,recruit_days,camp_teams,phone,store_phone,rep_name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,service_type').eq('id', id).maybeSingle();
+    const { data: co } = await sb.from('companies').select('id,name,brand,recruit_days,camp_teams,phone,store_phone,rep_name,sales_owner,sales_owner_name,service_type').eq('id', id).maybeSingle();
     if (!co) { toast('업체를 찾을 수 없습니다'); return; }
     const { ev } = await campEvents(cycle, addDays(cycle, 90));
     const e = ev.find((x) => x.co.id === id && x.cycle === cycle);
@@ -929,7 +929,7 @@
     const soon = await renewSoon(today); const board = recruitLib().then((m) => m.holdBoard(soon, cfg));
     const ev = all;
     const pending = pendAll;
-    const who = (e) => e.co.manager_owner_name || e.co.sales_owner_name || '미배정';
+    const who = (e) => e.co.sales_owner_name || '미배정';
     const sub = (e) => [e.step === '모집' ? (e.ann ? `발표 ${md(e.ann)}` : '발표일 미정') : e.step === '발표' ? (e.dl ? `마감 ${md(e.dl)}` : '') : (e.ann ? `발표 ${md(e.ann)}` : ''),
       (e.step === '마감' || e.step === '2차마감') && e.task?.target ? `${e.task.closed ?? 0}/${e.task.target}명` : '', who(e)].filter(Boolean).join(' · ');
     const byName = (a, b) => a.co.name.localeCompare(b.co.name);
@@ -1041,9 +1041,9 @@
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=8', 'content');
-  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=4', 'contract');
-  const sideLib = () => calLib('/assets/crm-cal-side.js?v=4', 'side');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=5', 'recruit');
+  const contractLib = () => calLib('/assets/crm-cal-contract.js?v=5', 'contract');
+  const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=6', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   function settingsCard(cfg) {
@@ -1082,7 +1082,7 @@
 
   // ── 계약: 재계약 달력 + 실행 소진 · 수량 입력 알림 ──
   async function execAlerts() {
-    const { data: co } = await sb.from('companies').select('id,name,sales_owner,manager_owner,sales_owner_name,manager_owner_name,next_renew_due,run_status').eq('stage', '결제').eq('run_status', '진행 중').limit(2000);
+    const { data: co } = await sb.from('companies').select('id,name,sales_owner,sales_owner_name,next_renew_due,run_status').eq('stage', '결제').eq('run_status', '진행 중').limit(2000);
     const ids = (co || []).map((c) => c.id);
     if (!ids.length) return { low: [], empty: [], stale: [], co: [] };
     const chunks = []; for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));

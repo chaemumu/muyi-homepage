@@ -40,7 +40,7 @@
   async function sideView() {
     const t0 = todayKst();
     const [{ data: cos, error }] = await Promise.all([
-      sb.from('companies').select('id,name,archived,manager_owner_name,sales_owner_name').eq('stage', '결제').eq('run_status', '진행 중').order('name').limit(1000),
+      sb.from('companies').select('id,name,archived,sales_owner_name').eq('stage', '결제').eq('run_status', '진행 중').order('name').limit(1000),
     ]);
     if (error) throw error;
     const ids = (cos || []).map((c) => c.id), chunk = []; for (let i = 0; i < ids.length; i += 150) chunk.push(ids.slice(i, i + 150));
@@ -113,7 +113,7 @@
     const head = el('div', { className: 'sd-row sd-head' }, [el('span', { text: '업체' }), ...ITEMS.map((k) => el('span', { text: k }))]);
     const rows = list.map((c) => el('div', { className: 'sd-row' }, [
       el('button', { className: 'sd-co', type: 'button', title: '업체 상세', onclick: () => openCompanyPanel(c.id, () => draw({ quiet: true })) },
-        [el('b', { text: c.name }), el('small', { text: c.manager_owner_name ? '관리 ' + c.manager_owner_name : c.sales_owner_name ? '영업 ' + c.sales_owner_name : '미배정' })]),
+        [el('b', { text: c.name }), el('small', { text: c.sales_owner_name ? '영업 ' + c.sales_owner_name : '미배정' })]),
       ...ITEMS.map((k) => { const cell = el('div', { className: 'sd-cell' }); const fill = () => cell.replaceChildren(qtyEl(c, k, fill), stEl(c, k)); fill(); return cell; }),
     ]));
     return [sumBox, el('div', { className: 'card sd-card' }, rows.length ? [head, ...rows] : el('div', { className: 'empty', text: '진행 중인 계약 업체가 없습니다' }))];
