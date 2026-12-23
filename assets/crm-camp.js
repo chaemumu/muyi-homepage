@@ -239,7 +239,7 @@
     }).filter((r) => r.name || r.blog || r.phone);
   }
   // 발표일은 따로 정해짐(달력에서 고름) → 넘어오면 그 날짜, 마감은 넘어온 날짜 또는 발표 + (마감−발표) 간격
-  const period = (cycle, cfg, o = {}) => { const ann = o.announce || addDays(cycle, cfg.off.발표 || 0), dl = o.deadline || addDays(ann, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)); return { recruitFrom: cycle, recruitTo: ann, announce: ann, reviewFrom: addDays(ann, 1), reviewTo: addDays(dl, -1), deadline: dl }; };
+  const period = (cycle, cfg, o = {}) => { const ann = o.announce || addDays(cycle, cfg.off.발표 || 0), dl = o.deadline || (cfg.dlOf ? cfg.dlOf(ann) : addDays(ann, (cfg.off.마감 || 0) - (cfg.off.발표 || 0))); return { recruitFrom: cycle, recruitTo: ann, announce: ann, reviewFrom: addDays(ann, 1), reviewTo: addDays(dl, -1), deadline: dl }; };
 
   if (!document.getElementById('crm-camp-css')) {
     const st = document.createElement('style'); st.id = 'crm-camp-css';
