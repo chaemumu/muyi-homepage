@@ -36,9 +36,46 @@
     }
     return out;
   }
+  // 종료일 없는 반복 (2026-12-23~): 6개월 앞까지 먼저 만들고, 콘텐츠 달력을 열 때 모자라면 이어서 만듦
+  //  규칙 = crm_settings 'content_repeat_open' { 묶음 id: { kind, set, until(여기까지 만듦), span, row } } · '이후 반복 모두' 삭제하면 규칙도 지움
+  const OPEN_KEY = 'content_repeat_open', AHEAD = 180;
+  const loadOpen = async () => { const { data, error } = await sb.from('crm_settings').select('value,updated_at').eq('key', OPEN_KEY).maybeSingle(); if (error) throw error; const v = data && data.value; return { v: v && typeof v === 'object' && !Array.isArray(v) ? v : {}, at: data ? data.updated_at : null, has: !!data }; };
+  // 읽은 뒤 다른 사람이 먼저 바꿨으면 다시 읽고 시도 → 두 명이 동시에 열어도 같은 날짜가 두 번 안 생김. fn이 false면 바꿀 것 없음
+  async function editOpen(fn) {
+    try {
+      for (let i = 0; i < 3; i++) {
+        const cur = await loadOpen(); if (fn(cur.v) === false) return false;
+        const row = { value: cur.v, updated_at: new Date().toISOString() };
+        if (!cur.has) { const { error } = await sb.from('crm_settings').insert({ key: OPEN_KEY, ...row }); if (!error) return true; continue; }
+        const { data, error } = await sb.from('crm_settings').update(row).eq('key', OPEN_KEY).eq('updated_at', cur.at).select('key');
+        if (error) return false; if ((data || []).length) return true;
+      }
+    } catch { /* 아래에서 실패로 */ }
+    return false;
+  }
+  const tried = new Set(); // 이 화면에서 이미 이어 만든 구간
+  async function growOpen(open, gridEnd) {
+    const today = todayKst(), cap = addDays(today, 730), min = (a, b) => (a < b ? a : b), max = (a, b) => (a > b ? a : b);
+    let made = 0;
+    for (const [gid, o] of Object.entries(open)) {
+      if (!o || !o.until || o.until >= min(max(addDays(today, 120), gridEnd), cap) || tried.has(gid + o.until)) continue;
+      tried.add(gid + o.until);
+      let to = min(max(addDays(today, AHEAD), addDays(gridEnd, 30)), cap), ds = repDates(o.kind, new Set(o.set), addDays(o.until, 1), to);
+      if (ds.length > REP_MAX) { ds = ds.slice(0, REP_MAX); to = ds[REP_MAX - 1]; }
+      if (!(await editOpen((c) => { if (!c[gid] || c[gid].until !== o.until) return false; c[gid].until = to; }))) continue; // 구간을 먼저 차지한 사람만 만듦
+      if (!ds.length) continue;
+      const { data, error } = await sb.from('content_items').insert(ds.map((d) => ({ ...o.row, status: '기획', starts_on: d, ends_on: addDays(d, o.span || 0) }))).select('id');
+      if (error) { await editOpen((c) => { if (!c[gid] || c[gid].until !== to) return false; c[gid].until = o.until; }); toast('반복 일정을 이어 만들지 못했습니다: ' + error.message); continue; }
+      made += ds.length; await editRep((c) => { c[gid] = [...(c[gid] || [gid]), ...(data || []).map((x) => x.id)]; });
+    }
+    return made;
+  }
+  const chunk = (a, n = 150) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
   async function contentView() {
     const days = gridDays(), today = todayKst();
-    const [{ data, error }, marks, dn] = await Promise.all([sb.from('content_items').select('*').lte('starts_on', days[41]).gte('ends_on', days[0]).order('starts_on').limit(1000), loadMarks('content', days[0], days[41]), loadDone()]);
+    const items0 = () => sb.from('content_items').select('*').lte('starts_on', days[41]).gte('ends_on', days[0]).order('starts_on').limit(1000);
+    let [{ data, error }, marks, dn, open] = await Promise.all([items0(), loadMarks('content', days[0], days[41]), loadDone(), loadOpen().catch(() => null)]);
+    if (!error && open && (await growOpen(open.v, days[41]))) ({ data, error } = await items0());
     if (error) throw error;
     done = dn;
     const items = (data || []).filter((x) => !S.cch || x.channel === S.cch);
@@ -130,12 +167,12 @@
     // 반복: 요일·날짜는 직접 고르기 전엔 시작일을 따라감
     //  기존 일정(2026-12-23~): 이 일정은 그대로 두고 이후 날짜(오늘 이후)만 새로 만들어 한 묶음으로. 이미 반복 묶음이면 안내만
     const from = () => (isNew ? F.s.value : F.s.value > todayKst() ? F.s.value : todayKst());
-    const R = { kind: '없음', set: new Set(), own: false, end: f('input', { type: 'date', value: addDays(!isNew && x.starts_on < todayKst() ? todayKst() : x.starts_on, 90) }), ownEnd: false };
+    const R = { kind: '없음', set: new Set(), own: false, end: f('input', { type: 'date', value: addDays(!isNew && x.starts_on < todayKst() ? todayKst() : x.starts_on, 90) }), ownEnd: false, open: false };
     const repBox = el('div', { className: 'ct-rep' });
     const endOf = () => (F.e.value && F.e.value >= F.s.value ? F.e.value : F.s.value);
-    const dates = () => repDates(R.kind, R.set, from(), R.end.value).filter((d) => isNew || d > F.s.value);
+    const dates = () => repDates(R.kind, R.set, from(), R.open ? addDays(from() > todayKst() ? from() : todayKst(), AHEAD) : R.end.value).filter((d) => isNew || d > F.s.value);
     const repInfo = el('div', { className: 'ct-rep-n' });
-    const paintInfo = () => { const ds = dates(); repInfo.textContent = !ds.length ? '기간 안에 해당하는 날짜가 없습니다' : ds.length > REP_MAX ? `한 번에 ${REP_MAX}개까지 등록할 수 있습니다. 종료일을 줄여 주세요` : `${ds.slice(0, 4).map(md).join(', ')}${ds.length > 4 ? ` … ${md(ds[ds.length - 1])}` : ''} · ${isNew ? '총' : '이 일정 말고 새로'} ${ds.length}개`; };
+    const paintInfo = () => { const ds = dates(); repInfo.textContent = !ds.length ? '기간 안에 해당하는 날짜가 없습니다' : ds.length > REP_MAX ? `한 번에 ${REP_MAX}개까지 등록할 수 있습니다. 종료일을 줄여 주세요` : `${ds.slice(0, 4).map(md).join(', ')}${ds.length > 4 ? ` … ${R.open ? '' : md(ds[ds.length - 1])}` : ''} · ${R.open ? '종료일 없이 계속 (6개월 앞까지 먼저 등록하고, 이후는 자동으로 이어짐) · ' : ''}${isNew ? '총' : '이 일정 말고 새로'} ${ds.length}개`; };
     const paintRep = () => {
       if (!R.own && F.s.value) R.set = new Set([R.kind === '매달' ? +F.s.value.slice(8) : dowOf(F.s.value)]);
       if (!R.ownEnd && F.s.value) R.end.value = addDays(from(), 90);
@@ -144,18 +181,23 @@
         ...(R.kind === '없음' ? [] : [
           el('div', { className: R.kind === '매주' ? 'fs-btns ct-rep-w' : 'ct-rep-d' }, R.kind === '매주' ? DOW.map((w, i) => pick(i, w)) : Array.from({ length: 31 }, (_, i) => pick(i + 1, String(i + 1)))),
           R.kind === '매달' && [...R.set].some((n) => n > 28) ? el('div', { className: 'ct-rep-n', text: '그 날짜가 없는 달은 말일에 등록됩니다' }) : null,
-          el('label', { className: 'ct-rep-e' }, [el('span', { className: 'lbl', text: '반복 종료일' }), R.end]), repInfo].filter(Boolean)));
+          el('div', { className: 'ct-rep-e' }, [el('span', { className: 'lbl', text: '반복 종료일' }), el('div', { className: 'ct-rep-er' }, [R.open ? null : R.end,
+            el('button', { type: 'button', className: 'chip ct-rep-open' + (R.open ? ' on' : ''), text: '종료일 없음', onclick: () => { R.open = !R.open; paintRep(); } })].filter(Boolean))]), repInfo].filter(Boolean)));
       paintInfo();
     };
     R.end.oninput = () => { R.ownEnd = true; paintInfo(); };
     let canRep = isNew;
     if (isNew) paintRep();
-    else loadRep().then((c) => { canRep = !Object.values(c).some((v) => Array.isArray(v) && v.includes(x.id)); if (canRep) paintRep(); else repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: '이미 반복으로 등록된 일정입니다' })); })
+    else Promise.all([loadRep(), loadOpen()]).then(([c, o]) => { const g = Object.entries(c).find(([, v]) => Array.isArray(v) && v.includes(x.id)); canRep = !g; if (canRep) paintRep(); else repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: g && o.v[g[0]] ? '이미 반복으로 등록된 일정입니다 · 종료일 없음 (멈추려면 [삭제] → 이후 반복 모두)' : '이미 반복으로 등록된 일정입니다' })); })
       .catch(() => repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: '반복 정보를 불러오지 못했습니다. 창을 다시 열어 주세요' })));
     F.s.oninput = () => { if (copy && F.s.value) F.e.value = addDays(F.s.value, len); else if (!F.e.value || F.e.value < F.s.value) F.e.value = F.s.value; if (canRep) paintRep(); };
     const L = (t, c) => el('label', {}, [el('span', { className: 'lbl', text: t }), c]);
     const err = el('div', { className: 'err' });
     let busy = false;
+    // 종료일 없음: 만든 묶음을 이어 갈 규칙 저장
+    const keepOpen = (gid, row, span) => { const base = from() > todayKst() ? from() : todayKst(), { title, channel, owner, owner_name, link, memo } = row;
+      return editOpen((c) => { c[gid] = { kind: R.kind, set: [...R.set], until: addDays(base, AHEAD), span, row: { title, channel, owner, owner_name, link, memo } }; }); };
+    const openFail = ' · 종료일 없음 저장 실패 (등록된 날짜까지만 반복)';
     const save = async () => { if (busy) return; busy = true; try { await doSave(); } finally { busy = false; } }; // 두 번 눌러 중복 등록 방지
     const doSave = async () => {
       const title = F.title.value.trim(); if (!title) { err.textContent = '제목을 입력하세요'; return; }
@@ -168,6 +210,7 @@
         if (error) { err.textContent = '저장 실패: ' + error.message; return; }
         const ids = (data || []).map((r) => r.id);
         const linked = ids.length < 2 || (await editRep((c) => { c[ids[0]] = ids; }));
+        if (R.open && !(await keepOpen(ids[0], row, span))) { P.close(); toast(`${title} 반복 ${ds.length}개 등록${openFail}`); draw(); return; }
         P.close(); toast(linked ? `${title} 반복 ${ds.length}개 등록` : `${title} ${ds.length}개 등록 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
       }
       const more = !isNew && canRep && R.kind !== '없음' ? dates() : null; // 기존 일정에 반복 추가
@@ -180,25 +223,29 @@
         const { data, error: e2 } = await sb.from('content_items').insert(more.map((d) => ({ ...row, status: '기획', starts_on: d, ends_on: addDays(d, span) }))).select('id');
         if (e2) { err.textContent = '이 일정은 저장됨 · 반복 등록 실패: ' + e2.message; return; }
         const ids = [x.id, ...(data || []).map((r) => r.id)], linked = await editRep((c) => { c[x.id] = ids; });
+        if (R.open && !(await keepOpen(x.id, row, span))) { P.close(); toast(`${title} 반복 ${more.length}개 추가${openFail}`); draw(); return; }
         P.close(); toast(linked ? `${title} 반복 ${more.length}개 추가` : `${title} ${more.length}개 추가 · 반복 묶음 저장 실패(삭제는 하나씩)`); draw(); return;
       }
       P.close(); toast(copy ? `${title} 복사해 등록` : isNew ? `${title} 등록` : '저장됨'); draw();
     };
     const dup = isNew ? null : el('button', { className: 'btn ghost ct-copy', type: 'button', text: '복사', title: '같은 내용으로 새 일정 만들기 (날짜만 고르기)', onclick: () => { P.close(); itemModal({ title: x.title, channel: x.channel, owner: x.owner, link: x.link, memo: x.memo, starts_on: x.starts_on, ends_on: x.ends_on }, true); } });
     const remove = async (ids, msg) => {
-      const { error } = await sb.from('content_items').delete().in('id', ids); if (error) { toast('삭제 실패: ' + error.message); return; }
+      for (const part of chunk(ids)) { const { error } = await sb.from('content_items').delete().in('id', part); if (error) { toast('삭제 실패: ' + error.message); return; } }
       P.close(); toast(msg); draw();
     };
     const del = isNew ? null : el('button', { className: 'btn ghost', type: 'button', text: '삭제', onclick: async () => {
-      let later = [];
+      let later = [], gid = null;
       try {
-        const g = Object.values(await loadRep()).find((v) => Array.isArray(v) && v.includes(x.id));
-        if (g) { const { data, error } = await sb.from('content_items').select('id,starts_on').in('id', g); if (error) throw error; later = (data || []).filter((r) => r.id !== x.id && r.starts_on >= x.starts_on).map((r) => r.id); }
+        const g = Object.entries(await loadRep()).find(([, v]) => Array.isArray(v) && v.includes(x.id));
+        if (g) {
+          if ((await loadOpen()).v[g[0]]) gid = g[0];
+          for (const part of chunk(g[1])) { const { data, error } = await sb.from('content_items').select('id,starts_on').in('id', part); if (error) throw error; later.push(...(data || []).filter((r) => r.id !== x.id && r.starts_on >= x.starts_on).map((r) => r.id)); }
+        }
       } catch { toast('반복 일정을 확인하지 못했습니다. 다시 눌러 주세요'); return; }
-      if (!later.length) { if (confirm(`${x.title} 삭제할까요?`)) await remove([x.id], '삭제됨'); return; }
-      const D = popup('반복 일정 삭제', [el('div', { text: `${x.title} · ${md(x.starts_on)}` }), el('div', { className: 'ct-rep-n', text: '이 날짜보다 앞선 일정은 그대로 남습니다.' })], [
+      if (!later.length && !gid) { if (confirm(`${x.title} 삭제할까요?`)) await remove([x.id], '삭제됨'); return; }
+      const D = popup('반복 일정 삭제', [el('div', { text: `${x.title} · ${md(x.starts_on)}` }), el('div', { className: 'ct-rep-n', text: '이 날짜보다 앞선 일정은 그대로 남습니다.' + (gid ? ' [이후 반복 모두]를 누르면 종료일 없는 반복도 멈춥니다.' : '') })], [
         el('button', { className: 'btn ghost ct-del-1', type: 'button', text: '이 일정만', onclick: async () => { D.close(); await remove([x.id], '삭제됨'); } }), el('span', { className: 'sp' }),
-        el('button', { className: 'btn primary ct-del-all', type: 'button', text: `이후 반복 모두 (${later.length + 1}개)`, onclick: async () => { D.close(); await remove([x.id, ...later], `반복 ${later.length + 1}개 삭제됨`); } })]);
+        el('button', { className: 'btn primary ct-del-all', type: 'button', text: `이후 반복 모두 (${later.length + 1}개)`, onclick: async () => { D.close(); if (gid && !(await editOpen((c) => { delete c[gid]; }))) { toast('반복을 멈추지 못했습니다. 다시 시도해 주세요'); return; } await remove([x.id, ...later], `반복 ${later.length + 1}개 삭제됨`); } })]);
       D.layer.firstChild.classList.add('ct-pm');
     } });
     const P = popup(copy ? '콘텐츠 복사 — 날짜를 고르세요' : isNew ? '콘텐츠 추가' : '콘텐츠 수정', [

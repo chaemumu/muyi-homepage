@@ -113,6 +113,7 @@
 .ct-day.out .dn b{color:var(--t4)}
 .ct-day .dn b{font-size:12px}
 .ci-set{display:block;margin-top:14px}
+.ct-rep-er{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ct-rep-er .fi{width:auto;min-width:0}
 .cal-dow.hol{color:var(--red)}
 .cal-day .dn.hol b,.ct-day .dn.hol b,.mk.mk-on .dn.hol b{color:var(--red)}
 .ct-day.out .dn.hol b{color:color-mix(in srgb,var(--red) 50%,var(--surface-2))}
@@ -334,6 +335,16 @@
     return S.offd;
   }
   const isOff = (d, o) => !o.work.includes(d) && (o.off.includes(d) || KR_HOL.has(d) || [0, 6].includes(parse(d).getDay()));
+  // 연휴에 걸린 마감 → 다음 근무일 (2026-12-23~). 자동 계산 마감·새로 생기는 2차마감만, 직접 넣은 날짜·북마크 마감일은 그대로
+  //  연휴 = 공휴일·특별 휴무일이거나, 평일 휴일과 이어진 주말. 평범한 주말은 그대로 · since(발표일)가 HOL_FROM 전이면 이미 안내했을 수 있어 그대로
+  const HOL_FROM = '2026-12-24';
+  function holShift(d, since) {
+    const o = S.offd; if (!d || !o || since < HOL_FROM || !isOff(d, o)) return d;
+    const hol = (x) => !o.work.includes(x) && (o.off.includes(x) || KR_HOL.has(x)), run = [d];
+    let nx = addDays(d, 1); for (; isOff(nx, o) && run.length < 20; nx = addDays(nx, 1)) run.push(nx);
+    for (let x = addDays(d, -1); isOff(x, o) && run.length < 40; x = addDays(x, -1)) run.push(x);
+    return hol(d) || run.some((x) => hol(x) && ![0, 6].includes(parse(x).getDay())) ? nx : d;
+  }
   const spanDays = (d, o) => { const out = [d]; for (let x = addDays(d, 1); isOff(x, o) && out.length < 12; x = addDays(x, 1)) out.push(x); return out; };
   // 끌어다 놓기: 칸(cal-day)에 data-d 날짜 → S.drag(옮길 대상)를 그 날짜로. 팝업에서 끌면 팝업이 투명해져 아래 달력에 놓을 수 있다
   const dropZone = (cell, d, onDrop) => {
@@ -356,7 +367,10 @@
     let start = m.camp_start;
     if (!start) { start = todayKst(); await sb.from('crm_settings').upsert({ key: 'camp_start', value: start }); }
     const off = { 발표: 7, 마감: 21, '2차마감': 7, ...(m.camp_offsets || {}) }; delete off.노출보고;
-    S.cfg = { off, start: String(start).replace(/"/g, '') };
+    await loadOffdays();
+    // dlRaw = 발표 + 간격, dlOf = 거기서 연휴면 다음 근무일 (자동 마감일은 모두 dlOf로)
+    const dlRaw = (ann) => addDays(ann, (off.마감 || 0) - (off.발표 || 0));
+    S.cfg = { off, start: String(start).replace(/"/g, ''), dlRaw, dlOf: (ann) => holShift(dlRaw(ann), ann) };
     return S.cfg;
   }
 
@@ -399,7 +413,7 @@
         const legacy = cycle < cfg.start || (tA && !tA.due_on);
         const aOff = !!tA?.skipped; // 발표 달력에서 삭제한 회차: 발표·마감 없음 (모집은 그대로)
         const ann = aOff ? null : tA?.due_on || (legacy ? addDays(cycle, cfg.off.발표 || 0) : null);
-        const dl = tD?.skipped ? null : tD?.due_on || (ann ? addDays(ann, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)) : null); // 마감 삭제(발표 삭제 때도 같이 skipped)면 없음 · 직접 넣은 마감은 발표가 없어도 표시
+        const dl = tD?.skipped ? null : tD?.due_on || (ann ? cfg.dlOf(ann) : null); // 마감 삭제(발표 삭제 때도 같이 skipped)면 없음 · 직접 넣은 마감은 발표가 없어도 표시
         const push = (step, due, t) => { if (due && due >= from && due <= to) ev.push({ co: c, cycle, step, due, task: t, rec: tM, done: !!t?.done_at, ann, dl }); };
         push('모집', tM?.due_on || cycle, tM);
         push('발표', ann, tA); push('마감', dl, tD);
@@ -422,7 +436,7 @@
       .forEach((r) => { const k = `${r.company_id}|${r.cycle_on}`; if (!adhoc.has(k)) adhoc.set(k, {}); adhoc.get(k).r = true; });
     adhoc.forEach((g, k) => {
       const c = byId.get(k.split('|')[0]), cycle = k.split('|')[1];
-      const aOff = !!g.발표?.skipped, ann = aOff ? null : g.발표?.due_on || null, dl = g.마감?.skipped ? null : g.마감?.due_on || (ann ? addDays(ann, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)) : null);
+      const aOff = !!g.발표?.skipped, ann = aOff ? null : g.발표?.due_on || null, dl = g.마감?.skipped ? null : g.마감?.due_on || (ann ? cfg.dlOf(ann) : null);
       const push = (step, due, t) => { if (due && due >= from && due <= to) ev.push({ co: c, cycle, step, due, task: t, rec: g.모집, done: !!t?.done_at, ann, dl, adhoc: true }); };
       if (g.모집 || g.r) push('모집', g.모집?.due_on || cycle, g.모집);
       push('발표', ann, g.발표); push('마감', dl, g.마감);
@@ -457,6 +471,7 @@
     e.task = data; e.done = !!data.done_at; return true;
   }
   const toggle = (e) => saveTask(e, { done_at: e.done ? null : new Date().toISOString(), done_by: e.done ? null : me });
+  const holTxt = (cfg, ann) => (cfg.dlOf(ann) === cfg.dlRaw(ann) ? '' : ` (연휴라 ${md(cfg.dlRaw(ann))}에서 미룸)`);
   // 날짜 옮기기: 모집·마감·2차마감은 그것만, 발표는 마감도 같은 일수만큼 (마감을 따로 옮겨뒀으면 그 날짜도 같이)
   async function moveStep(e, to) {
     const from = e.due;
@@ -471,9 +486,9 @@
     let dlTxt = '';
     if (e.step === '발표') {
       const d = await get('마감');
-      if (d?.skipped) { if (!(await put('마감', d, { due_on: null }))) return false; const cfg = await loadCfg(); dlTxt = ` · 마감 ${md(addDays(to, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)))}`; } // 발표를 지웠다 다시 넣으면 마감도 다시
+      if (d?.skipped) { if (!(await put('마감', d, { due_on: null }))) return false; const cfg = await loadCfg(); dlTxt = ` · 마감 ${md(cfg.dlOf(to))}${holTxt(cfg, to)}`; } // 발표를 지웠다 다시 넣으면 마감도 다시
       else if (d?.due_on && from) { const nd = addDays(d.due_on, dayDiff(to, from)); if (!(await put('마감', d, { due_on: nd }))) return false; dlTxt = ` · 마감 ${md(nd)}`; }
-      else { const cfg = await loadCfg(); dlTxt = ` · 마감 ${md(addDays(to, (cfg.off.마감 || 0) - (cfg.off.발표 || 0)))}`; }
+      else { const cfg = await loadCfg(); dlTxt = ` · 마감 ${md(cfg.dlOf(to))}${holTxt(cfg, to)}`; }
     }
     toast(`${e.co.name} ${e.step} → ${md(to)}${dlTxt}`);
     return true;
@@ -483,7 +498,7 @@
     const { error } = await sb.from('companies').update({ recruit_days: ds.length ? ds : null }).eq('id', co.id);
     if (error) { toast('저장 실패: ' + error.message); return false; }
     const cfg = await loadCfg(), m = S.month;
-    const dates = ds.flatMap((d) => { const c = `${m}-${pad(Math.min(d, new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()))}`; return [['모집', c], ['발표', addDays(c, cfg.off.발표 || 0)], ['마감', addDays(c, cfg.off.마감 || 0)]]; });
+    const dates = ds.flatMap((d) => { const c = `${m}-${pad(Math.min(d, new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()))}`; return [['모집', c], ['발표', addDays(c, cfg.off.발표 || 0)], ['마감', cfg.dlOf(addDays(c, cfg.off.발표 || 0))]]; });
     toast(ds.length ? `${co.name} 매월 ${ds.join(', ')}일 모집 → 이번 달 ${dates.map(([s, d]) => `${s} ${md(d)}`).join(' · ')} (칸 숫자에 포함)` : `${co.name} 모집일 해제`);
     await draw(); flash(dates.map(([, d]) => d));
     return true;
@@ -507,6 +522,7 @@
         dot(STEP_COLOR.발표, `발표 — 모집 달력에서 업체명을 눌러 발표일을 정하면 생김 · 선정·가이드라인·일정 안내`),
         dot(STEP_COLOR.마감, `마감 — 발표 +${(o.마감 || 0) - (o.발표 || 0)}일 ♥ (발표를 옮기면 같이 옮겨짐) · 링크 취합`),
         dot(STEP_COLOR['2차마감'], `2차마감 — 인원 부족이면 마감 +${o['2차마감'] || 0}일 자동 · 리뷰 재확인(수정 요청)용 · 연장 [+14]는 마감 자체를 +14일로 옮김`),
+        '자동으로 잡힌 마감·2차마감이 연휴(공휴일·특별 휴무)에 걸리면 다음 근무일로 (12/24 이후 발표부터) · 평범한 주말, 직접 옮긴 날짜, 북마크로 가져온 마감일은 그대로',
         `체험+리뷰 기간 = 발표 다음날 ~ 마감 전날`,
         `간격은 이 창 맨 아래 [⚙ 단계 간격 설정]에서 바꾸며, 바꾸면 이 설명도 같이 바뀝니다`,
       ]),
@@ -591,6 +607,7 @@
       text: `안녕하세요, 무이(MUYI)입니다.\n${e.co.name} 체험단 리뷰 마감 연장 안내를 받으셨다면, 이미 리뷰를 등록해주셔서 해당되지 않습니다.\n참여해주셔서 감사합니다 :)`,
       load: async () => done.map((r) => ({ company_id: e.co.id, name: r.nickname || r.name, phone: r.phone })) });
   }
+  const second = (e, cfg) => holShift(addDays(e.due, cfg.off['2차마감'] || 7), e.due); // 2차마감일 (연휴면 다음 근무일)
   // 마감 인원 저장 → 다 찼으면 완료, 모자라면 +7일 2차마감(남은 인원) 생성·갱신
   async function saveClose(e, closed, target, cfg) {
     const full = target > 0 && closed >= target;
@@ -598,7 +615,7 @@
     if (e.step !== '마감') return true;
     const key = { company_id: e.co.id, cycle_on: e.cycle, step: '2차마감' };
     if (!full && target > 0) {
-      const { error } = await sb.from('camp_tasks').upsert({ ...key, due_on: addDays(e.due, cfg.off['2차마감'] || 7), target: target - closed }, { onConflict: 'company_id,cycle_on,step' });
+      const { error } = await sb.from('camp_tasks').upsert({ ...key, due_on: second(e, cfg), target: target - closed }, { onConflict: 'company_id,cycle_on,step' });
       if (error) { toast('2차 마감 생성 실패: ' + error.message); return false; }
     } else {
       await sb.from('camp_tasks').delete().eq('company_id', e.co.id).eq('cycle_on', e.cycle).eq('step', '2차마감').is('done_at', null);
@@ -794,7 +811,7 @@
     const chk = e.step === '2차마감' ? e : close;
     const extra = [
       chk.due && el('button', { className: 'btn sm', type: 'button', text: `🔍 ${chk.step} 링크 확인`, title: '블로그 글 링크 자동 확인 → 마감 인원 반영 (부족하면 2차마감)', onclick: () => campLib().then(() => window.CRM_CAMP.closeCheck({ co: e.co, cycle: e.cycle, cfg, step: chk.step, announce: e.ann, deadline: chk.due,
-        onCount: async (n, tg) => { if (await saveClose(chk, n, tg, cfg)) { toast(n >= tg ? `${e.co.name} 마감 완료 (${n}/${tg})` : `${e.co.name} ${tg - n}명 부족 → ${md(addDays(chk.due, cfg.off['2차마감'] || 7))} 2차마감`); draw(); } } })) }),
+        onCount: async (n, tg) => { if (await saveClose(chk, n, tg, cfg)) { toast(n >= tg ? `${e.co.name} 마감 완료 (${n}/${tg})` : `${e.co.name} ${tg - n}명 부족 → ${md(second(chk, cfg))} 2차마감`); draw(); } } })) }),
       close.due && el('button', { className: 'btn sm', type: 'button', text: `+${EXTEND_DAYS} 연장`, title: `마감 연장 → 마감일을 +${EXTEND_DAYS}일로 옮김 (이미 등록한 블로거 안내 문자)`, onclick: () => extendClose(close) }),
     ].filter(Boolean);
     // 발표·마감 삭제: 그 단계를 달력에서 뺌 — camp_tasks 그 단계 skipped (발표를 지우면 마감도 같이). 모집·저장된 명단은 그대로. 다시 넣으려면 그 달력에서 두 번 클릭
@@ -1004,7 +1021,7 @@
       const phs = !e.extra && ((e.cur ? e.cur.phase : ownRec(e)?.phase) || '');
       const red = !e.extra && renewRed({ ...e, step: '모집' });
       if (!e.extra && (e.rno || phs || e.total)) b.append(el('span', { className: 'cc-lb' + (red ? ' renew' : phs === '모' ? ' mo' : phs === '완' ? ' wan' : '') + (e.rnoAuto && !phs ? ' auto' : ''), text: `${e.rno || (e.total ? '–' : '')}${phs || ''}${e.total ? '/' + e.total : ''}${preQ(e.co) && !e.renewed ? '+' + preQ(e.co) : ''}`, title: `${e.rno ? e.rno + '회차' + (e.rnoAuto ? ' (자동)' : '') : ''}${phs ? ' · ' + (phs === '모' ? '모집 중' : '모집 완료') : ''}${e.total ? ` · 계약 ${e.total}회차` : e.perm ? ' · 영구 (회차 계속)' : ''}${preQ(e.co) && !e.renewed ? ` · 선재계약 +${preQ(e.co)}회차` : e.renewed && preQ(e.co) ? ' · 선재계약 새 계약' : ''}${red ? ' · 재계약 임박 (모집 팝업 [확인 완료]로 끄기)' : ''}${e.step !== '모집' ? ' — 모집 달력과 같음' : ''}` }));
-      b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name + (e.co._ended ? ' (종료)' : ''), title: `${e.step} · ${e.co.name}${e.co._ended ? ` · ${e.co.run_status || '계약 종료'} (보상 회차 등 직접 추가한 회차)` : ''}\n${sub(e)}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
+      b.append(el('button', { type: 'button', className: 'cc-n', text: e.co.name + (e.co._ended ? ' (종료)' : ''), title: `${e.step} · ${e.co.name}${e.co._ended ? ` · ${e.co.run_status || '계약 종료'} (보상 회차 등 직접 추가한 회차)` : ''}\n${sub(e)}${e.step === '마감' && !e.extra && !e.task?.due_on && e.ann ? holTxt(cfg, e.ann) : ''}\n누르면 상세 · 끌어서 날짜 변경`, onclick: (x) => { x.stopPropagation(); openDetail(e, cfg); } }));
       if (!e.extra) b.addEventListener('dragstart', (x) => { x.stopPropagation(); startDrag(x, { kind: 'camp', e, label: e.co.name }, b.closest('.pm-layer')); b.classList.add('dragging'); }); // 추가 명단 마감은 끌어 옮기지 않음(회차 마감이 움직이지 않게)
       b.addEventListener('dragend', () => { b.classList.remove('dragging'); endDrag(b.closest('.pm-layer')); });
       return b;
@@ -1039,10 +1056,10 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=53');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=54');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=9', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=10', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=7', 'recruit');
@@ -1084,7 +1101,7 @@
         el('div', { className: 'hint od-hint', text: `주말·법정공휴일은 자동. 다가오는 평일 공휴일: ${next.map(mdw).join(', ') || '없음'}` }));
     };
     paint();
-    return el('div', { className: 'card' }, el('details', {}, [el('summary', { className: 'cs-h', text: '📅 휴무일 설정 ([오늘 업무] 며칠치 보일지)' }), box]));
+    return el('div', { className: 'card' }, el('details', {}, [el('summary', { className: 'cs-h', text: '📅 휴무일 설정 ([오늘 업무] 며칠치 보일지 · 자동 마감일)' }), box]));
   }
 
   // ── 계약: 재계약 달력 + 실행 소진 · 수량 입력 알림 ──
