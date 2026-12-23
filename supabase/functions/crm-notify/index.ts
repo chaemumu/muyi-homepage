@@ -5,7 +5,7 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 // type 'payment': 🐙 관리자 단체방(notify-alert와 같은 방)
 // verify_jwt=true + is_admin() 확인: 문의함 관리자만 호출 가능. 내용은 DB에서 다시 읽는다(호출자가 문구를 못 바꿈).
 // 링크: /admin#co-<업체ID> → 문의함에서 그 업체 상세가 바로 열린다
-// 2026-12-23: companies.manager_owner·manager_owner_name 칸 삭제에 맞춰 관리 담당 조회·1:1 인수인계 알림 제거
+// 2026-12-23: 관리 담당 칸 삭제에 맞춰 관리 담당 조회·1:1 인수인계 알림 제거
 const KW = 'https://api.kakaowork.com/v1';
 const ADMIN_URL = 'https://www.muyi.co.kr/admin';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
