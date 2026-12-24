@@ -727,6 +727,30 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 진행 상태는 기림만: 채원·동환·지호는 등록 창·위 탭·목록에 없음 · ✓완료는 됨 · 캘린더를 옮기면 전체 탭부터',
+    async run({ browser, base }) {
+      const it = (id, title, status, d) => ({ id, title, status, starts_on: d, ends_on: d });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
+        content_items: [it('k1', '기림 영상', '편집', '2026-12-10'), it('k2', '지호 일', '기획', '2026-12-11'), it('k3', '공지', '기획', '2026-12-14')],
+        crm_settings: [{ key: 'content_cal', value: { k2: '지호', k3: '모두' }, updated_at: 'a' }],
+      } });
+      await p.waitForSelector('.ct-grid');
+      const seg = () => p.$$eval('.cg-seg button', (b) => b.map((x) => x.innerText.replace(/\s+/g, ''))), pm = p.locator('.ct-pm');
+      const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(700); };
+      assert.deepEqual(await seg(), ['전체2', '기획0', '촬영0', '편집1', '업로드0', '보류0', '완료0'], '모두에게 일정은 상태에 안 셈');
+      await p.locator('.cg-seg button', { hasText: '편집' }).click(); await p.waitForTimeout(700);
+      for (const k of ['채원', '동환', '지호']) {
+        await go(k); assert.match((await seg()).join(), /^전체\d,완료0$/, k); assert.doesNotMatch(await p.locator('#contentBody').innerText(), /기획|촬영|편집|업로드|보류/, k);
+        await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.doesNotMatch(await pm.innerText(), /진행 상태|보류/, k); await p.locator('.pm-layer .pm-h .icon-btn').click(); await p.waitForTimeout(400);
+      }
+      await p.locator('.ct-bar', { hasText: '지호 일' }).first().click(); await p.waitForTimeout(400);
+      await pm.locator('.ct-ok').click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(700);
+      assert.ok((await writes(p, 'crm_settings')).some((x) => x.payload?.key === 'content_done' && x.payload.value.k2)); assert.equal((await writes(p, 'content_items')).pop().payload.status, '기획');
+      await go('기림'); assert.equal((await seg()).length, 7); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.match(await pm.innerText(), /진행 상태/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '콘텐츠 탭: 채널 대신 색 고르기 · 진행 상태 탭(완료 따로) · 나만 보기는 만든 사람 화면에만 · 예전 채널 값은 그대로',
     async run({ browser, base }) {
       const it = (id, title, status, x = {}) => ({ id, title, channel: null, status, starts_on: '2026-12-10', ends_on: '2026-12-10', ...x });

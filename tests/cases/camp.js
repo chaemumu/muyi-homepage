@@ -139,6 +139,21 @@ module.exports = [
     },
   },
   {
+    name: '메시지 회차 = 화면 회차(+1 없음): 점주 안내·구글 캘린더 · 회차를 바꾸면 고친 글도 따라감 · 회차 없음이면 회차 글자 없음',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
+      await openCamp(p, ARGS); await tab(p, '점주 안내'); await p.waitForTimeout(300);
+      const T = p.locator('.ca-panel:not([hidden]) textarea').first(), no = p.locator('select.ca-rdsel');
+      assert.equal(await no.inputValue(), '3'); assert.match(await T.inputValue(), /\n3회차 마감일은 \[/);
+      await tab(p, '일정표'); const href = await p.evaluate(() => { const a = [...document.querySelectorAll('.ca-panel:not([hidden]) a')].find((x) => /미리 열어보기/.test(x.textContent)); a.addEventListener('click', (e) => e.preventDefault()); a.click(); return [decodeURIComponent(a.href)]; });
+      assert.ok(href.length && href.every((h) => /3회차 체험단/.test(h)), JSON.stringify(href));
+      await tab(p, '점주 안내'); await T.fill((await T.inputValue()) + '\n직접 적은 줄');
+      await no.selectOption('5'); await p.waitForTimeout(400); assert.match(await T.inputValue(), /\n5회차 마감일은 \[[\s\S]*직접 적은 줄/);
+      await no.selectOption(''); await p.waitForTimeout(400); assert.match(await T.inputValue(), /\n마감일은 \[/); assert.doesNotMatch(await T.inputValue(), /\d회차/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '회차 드롭다운: 추가 명단이 따로 항목 → 고르면 그 명단·그 마감일로 점주 안내',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data: DATA, hash: '#calendar' });
@@ -150,7 +165,7 @@ module.exports = [
       assert.match(await p.locator('.ca-xbadge').innerText(), /추가 명단 · 마감 12\/20/);
       await tab(p, '점주 안내');
       const msg = await p.locator('.ca-panel:not([hidden]) textarea').first().inputValue();
-      assert.match(msg, /4회차 추가 명단 마감일은 \[ 12월 20일\]/); assert.match(msg, /추가C/); assert.doesNotMatch(msg, /블로거A/);
+      assert.match(msg, /\n3회차 추가 명단 마감일은 \[ 12월 20일\]/); assert.match(msg, /추가C/); assert.doesNotMatch(msg, /블로거A/);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

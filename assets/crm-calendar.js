@@ -787,7 +787,7 @@
     }, extra: [extra[0], el('button', { className: 'btn sm', type: 'button', text: '발표 상세', onclick: () => openCamp({ ...args, extra: extra.slice(1) }) })].filter(Boolean) })).catch((x) => toast('화면을 불러오지 못했습니다: ' + x.message));
     openCamp({ ...args, extra });
   }
-  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단도 같은 번호, 메시지는 +1)
+  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단·메시지도 같은 번호)
   //  저장된 회차(모집 label, '-' = 회차 없음) > 이 회차 명단(rounds) > 지난 기준점 + 그 뒤 모집 수 > 끝난 회차(camp_round_done @ camp_round_cycle) + 그 뒤 모집 수
   // 회차를 바꾸면 그 뒤(오늘 이후) 모집 회차에 굳어 있던 번호(label)를 지워 이 회차 기준으로 다시 계산 → 어느 달·어느 달력에서 봐도 같은 번호 (2026-11-30)
   //  명단이 있는 회차(rounds.round_no)와 '회차 없음'(-)은 그대로 둠
@@ -1012,7 +1012,7 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=54');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=55');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
   const contentLib = () => calLib('/assets/crm-cal-content.js?v=12', 'content');

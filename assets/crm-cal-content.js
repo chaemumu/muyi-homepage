@@ -14,6 +14,8 @@
   const isAll = (x) => !!(x && x.id && calOf[x.id] === ALL);
   const calName = (x) => (isAll(x) ? ALL_CAL : calOf[x.id] || BASE_CAL);
   const curCal = () => { if (!S.ccal) { let v = null; try { v = localStorage.getItem(CAL_LS); } catch {} S.ccal = CALS.includes(v) ? v : BASE_CAL; } return S.ccal; };
+  const hasSt = (k) => k === BASE_CAL; // 진행 상태(기획~보류)는 기림 캘린더만 (2026-12-24~). 저장값은 '기획' 그대로 두고 화면에만 안 보임 · ✓완료는 모두 씀
+  const stTxt = (x) => (hasSt(calName(x)) ? LAB(x.status) : '');
   const markCat = () => (curCal() === BASE_CAL ? '' : curCal() + '/') + (S.cst || '전체'); // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
   const barColor = (x) => (x.id && colors[x.id]) || CH_C[x.channel] || GRAY;
   // 나만 보기 (2026-12-23~): crm_settings 'content_private' { 콘텐츠 id: 만든 사람 id } — 화면에서만 숨김(DB 권한으로 막는 것은 아님)
@@ -22,7 +24,7 @@
   const canSee = (x) => !priv[x.id] || priv[x.id] === me;
   // 위 탭 = 진행 상태 (2026-12-23~, 예전 채널 탭). 완료 체크한 것은 단계 탭에서 빠지고 '완료' 탭에
   const TAB_C = { 기획: '#71717A', 촬영: '#EA580C', 편집: '#2563EB', '업로드 완료': '#7C3AED', 보류: '#D97706', 완료: '#16A34A' };
-  const inTab = (x, k) => (!k ? true : k === '완료' ? isDone(x) : x.status === k && !isDone(x));
+  const inTab = (x, k) => (!k ? true : k === '완료' ? isDone(x) : x.status === k && !isDone(x) && hasSt(calName(x)));
   // (2026-12-15) 진행 단계와 따로 '완료' 체크 — crm_settings 'content_done' = { 콘텐츠 id: 완료한 날 } (표에 칸 추가 없이)
   //   칸을 눌러 색(완료 표시)이 들어가면 그날 끝나는 콘텐츠(진행 상태 탭을 골랐으면 그 탭에 보이는 것만)를 완료, 색을 지우면 완료 해제
   //   단계 이름 '업로드 완료'는 화면에서 '업로드'로 (저장값은 그대로 — 예전 데이터·DB 제약과 맞춤)
@@ -105,12 +107,12 @@
     if (error) throw error;
     done = dn; colors = cm.v; priv = pm.v; calOf = km.v;
     const cal = curCal();
-    const calSeg = el('div', { className: 'cal-seg ct-cals' }, CALS.map((k) => el('button', { type: 'button', className: k === cal ? 'on' : '', text: k, onclick: () => { S.ccal = k; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } })));
+    const calSeg = el('div', { className: 'cal-seg ct-cals' }, CALS.map((k) => el('button', { type: 'button', className: k === cal ? 'on' : '', text: k, onclick: () => { S.ccal = k; S.cst = ''; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } })));
     data = (data || []).filter((x) => canSee(x) && (isAll(x) || calName(x) === cal));
     const items = data.filter((x) => inTab(x, S.cst));
     // 진행 상태 탭 (누르면 그 상태만)
     const inMonth = data.filter((x) => x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`);
-    const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg' }, [['', 'var(--accent)'], ...[...CST, '완료'].map((k) => [k, TAB_C[k]])].map(([k, c]) => { const b = el('button', { type: 'button', className: (S.cst || '') === k ? 'on' : '', onclick: () => { S.cst = (S.cst || '') === k ? '' : k; draw(); } }, [el('i'), k ? LAB(k) : '전체', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, k)).length })]); b.style.setProperty('--c', c); return b; }));
+    const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg' }, [['', 'var(--accent)'], ...[...(hasSt(cal) ? CST : []), '완료'].map((k) => [k, TAB_C[k]])].map(([k, c]) => { const b = el('button', { type: 'button', className: (S.cst || '') === k ? 'on' : '', onclick: () => { S.cst = (S.cst || '') === k ? '' : k; draw(); } }, [el('i'), k ? LAB(k) : '전체', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, k)).length })]); b.style.setProperty('--c', c); return b; }));
     // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
     let sel = null; // 끌어서 고르는 중인 범위 {a, b}
     const weeks = [];
@@ -133,8 +135,8 @@
       });
       segs.filter((g) => g.l < MAXL).forEach((g) => {
         const x = g.x, ok = isDone(x);
-        const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''} · ${LAB(x.status)}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : isAll(x) ? ' · 모두에게' : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
-          [el('span', { className: 'st', text: (isMine(x) ? '🔒' : isAll(x) ? '📢' : '') + (ok ? '✓' : '') + (x.status === '기획' && !ok ? '' : LAB(x.status)) }), el('span', { className: 'tt', text: x.title })]);
+        const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''}${stTxt(x) ? ' · ' + stTxt(x) : ''}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : isAll(x) ? ' · 모두에게' : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
+          [el('span', { className: 'st', text: (isMine(x) ? '🔒' : isAll(x) ? '📢' : '') + (ok ? '✓' : '') + (x.status === '기획' && !ok ? '' : stTxt(x)) }), el('span', { className: 'tt', text: x.title })]);
         bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x));
         bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
         bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
@@ -170,14 +172,14 @@
     const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
     function dayList(d) {
       const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d);
-      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: (isMine(x) ? '🔒' : isAll(x) ? '📢' : '') + (isDone(x) ? '✓' : '') + LAB(x.status) }), el('span', { className: 'tt', text: x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
+      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: (isMine(x) ? '🔒' : isAll(x) ? '📢' : '') + (isDone(x) ? '✓' : '') + stTxt(x) }), el('span', { className: 'tt', text: x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
     }
     // 오른쪽: 이번 달 상태별
     const mine = inMonth, shown = inMonth.filter((x) => (S.cst ? inTab(x, S.cst) : !isDone(x)));
     const side = el('div', { className: 'cal-side' }, [
       el('div', { className: 'card cs-card' }, [el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 콘텐츠` }), el('span', { className: 'n', text: mine.length })]),
-        el('div', { className: 'ct-stat' }, [...CST.map((st) => el('div', {}, [el('b', { text: mine.filter((x) => x.status === st && !isDone(x)).length }), el('small', { text: LAB(st) })])), el('div', { className: 'ok' }, [el('b', { text: mine.filter(isDone).length }), el('small', { text: '완료' })])]),
-        el('div', { className: 'cs-list' }, shown.sort((a, b) => a.ends_on.localeCompare(b.ends_on)).slice(0, 12).map((x) => el('button', { type: 'button', className: 'cs-line', onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: x.ends_on < today && !isDone(x) ? 'late' : '', text: `${isMine(x) ? '🔒 ' : isAll(x) ? '📢 ' : ''}${x.channel ? x.channel + ' · ' : ''}${LAB(x.status)} · ${x.ends_on < today && !isDone(x) ? '마감 지남 ' : ''}~${md(x.ends_on)}` }), el('span', { className: 'go', text: '›' })])))]),
+        !hasSt(cal) ? null : el('div', { className: 'ct-stat' }, [...CST.map((st) => el('div', {}, [el('b', { text: mine.filter((x) => x.status === st && !isDone(x)).length }), el('small', { text: LAB(st) })])), el('div', { className: 'ok' }, [el('b', { text: mine.filter(isDone).length }), el('small', { text: '완료' })])]),
+        el('div', { className: 'cs-list' }, shown.sort((a, b) => a.ends_on.localeCompare(b.ends_on)).slice(0, 12).map((x) => el('button', { type: 'button', className: 'cs-line', onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: x.ends_on < today && !isDone(x) ? 'late' : '', text: `${isMine(x) ? '🔒 ' : isAll(x) ? '📢 ' : ''}${x.channel ? x.channel + ' · ' : ''}${stTxt(x) ? stTxt(x) + ' · ' : ''}${x.ends_on < today && !isDone(x) ? '마감 지남 ' : ''}~${md(x.ends_on)}` }), el('span', { className: 'go', text: '›' })])))].filter(Boolean)),
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, status: tabSt() }) }),
     ]);
     return [el('div', { className: 'cal-top' }, [calSeg]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), side])];
@@ -305,7 +307,7 @@
     const P = popup(copy ? '콘텐츠 복사 — 날짜를 고르세요' : isNew ? `콘텐츠 추가 · ${cal}` : `콘텐츠 수정 · ${cal}`, [
       L('제목', F.title),
       el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
-      el('div', {}, [el('span', { className: 'lbl', text: '진행 상태' }), el('div', { className: 'ct-st-row' }, [chips(CST, () => st, (v) => { st = v; }), okBox].filter(Boolean))]),
+      !hasSt(cal) && !okBox ? null : el('div', {}, [el('span', { className: 'lbl', text: hasSt(cal) ? '진행 상태' : '완료' }), el('div', { className: 'ct-st-row' }, [hasSt(cal) ? chips(CST, () => st, (v) => { st = v; }) : null, okBox].filter(Boolean))]),
       el('div', { className: 'ct-form' }, [L('시작', F.s), L('끝', F.e), L('담당', F.owner)]),
       el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
       el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repBox]),

@@ -845,7 +845,7 @@ textarea.ca-g.sm{min-height:100px}
     ]);
     const lbNo = /^\d+$/.test(lbQ.data?.label || '') ? +lbQ.data.label : null;
     const ex = exQ.data || {};
-    // 회차 = 모집 달력과 같은 번호 (달력에서 넘겨받음). 메시지(점주 안내·완료 보고·일정표·캘린더)에는 +1
+    // 회차 = 모집 달력과 같은 번호 (달력에서 넘겨받음). 메시지(점주 안내·완료 보고·일정표·캘린더)도 같은 번호 (2026-12-24~, 예전엔 +1)
     const roundNo0 = lbNo || (rnoNone ? null : rno) || round?.round_no || (ex.camp_round_cycle === cycle ? ex.camp_round_done : null) || null;
     const info = { price: '', must: '', opt: '', ...(ex.camp_info || {}) };
     // 지점 특이사항: 이름을 붙여 여러 개 (guidelines.fields.title). 이름별 최신이 현재 내용
@@ -856,7 +856,7 @@ textarea.ca-g.sm{min-height:100px}
       tab: ros.length ? 'owner' : 'list', saved: !!ros.length, view: xr ? { no: xr.round_no, row: xr, x: xr.id } : null, ownerEdited: false, imgDirty: true, dup: new Map(), hist: new Map(),
       storeTitle: (gl.data?.[0]?.fields?.title) || '기본', storeGuide: gl.data?.[0]?.body || '', brandGuide: typeof gb.data?.value === 'string' ? gb.data.value : '',
     };
-    const mno = () => (S.roundNo || 0) + 1; // 메시지 회차
+    const mno = () => (S.roundNo ? `${S.roundNo}회차 ` : ''); // 메시지 회차 = 화면 회차 그대로 (회차 없음이면 글자도 뺌)
     const live = () => S.rows.filter((r) => !r.off);
     // 같은 브랜드 다른 지점·회차에도 있는 블로거 (블로그 아이디 기준)
     const dupB = (r) => { const l = S.dup.get(blogId(r.blog)); return l?.length ? el('span', { className: 'ca-dup', text: `중복 ${l.length}`, title: '같은 브랜드에서 이미 선정된 블로거\n' + l.map((x) => `· ${x.name} ${x.round_no ? x.round_no + '회차' : ''}${x.cycle_on ? ' (모집 ' + md(x.cycle_on) + ')' : ''}`).join('\n') }) : null; };
@@ -897,11 +897,11 @@ textarea.ca-g.sm{min-height:100px}
     const chip = (k, t) => { const s = el('span', {}, [el('i'), t]); s.style.setProperty('--c', STEP_C[k]); return s; };
     const opts = (from, sel, fmt) => Array.from({ length: Math.max(21, (sel || 0) + 1) - from }, (_, i) => el('option', { value: from + i, text: fmt(from + i), selected: from + i === sel }));
     const rnoOpts = () => [el('option', { value: '', text: '회차 없음', selected: !S.roundNo }), ...opts(1, S.roundNo, (n) => `${n}회차`)];
-    // 우상단 회차 = 지금 진행 중인 이 회차의 번호 설정 (② 점주 안내 등 메시지용, +1). 이동은 하지 않음 — 다른 회차로 이동은 명단 탭 '회차 명단' (2026-11-25~ 분리)
+    // 우상단 회차 = 지금 진행 중인 이 회차의 번호 설정 (② 점주 안내 등 메시지도 같은 번호). 이동은 하지 않음 — 다른 회차로 이동은 명단 탭 '회차 명단' (2026-11-25~ 분리)
     async function setRound(v) {
       const n = v ? +v : null;
       S.roundNo = n; rdBadge.replaceChildren(...rnoOpts()); F.no.replaceChildren(...rlOpts());
-      if (S.ownerEdited) ownerT.value = ownerT.value.replace(/\d+회차( \S+ 명단)? 마감일은/, (m0, g) => `${mno()}회차${g || ''} 마감일은`);
+      if (S.ownerEdited) ownerT.value = ownerT.value.replace(/(?:\d+회차 )?((?:추가|보충) 명단 )?마감일은/, (m0, g) => `${mno()}${g || ''}마감일은`);
       changed(); try { paintCheck(); } catch { /* 아직 탭 준비 전 */ }
       const lb = n ? String(n) : '-';
       const { data: t } = await sb.from('camp_tasks').select('id').eq('company_id', co.id).eq('cycle_on', cycle).eq('step', '모집').maybeSingle();
@@ -912,9 +912,9 @@ textarea.ca-g.sm{min-height:100px}
       if (n && round?.id && !moved && !S.view) await sb.from('rounds').update({ round_no: n, round_label: lb }).eq('id', round.id); // 불러온 행은 [저장] 때 이 회차로 옮김
       if (n && (!ex.camp_round_cycle || ex.camp_round_cycle <= cycle)) { await sb.from('companies').update({ camp_round_done: n, camp_round_cycle: cycle }).eq('id', co.id); ex.camp_round_done = n; ex.camp_round_cycle = cycle; } // 다음 회차 자동 번호의 기준점
       window.CRM_CALENDAR?.refresh?.();
-      toast(n ? `${n}회차로 저장 · 메시지는 ${mno()}회차` : '회차 없음');
+      toast(n ? `${n}회차로 저장` : '회차 없음');
     }
-    const rdBadge = el('select', { className: 'fi ca-rdsel', title: '진행 중인 회차 설정 (모집 달력과 같은 번호) · 점주 안내 등 메시지에는 +1 · 다른 회차로 이동은 명단 탭 \'회차 명단\'' }, rnoOpts());
+    const rdBadge = el('select', { className: 'fi ca-rdsel', title: '진행 중인 회차 설정 (모집 달력과 같은 번호) · 점주 안내 등 메시지도 같은 회차 · 다른 회차로 이동은 명단 탭 \'회차 명단\'' }, rnoOpts());
     rdBadge.onchange = () => setRound(rdBadge.value);
     const allBtn = el('button', { className: 'btn sm', type: 'button', text: '전체 회차 명단', title: '이 업체의 모든 회차 명단 (이름·전화·블로그 검색)', onclick: () => rosterAll(co, { cycle }) });
     const head = el('div', { className: 'ca-head' }, [
@@ -927,7 +927,7 @@ textarea.ca-g.sm{min-height:100px}
     const rosterTxt = () => S.rows.flatMap((r) => [...person(r), '']).join('\n').trimEnd();
     const ownerMsg = () => [
       `안녕하세요 사장님, 무이(MUYI) 선정 명단 공유드립니다😊`,
-      `${mno()}회차${XN ? ' ' + XN + ' 명단' : ''} 마감일은 [ ${kmd(p.deadline)}] 입니다.`, '',
+      `${mno()}${XN ? XN + ' 명단 ' : ''}마감일은 [ ${kmd(p.deadline)}] 입니다.`, '',
       ...live().flatMap((r) => [...person(r), '']),
     ].join('\n').trimEnd();
     // 블로거 가이드 (샘플): 업체 정보 + 키워드 + 확인 사항(지점 특이사항 → 브랜드 공통)
@@ -935,7 +935,7 @@ textarea.ca-g.sm{min-height:100px}
     const G = { addr: ex.address || '', tel: ex.store_phone || ex.phone || co.store_phone || co.phone || '' };
     const guideTxt = () => composeGuide({ co: { ...co, store_phone: G.tel, phone: G.tel }, address: G.addr, info, storeGuide: S.storeGuide, brandGuide: S.brandGuide });
     // 구글 캘린더: 체험+리뷰 시작 ~ 마감일까지 한 일정 (설명에 기간·마감 모두)
-    const gcalUrl = () => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`[무이 체험단] ${co.name} 체험·리뷰 (마감 ${md(p.deadline)})`)}&dates=${p.reviewFrom.replace(/-/g, '')}/${addDays(p.deadline, 1).replace(/-/g, '')}&details=${encodeURIComponent([`${co.name} ${mno()}회차 체험단`, `· 체험+리뷰 기간: ${mdw(p.reviewFrom)} ~ ${mdw(p.reviewTo)}`, `· 리뷰 마감: ${mdw(p.deadline)} ♥`, `· 선정 블로거 ${live().length || S.teams}명`, '', '마감일에 무이가 등록 현황을 확인해 드립니다.'].join('\n'))}`;
+    const gcalUrl = () => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`[무이 체험단] ${co.name} 체험·리뷰 (마감 ${md(p.deadline)})`)}&dates=${p.reviewFrom.replace(/-/g, '')}/${addDays(p.deadline, 1).replace(/-/g, '')}&details=${encodeURIComponent([`${co.name} ${mno()}체험단`, `· 체험+리뷰 기간: ${mdw(p.reviewFrom)} ~ ${mdw(p.reviewTo)}`, `· 리뷰 마감: ${mdw(p.deadline)} ♥`, `· 선정 블로거 ${live().length || S.teams}명`, '', '마감일에 무이가 등록 현황을 확인해 드립니다.'].join('\n'))}`;
 
     async function saveRoster() {
       // 회차 명단에서 고른 다른 회차(모집일 없는 예전 회차) 보기 중 → 그 회차 행에 저장 (이 모집일 회차·달력은 안 건드림)
@@ -1470,7 +1470,7 @@ textarea.ca-g.sm{min-height:100px}
     const reportTxt = () => {
       // 블로거마다: 닉네임(이름) / 전화번호 / 리뷰 링크 — 맨 아래 '감사합니다:)'
       const ok = live().filter(complete);
-      return [`안녕하세요 사장님, 무이(MUYI)입니다😊`, `${co.name} ${mno()}회차 체험단 리뷰 현황 공유드립니다.`, '',
+      return [`안녕하세요 사장님, 무이(MUYI)입니다😊`, `${co.name} ${mno()}체험단 리뷰 현황 공유드립니다.`, '',
         ...ok.flatMap((r) => [`${r.nickname || r.name}${r.nickname && r.name ? `(${r.name})` : ''}`, r.phone || '', r.post || r.blog || '', '']),
         '감사합니다:)'].join('\n');
     };
@@ -1583,7 +1583,7 @@ textarea.ca-g.sm{min-height:100px}
       // 머리: 로고 + 업체명
       if (logoImg) { const lh = 66, lw = logoImg.width * (lh / logoImg.height); x.drawImage(logoImg, 64, 56, lw, lh); }
       else { x.fillStyle = BLUE; x.font = F(900, 48); x.fillText('muy!', 64, 108); }
-      const badge = `체험단 ${mno()}회차 일정`; x.font = F(800, 22); const bw = x.measureText(badge).width + 40;
+      const badge = `체험단 ${mno()}일정`; x.font = F(800, 22); const bw = x.measureText(badge).width + 40;
       rr(x, W - 64 - bw, 66, bw, 46, 23, PAL.마감.fill); x.fillStyle = '#fff'; x.fillText(badge, W - 64 - bw + 20, 97);
       x.fillStyle = INK; fit(x, co.name, 64, 200, W - 128, 60, F, 900);
       x.fillStyle = SUB; x.font = F(600, 22); x.fillText(`선정 블로거 ${live().length || S.teams}명 · 리뷰 기간 ${S.weeks}주`, 64, 240);
