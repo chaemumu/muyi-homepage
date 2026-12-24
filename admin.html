@@ -203,6 +203,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .rec-in{display:grid;gap:8px;margin-top:4px}
 .rec-in textarea{min-height:140px;font-size:14px;resize:vertical;border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;line-height:1.5;background:var(--surface);color:inherit}
 .rec-top{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.ad-move{align-self:flex-start;height:36px;padding:0 14px;font-size:13px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .rchip{height:40px;padding:0 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--t2);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .rchip:hover{border-color:var(--line-strong);color:var(--t1)}
@@ -649,8 +650,9 @@ const STATUS_COLOR = { 신규: 'var(--accent)', 부재: '#D97706', 상담중: '#
 const isAd = (r) => r.status === '광고'; // 영업·광고성 문의. 전체 목록과 성과 집계에서 빠지고 '광고' 탭에서만 보인다
 const GRADES = ['', '상', '중', '하'];
 // 진행중 = 아직 연락·상담 중인 문의, 종료 = 계약됐거나 끝난 문의(보관함). 상태 값은 그대로, 보기만 나눈다
-const BOX = { open: ['신규', '부재', '상담중'], closed: ['계약', '종료'] };
-const boxOf = (r) => (BOX.closed.includes(r.status) ? 'closed' : 'open');
+const BOX = { open: ['신규', '부재', '상담중'], closed: ['계약', '종료'], ad: ['광고'] }; // ad = 우리 광고 의뢰가 아니라 자기 회사를 홍보하는 영업·스팸 문의 (수동으로 옮김)
+const boxOf = (r) => (BOX.closed.includes(r.status) ? 'closed' : BOX.ad.includes(r.status) ? 'ad' : 'open');
+const BOX_NAME = { open: '진행중', closed: '종료', ad: '광고' };
 let box = 'open';
 let rows = [], filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
 let me = null, admins = {}, events = {}, openId = null, knownIds = null; // admins: user_id -> 이름, events: contact_id -> 타임라인
@@ -843,7 +845,7 @@ const tabAttr = (k, b) => { b.setAttribute('data-page', k === 'check' ? 'check' 
 let boxCounts = {};
 function syncInboxTabs(n) {
   if (n) boxCounts = n; n = boxCounts;
-  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['check', '누락 점검']];
+  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['ad', '광고 보관함', n.ad], ['check', '누락 점검']];
   document.querySelectorAll('.ib-switch').forEach((nav) => nav.replaceChildren(...defs.map(([k, t, c]) => tabAttr(k,
     el('button', { className: 'tab' + ((k === 'check' ? page === 'check' : page === 'inbox' && box === k) ? ' on' : ''),
       onclick: () => { if (k !== 'check') { box = k; filter.status = ''; filter.mine = filter.today = filter.unassigned = false; openId = null; } showPage(k === 'check' ? 'check' : 'inbox'); render(); } },
@@ -855,7 +857,7 @@ const missCount = (id) => (events[id] || []).filter((e) => e.kind === 'call' && 
 // 처리 우선순: 신규(오래된 것 먼저) → 연락일 지난/오늘 → 나머지(최신순)
 function priority(r, today) {
   if (r.status === '신규') return [0, +new Date(r.created_at)];
-  if (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료'].includes(r.status)) return [1, +new Date(r.next_contact_at)];
+  if (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료', '광고'].includes(r.status)) return [1, +new Date(r.next_contact_at)];
   return [2, -new Date(r.created_at)];
 }
 let shownIds = [];
@@ -865,13 +867,13 @@ function render() {
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
   groups.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
   const inBox = (r) => BOX[box].includes(r.status);
-  const boxN = { open: groups.filter((r) => BOX.open.includes(r.status)).length, closed: groups.filter((r) => BOX.closed.includes(r.status)).length };
+  const boxN = { open: groups.filter((r) => BOX.open.includes(r.status)).length, closed: groups.filter((r) => BOX.closed.includes(r.status)).length, ad: groups.filter(isAd).length };
   const total = boxN[box];
   syncInboxTabs(boxN);
   // 보기 선택 하나로 상태(전체·신규·…)와 내 담당·오늘 연락·미배정을 모두 고른다
   const opt = (value, label) => el('option', { value, text: label });
   const cur = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : filter.status ? 'st:' + filter.status : '';
-  $('scope').replaceChildren(opt('', `${box === 'open' ? '진행중' : '종료'} ${total}건`), ...STATUSES.filter((st) => BOX[box].includes(st) || (box === 'open' && st === '광고')).map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
+  $('scope').replaceChildren(opt('', `${BOX_NAME[box]} ${total}건`), ...STATUSES.filter((st) => BOX[box].includes(st)).map((st) => opt('st:' + st, `${st} ${counts[st]}건`)),
     opt('mine', '내 담당'), opt('today', '오늘 연락할 문의'), opt('unassigned', '미배정'));
   $('scope').value = cur;
   // 유입 채널 필터: 광고 UTM·클릭ID·직접 등록 값으로 정해진 채널 (없으면 '(미확인)')
@@ -886,23 +888,23 @@ function render() {
   const board = view === 'board'; // 검색어가 있으면 진행중·종료 모두에서 찾는다
   $('tableCard').hidden = board; $('board').hidden = !board;
   const shown = groups.filter((r) =>
-    (filter.status ? r.status === filter.status : (q ? !isAd(r) : inBox(r))) &&
+    (filter.status ? r.status === filter.status : (q ? isAd(r) === (box === 'ad') : inBox(r))) &&
     (!filter.source || r.source === filter.source) &&
     (!filter.channel || chOf(r) === filter.channel) &&
     (!filter.mine || r.assignee === me) &&
     (!filter.unassigned || !r.assignee) &&
-    (!filter.today || (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료'].includes(r.status))) &&
+    (!filter.today || (r.next_contact_at && kstDay(r.next_contact_at) <= today && !['계약', '종료', '광고'].includes(r.status))) &&
     (!q || [r, ...r.prev].some((x) => [x.name, x.phone, x.email, x.message, x.type, ...(events[x.id] || []).map((e) => e.body)].some((v) => (v || '').toLowerCase().includes(q)))))
     .sort((a, b) => { const pa = priority(a, today), pb = priority(b, today); return pa[0] - pb[0] || pa[1] - pb[1]; });
   shownIds = shown.map((r) => r.id);
   const late = groups.filter(isLate).length;
-  $('desc').textContent = q ? `검색 ${shown.length}건 (진행중·종료 전체)` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
+  $('desc').textContent = q ? `검색 ${shown.length}건 (${box === 'ad' ? '광고 보관함' : '진행중·종료 전체'})` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
   $('lateAlert').hidden = !late; $('lateAlert').lastChild.textContent = `2시간 넘게 방치된 신규 ${late}건`;
 
   if (board) { renderBoard(shown); return; }
   $('list').replaceChildren(...(shown.length
     ? shown.flatMap((r) => r.id === openId ? [row(r), panelRow(r)] : [row(r)])
-    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
+    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : box === 'ad' ? '광고 보관함이 비었습니다. 자기 회사를 홍보하는 영업 문의는 펼친 칸의 [광고로 보내기]로 옮기세요.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
   // 모바일: 표가 화면보다 넓어도 펼친 상담 칸은 화면 폭에 맞춘다
   const pn = document.querySelector('.panel');
   if (pn) pn.style.width = matchMedia('(max-width:900px)').matches ? ($('tableCard').clientWidth - 6) + 'px' : '';
@@ -937,6 +939,13 @@ function renderBoard(shown) {
     col.style.setProperty('--c', STATUS_COLOR[s]);
     return col;
   }));
+}
+// 광고(영업·스팸) 보관함으로 보내기 / 진행중으로 되돌리기 — 수동. 광고 건은 진행중·알림·성과 집계에서 빠진다
+function adBtn(r) {
+  const ad = isAd(r);
+  return el('button', { className: 'btn ad-move', type: 'button', text: ad ? '진행중으로 되돌리기' : '광고로 보내기',
+    title: ad ? '광고가 아니면 진행중(상담중)으로 되돌립니다' : '자기 회사를 홍보하는 영업·스팸 문의 → 광고 보관함',
+    onclick: async () => { if (!ad && !confirm(`${r.name || '이 문의'}을(를) 광고 보관함으로 보낼까요? (진행중·알림·성과 집계에서 빠집니다)`)) return; openId = null; await moveTo(r.id, ad ? '상담중' : '광고'); } });
 }
 async function moveTo(id, status) {
   const r = rows.find((x) => x.id === id);
@@ -1092,6 +1101,7 @@ function panelRow(r) {
     ]),
     el('div', { className: 'panel-r' }, [
       assigneeField,
+      adBtn(r),
       el('div', {}, [el('span', { className: 'lbl', text: '기록 남기기' }),
         (recIn.append(chBox, memo, resBox, el('div', { className: 'rec-top' }, [saveBtn])), recIn),
         el('div', { className: 'sub', text: '[저장] = 연결된 것으로 기록, 연락이 안 됐으면 부재·거절·계약을 고르세요. 상태는 자동으로 바뀝니다 (계약·거절은 종료 보관함으로).' })]),

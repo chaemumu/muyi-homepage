@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const addD = (n: number) => kstDay(Date.now() + n * 864e5);
   const COLS = 'id,name,sales_owner,sales_owner_name,next_renew_due,recruit_days';
   const [{ data: rows }, { data: admins }, { data: renew }, { data: running }, { data: cts }, { data: rev }] = await Promise.all([
-    sb.from('contacts').select('id,created_at,name,phone,status,assignee,next_contact_at').not('status', 'in', '("계약","종료")').order('created_at').limit(2000),
+    sb.from('contacts').select('id,created_at,name,phone,status,assignee,next_contact_at').not('status', 'in', '("계약","종료","광고")').order('created_at').limit(2000),
     sb.from('admins').select('user_id,name,email').not('email', 'is', null),
     sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').gte('next_renew_due', addD(-30)).lte('next_renew_due', addD(30)).order('next_renew_due').limit(300),
     sb.from('companies').select(COLS).eq('stage', '결제').eq('run_status', '진행 중').limit(2000),
