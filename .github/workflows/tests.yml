@@ -7,10 +7,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# 전체 테스트를 4묶음으로 나눠 동시에 돌림 (2026-12-24~). 병합 기준은 맨 아래 'test' — 4묶음이 모두 통과해야 통과
 jobs:
-  test:
+  shard:
+    name: 묶음 ${{ matrix.k }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        k: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,3 +30,13 @@ jobs:
         run: for f in assets/*.js scripts/*.js tests/*.js tests/cases/*.js; do node --check "$f"; done
       - name: 테스트
         run: node tests/run.js
+        env:
+          SHARD: ${{ matrix.k }}/4
+  test:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 4묶음 모두 통과했는지
+        run: test "${{ needs.shard.result }}" = success
