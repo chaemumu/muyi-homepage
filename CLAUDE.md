@@ -290,7 +290,7 @@ UX:
 - **캐시 버전**(2026-11-27~): `/assets/*.js?v=N`을 고치면 v를 올리고(부르는 곳 전부) `node scripts/asset-versions.js --write` → `tests/asset-versions.json` 기록. 테스트(`versions`)가 '내용 바뀜 + v 그대로'·'부르는 곳마다 v 다름'을 잡음. crm-camp v를 올리면 crm-calendar.js 내용이 바뀌므로 calendar v도 같이 올릴 것
 - **회차 번호 규칙 = `assets/crm-rounds.js` 한 곳**(2026-11-27~, `CRM_ROUNDS.roundNo`): 달력 `fillRounds`와 rn-import `roundOf`가 같은 함수를 씀. rn-import는 복사본 `supabase/functions/rn-import/rounds.js`(함수는 자기 폴더만 배포됨) → 고치면 `node scripts/sync-rounds.js` + crm-rounds v 올리기 + rn-import 배포. 테스트 `rounds`가 두 파일이 같은지·규칙을 확인. 남은 차이: 선재계약 회차 넘김(`applyPreRenew`)은 달력만, '기준 모집일 없는 camp_round_done' 마지막 단계(seen)도 달력만
 - daily-digest 소스도 저장소에 있음(`supabase/functions/daily-digest/`, 2026-11-27 배포본 v12 그대로). 일정 규칙은 달력 campEvents와 따로 — 달력에서 직접 추가한 모집 회차(adhoc)는 아침 요약에 안 나옴
-- **GitHub 자동 테스트**: `.github/workflows/tests.yml` — PR·main 푸시마다 `node tests/run.js`(Playwright 1.63.0). 정산 계산(`CRM_SETTLE.calc`)·문자 안전장치(`sms`)·마스터 화면(`master`)·회차(`rounds`) 테스트 포함
+- **GitHub 자동 테스트**: `.github/workflows/tests.yml` — PR·main 푸시마다 `node tests/run.js`(Playwright 1.63.0). 4묶음(`SHARD=1/4`~`4/4`)으로 동시에 돌고, 모두 통과해야 `test`가 통과 — 병합은 `test` 통과 뒤에만. 작업 중엔 고친 부분 테스트만 돌리고 전체는 GitHub에서 한 번. 정산 계산(`CRM_SETTLE.calc`)·문자 안전장치(`sms`)·마스터 화면(`master`)·회차(`rounds`) 테스트 포함
 - **1,000줄 상한**: Supabase는 select 한 번에 최대 1,000줄. 많을 수 있는 조회(명단·회차 전체)는 `.limit(5000)` 대신 crm-camp.js `fetchAll`/`fetchIn`(1,000줄씩 range로 이어 읽기, order 필수). 가짜 Supabase도 1,000줄 상한을 흉내 냄
 - 클라우드 환경 **MUYI-CRM**: `pacyhanuwuizcxwoggen.supabase.co` 허용(실제 함수 호출 확인용) + api.supabase.com 토큰
 
