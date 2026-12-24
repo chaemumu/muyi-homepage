@@ -179,7 +179,6 @@
         el('div', { className: 'hb-list' }, soon.length ? soon.map((e) => el('div', { className: 'hb-row', title: '눌러서 모집 팝업 — [확인 완료]로 빼기', onclick: () => openDetail(e, cfg) }, [
           el('b', { text: e.co.name }), el('span', { className: 'hb-rt', text: `${e.rno}/${e.total}` }),
           el('small', { text: `${md(e.cycle)} 모집 · 남은 ${Math.max(0, e.total - e.rno)}회차 · ${e.co.sales_owner_name || '미배정'}` })])) : [el('div', { className: 'hb-empty', text: '계약 회차가 1회 이하 남은 지점이 없습니다' })]),
-        el('div', { className: 'hb-foot', text: '계약 회차 − 진행 회차 ≤ 1 · 모집 팝업 [확인 완료]로 빼기' }),
       ]);
       soonCard.style.setProperty('--c', '#DC2626');
       const cards = HB.map(([k, title, c, ph]) => {

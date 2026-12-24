@@ -1075,7 +1075,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       info.set(w, { k, side, n: r.n, qty });
     });
     const stEl = (k) => { const v = stOf(k);
-      const x = el('span', { className: 'wk-st' + (v ? ' on' : ''), text: v || '—', title: `${k} 상태 · 자동(캘린더 사이드 탭과 같음)` });
+      const x = el('span', { className: 'wk-st' + (v ? ' on' : ''), text: v || '—', title: `${k} 상태 · 자동(체험단 사이드 탭과 같음)` });
       x.style.setProperty('--c', SIDE_C[v] || 'var(--t4)'); return x; };
     const dueEl = (w) => {
       const t = el('span', { className: 'wk-due' + (w.done_on ? '' : ' none'), text: w.done_on ? day(w.done_on) : '—', title: '더블클릭해서 완료 예정일 고치기' });

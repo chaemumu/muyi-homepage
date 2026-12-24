@@ -443,7 +443,7 @@ module.exports = [
       await p.waitForTimeout(800);
       await p.locator('.cal-seg button', { hasText: '계약' }).first().click(); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 진행 상태 버튼');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
@@ -455,7 +455,7 @@ module.exports = [
         content_items: [{ id: 'k1', title: '브이로그 촬영', channel: '유튜브', status: '편집', starts_on: ym + '10', ends_on: ym + '12', link: 'https://drive/x', memo: '같은 장소' }],
       } });
       await p.waitForTimeout(800);
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       await p.locator('.ct-bar', { hasText: '브이로그 촬영' }).first().click(); await p.waitForTimeout(400);
       await p.locator('.ct-copy').click(); await p.waitForTimeout(400);
       const pm = p.locator('.ct-pm');
@@ -480,7 +480,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2027-01-04T10:00:00+09:00', data: { content_items: [], crm_settings: [{ key: 'content_repeat', value: { old: ['o1', 'o2'] } }] } });
       await p.waitForTimeout(800);
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const pm = p.locator('.ct-pm'), chip = (t) => pm.locator('.ct-rep .chip', { hasText: new RegExp(`^${t}$`) });
       const open = async (title, s, e) => { await p.locator('button', { hasText: '+ 콘텐츠 추가' }).click(); await p.waitForTimeout(200); await pm.locator('input.fi').first().fill(title); await pm.locator('.ct-form input[type=date]').nth(0).fill(s); await pm.locator('.ct-form input[type=date]').nth(1).fill(e); };
       const save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(600); return (await writes(p, 'content_items')).filter((x) => x.op === 'insert').pop().payload; };
@@ -508,7 +508,7 @@ module.exports = [
     async run({ browser, base }) {
       for (const [start, end, want] of [['2026-12-23', '2027-01-13', ['2026-12-30', '2027-01-06', '2027-01-13']], ['2026-12-02', '2027-01-06', ['2026-12-23', '2026-12-30', '2027-01-06']]]) {
         const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: { content_items: [{ id: 'k1', title: '주간 릴스', channel: '인스타', status: '편집', starts_on: start, ends_on: start, memo: '메모' }] } });
-        await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(900);
+        await p.waitForTimeout(800); await p.click('.mi[data-page="content"]'); await p.waitForTimeout(900);
         await p.locator('.ct-bar', { hasText: '주간 릴스' }).first().click(); await p.waitForTimeout(500);
         const pm = p.locator('.ct-pm');
         await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await pm.locator('.ct-rep-e input').fill(end);
@@ -527,7 +527,7 @@ module.exports = [
   {
     name: '콘텐츠 반복 일정: 종료일 없음 → 6개월 앞까지 등록 + 규칙 저장 · 나중에 열면 모자란 만큼만 이어 만듦 · 이후 반복 모두 삭제하면 규칙도 지움',
     async run({ browser, base }) {
-      const go = async (now, data) => { const p = await adminPage(browser, base, { hash: '#calendar', now, data }); await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200); return p; };
+      const go = async (now, data) => { const p = await adminPage(browser, base, { hash: '#calendar', now, data }); await p.waitForTimeout(800); await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200); return p; };
       const openW = async (p) => (await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'content_repeat_open' || x.filt?.key === 'content_repeat_open');
       // 등록
       let p = await go('2026-12-21T10:00:00+09:00', { content_items: [{ id: 'k1', title: '주간 릴스', channel: '인스타', status: '편집', starts_on: '2026-12-23', ends_on: '2026-12-24', memo: 'm' }] });
@@ -548,7 +548,7 @@ module.exports = [
       assert.equal((await writes(p, 'content_items')).length, 0); await p.context().close();
       // 모자라면 만든 날 다음부터 한 번만
       p = await go('2027-04-01T10:00:00+09:00', { content_items: its, crm_settings: cs('2027-06-21') });
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(800);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(800);
       const more = (await writes(p, 'content_items')).filter((x) => x.op === 'insert');
       assert.equal(more.length, 1, '같은 구간은 한 번만'); assert.equal(more[0].payload[0].starts_on, '2027-06-23'); assert.equal(more[0].payload.at(-1).starts_on, '2027-09-22');
       assert.ok(more[0].payload.every((x) => x.status === '기획' && x.ends_on > x.starts_on && x.title === '주간 릴스'));
@@ -569,7 +569,7 @@ module.exports = [
       for (const [btn, want] of [['.ct-del-1', ['k2']], ['.ct-del-all', ['k2', 'k3']]]) {
         const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: { content_items: [it('k1', '05'), it('k2', '12'), it('k3', '19'), it('z', '26')], crm_settings: [{ key: 'content_repeat', value: { k1: ['k1', 'k2', 'k3'] } }] } });
         await p.waitForTimeout(800);
-        await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+        await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
         await p.locator('.ct-grid .ct-bar').nth(1).click(); await p.waitForTimeout(300);
         await p.waitForTimeout(300); assert.equal(await p.locator('.ct-rep .chip').count(), 0, '이미 반복 묶음이면 다시 반복 설정 못 함'); assert.match(await p.locator('.ct-rep').innerText(), /이미 반복/);
         await p.locator('.ct-pm button', { hasText: /^삭제$/ }).click(); await p.waitForTimeout(400);
@@ -632,7 +632,7 @@ module.exports = [
         const p = await adminPage(browser, base, { hash: '#calendar', now: now + 'T10:00:00+09:00', data: {} });
         await p.waitForTimeout(800);
         for (const tab of [/^모집/, '계약', '무이 콘텐츠']) {
-          await p.locator('.cal-seg button', { hasText: tab }).first().click(); await p.waitForTimeout(900);
+          await (tab === '무이 콘텐츠' ? p.click('.mi[data-page="content"]') : p.locator('.cal-seg button', { hasText: tab }).first().click()); await p.waitForTimeout(900);
           const r = await p.evaluate(() => {
             const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--red)'; const RED = getComputedStyle(probe).color; probe.remove();
             const g = document.querySelector('.cal-grid, .ct-grid'), cells = [...g.querySelectorAll('.cal-day, .ct-day')];
@@ -648,6 +648,85 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 채원·동환·기림·지호: 예전 일정은 모두 기림(옮겨 적지 않음) · 새 일정·칸 색은 보고 있는 캘린더에만 · 마지막에 본 캘린더 기억 · 종료일 없는 반복도 그 캘린더로',
+    async run({ browser, base }) {
+      const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
+        content_items: [it('k1', '예전 일정'), it('k2', '지호 일정')], cal_marks: [{ cal: 'content', cat: '전체', day: '2026-12-10', filled: true, notes: [] }],
+        crm_settings: [{ key: 'content_cal', value: { k2: '지호' }, updated_at: 'a' }, { key: 'content_repeat_open', value: { g1: { kind: '매주', set: [1], until: '2026-12-30', span: 0, cal: '동환', row: { title: '반복' } } }, updated_at: 'b' }],
+      } });
+      await p.waitForSelector('.ct-grid'); await p.waitForTimeout(900);
+      const set = async () => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_cal');
+      const grown = (await writes(p, 'content_items')).find((x) => x.op === 'insert').payload.length;
+      const v0 = (await set()).pop().payload.value; assert.equal(Object.values(v0).filter((v) => v === '동환').length, grown); assert.equal(v0.k2, '지호');
+      const tabs = () => p.$$eval('.ct-cals button', (bs) => bs.map((b) => b.textContent + (b.className === 'on' ? '*' : '')));
+      const bars = () => p.$$eval('.ct-grid .ct-bar .tt', (bs) => bs.map((b) => b.innerText)), on = () => p.locator('.ct-day.mk-on').count();
+      const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(800); };
+      assert.deepEqual(await tabs(), ['채원', '동환', '기림*', '지호']); assert.deepEqual(await bars(), ['예전 일정']); assert.equal(await on(), 1);
+      await go('지호'); assert.deepEqual(await bars(), ['지호 일정']); assert.equal(await on(), 0);
+      await go('채원'); assert.deepEqual(await bars(), []);
+      await p.locator('.ct-day[data-d="2026-12-15"]').click({ position: { x: 6, y: 6 } }); await p.waitForTimeout(700);
+      assert.equal((await writes(p, 'cal_marks')).pop().payload.cat, '채원/전체');
+      const n = (await set()).length;
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.match(await p.locator('.ct-pm h3').innerText(), /채원/);
+      await p.locator('.ct-pm input').first().fill('채원 첫 일정'); await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(800);
+      const w = await set(); assert.equal(w.length, n + 1); assert.equal(Object.values(w.pop().payload.value).filter((v) => v === '채원').length, 1);
+      await p.click('.mi[data-page="calendar"]'); await p.waitForTimeout(700); await p.reload(); await p.waitForTimeout(700);
+      await p.click('.mi[data-page="content"]'); await p.waitForSelector('.ct-cals'); assert.deepEqual(await tabs(), ['채원*', '동환', '기림', '지호']);
+      // 기림에 등록하면 따로 적지 않음 (기본값)
+      await go('기림'); const m = (await set()).length;
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); await p.locator('.ct-pm input').first().fill('기림 새 일정'); await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(800);
+      assert.equal((await set()).length, m);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '채원 캘린더 [모두에게]: 네 캘린더에 모두 보임 · 나만 보기 왼쪽 · 둘 중 하나만 · 다른 캘린더 등록 창엔 없음 · 끄면 채원에만',
+    async run({ browser, base }) {
+      const it = (id, title, d) => ({ id, title, status: '기획', starts_on: d, ends_on: d });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
+        content_items: [it('k1', '기림 일정', '2026-12-10'), it('k2', '전체 회의', '2026-12-11'), it('k3', '채원 일정', '2026-12-14')],
+        crm_settings: [{ key: 'content_cal', value: { k2: '모두', k3: '채원' }, updated_at: 'a' }],
+      } });
+      await p.waitForSelector('.ct-grid');
+      const bars = () => p.$$eval('.ct-grid .ct-bar .tt', (bs) => bs.map((b) => b.innerText));
+      const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(800); };
+      const pm = p.locator('.ct-pm'), last = async () => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_cal').pop()?.payload.value;
+      for (const [k, want] of [['채원', ['전체 회의', '채원 일정']], ['동환', ['전체 회의']], ['기림', ['기림 일정', '전체 회의']], ['지호', ['전체 회의']]]) { await go(k); assert.deepEqual(await bars(), want, k); }
+      // 다른 캘린더에서 칸을 눌러도 모두에게 일정이 완료되지 않음 · 등록 창에 [모두에게] 없음
+      await p.locator('.ct-day[data-d="2026-12-11"]').click({ position: { x: 6, y: 6 } }); await p.waitForTimeout(700);
+      assert.equal((await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'content_done').length, 0);
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.equal(await pm.locator('.ct-all').count(), 0); await p.locator('.pm-h .icon-btn').last().click(); await p.waitForTimeout(500);
+      await go('채원'); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400);
+      assert.deepEqual(await pm.locator('.ct-priv-r .chip').evaluateAll((b) => b.map((x) => x.textContent)), ['📢 모두에게', '🔒 나만 보기']);
+      await pm.locator('.ct-priv').click(); await pm.locator('.ct-all').click();
+      assert.ok(!(await pm.locator('.ct-priv.on').count()) && await pm.locator('.ct-all.on').count(), '하나만 켜짐');
+      await pm.locator('input').first().fill('새 공지'); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
+      const v = await last(), nid = Object.keys(v).find((k) => /^new/.test(k)); assert.equal(v[nid], '모두'); assert.equal(v.k2, '모두'); assert.equal(v.k3, '채원');
+      assert.equal((await writes(p, 'crm_settings')).filter((x) => x.payload?.key === 'content_private' || x.filt?.key === 'content_private').length, 0);
+      await p.locator('.ct-bar', { hasText: '전체 회의' }).first().click(); await p.waitForTimeout(400); assert.ok(await pm.locator('.ct-all.on').count());
+      await pm.locator('.ct-all').click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800); assert.equal((await last()).k2, '채원');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '채원 캘린더 [모두에게]는 대표(마스터) 계정에만 · 다른 직원은 보이기만 하고 공개 범위를 못 바꿈 · 수정해도 모두에게 유지 · 복사하면 보통 일정',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { __rpc: { is_master: false },
+        content_items: [{ id: 'k2', title: '전체 회의', status: '기획', starts_on: '2026-12-11', ends_on: '2026-12-11' }], crm_settings: [{ key: 'content_cal', value: { k2: '모두' }, updated_at: 'a' }],
+      } });
+      await p.waitForSelector('.ct-grid'); await p.waitForTimeout(600);
+      const pm = p.locator('.ct-pm'), cal = async () => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_cal');
+      const open = async () => { await p.locator('.ct-bar', { hasText: '전체 회의' }).first().click(); await p.waitForTimeout(400); };
+      await p.locator('.ct-cals button', { hasText: '채원' }).click(); await p.waitForTimeout(700); await open();
+      assert.equal(await pm.locator('.ct-all').count(), 0); assert.ok(await pm.locator('.ct-priv').isDisabled()); assert.match(await pm.innerText(), /캘린더에 모두 보입니다/);
+      await pm.locator('input').first().fill('전체 회의 2'); await pm.locator('.btn.primary').click(); await p.waitForTimeout(700); assert.equal((await cal()).length, 0);
+      await open(); await pm.locator('.ct-copy').click(); await p.waitForTimeout(400); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
+      const v = (await cal()).pop().payload.value; assert.equal(v.k2, '모두'); assert.equal(v[Object.keys(v).find((k) => /^new/.test(k))], '채원');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '콘텐츠 탭: 채널 대신 색 고르기 · 진행 상태 탭(완료 따로) · 나만 보기는 만든 사람 화면에만 · 예전 채널 값은 그대로',
     async run({ browser, base }) {
       const it = (id, title, status, x = {}) => ({ id, title, channel: null, status, starts_on: '2026-12-10', ends_on: '2026-12-10', ...x });
@@ -656,10 +735,10 @@ module.exports = [
         admins: [{ user_id: 'u1', name: '나' }, { user_id: 'zz', name: '동료' }],
         crm_settings: [{ key: 'content_private', value: { k2: 'u1', k3: 'zz' }, updated_at: 'a' }, { key: 'content_color', value: { k5: '#2563EB' }, updated_at: 'b' }, { key: 'content_done', value: { k4: '2026-12-10' } }],
       } });
-      await p.waitForTimeout(800); await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1000);
+      await p.waitForTimeout(800); await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1000);
       const bars = () => p.$$eval('.ct-grid .ct-bar', (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
       assert.deepEqual(await bars(), { '예전 유튜브': '#E11D48', '끝난 것': '#71717A', '파란 것': '#2563EB', '내 비밀': '#71717A' });
-      assert.ok(!(await p.locator('#calBody').innerText()).includes('남의 비밀'));
+      assert.ok(!(await p.locator('#contentBody').innerText()).includes('남의 비밀'));
       assert.match(await p.locator('.ct-bar', { hasText: '내 비밀' }).first().innerText(), /🔒/);
       const seg = await p.$$eval('.cg-seg button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, '')));
       assert.deepEqual(seg, ['전체4', '기획1', '촬영1', '편집1', '업로드0', '보류0', '완료1']);
@@ -694,7 +773,7 @@ module.exports = [
         content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스')],
       } });
       await p.waitForTimeout(800);
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const col = (sel) => p.$$eval(sel, (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
       const bars = await col('.ct-grid .ct-bar');
       assert.equal(bars['유튜브 영상'], '#E11D48', JSON.stringify(bars)); assert.equal(bars['인스타 피드'], '#C026D3'); assert.equal(bars['채널 없음'], '#71717A'); assert.equal(bars['블로그 글'], '#16A34A');
@@ -713,7 +792,7 @@ module.exports = [
         crm_settings: [{ key: 'content_done', value: { k1: ym + '06' } }],
       } });
       await p.waitForTimeout(800);
-      await p.locator('.cal-seg button', { hasText: '무이 콘텐츠' }).click(); await p.waitForTimeout(1200);
+      await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const bar = (t) => p.locator('.ct-grid .ct-bar', { hasText: t }).first();
       assert.equal((await bar('편집 끝난 영상').locator('.st').innerText()).trim(), '✓편집');
       assert.ok(await bar('편집 끝난 영상').evaluate((b) => b.classList.contains('done')), '완료 = 흐리게');
