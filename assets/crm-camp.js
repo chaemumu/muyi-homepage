@@ -63,7 +63,7 @@
             for (const tr of trs) {
               const td = [...tr.children], cell = (i) => (i >= 0 ? td[i] : null);
               // 취소한 사람(2026-11-27~): 버튼이 아닌 칸에 '취소/포기' 상태 글자가 있으면 명단에 남기고 취소로 표시
-              const off = td.some((c) => !c.querySelector('button') && CXL.test(tx(c)) && tx(c).length <= 12);
+              const off = td.some((c) => !c.querySelector('button') && CXL.test(tx(c)) && !/선정\s*취소/.test(tx(c)) && tx(c).length <= 12);
               if (!off && hasSel && ![...tr.querySelectorAll('button,a,span')].some((b) => /선정\s*취소/.test(tx(b)))) continue; // 모집 단계: 선정된 사람만
               const hrefs = [...tr.querySelectorAll('a[href]')].map((a) => a.href);
               const blog = (cell(iBlog)?.querySelector('a[href]')?.href) || hrefs.find((h) => /blog\.naver\.com|instagram|youtube|tistory/.test(h) && !/\/\d{6,}|logNo=/.test(h)) || '';
@@ -100,7 +100,8 @@
         }
         // 선정인원 / 가능인원 : a/b — 아직 다 안 뽑았으면 한 번 확인
         const selCnt = (document.body.innerText.match(/선정\s*인원\s*\/\s*가능\s*인원\s*[:：]?\s*(\d+)\s*\/\s*(\d+)/) || []);
-        if (selCnt[1] && +selCnt[1] < +selCnt[2] && !confirm(`아직 선정 중입니다 (선정 ${selCnt[1]} / 가능 ${selCnt[2]}).\n지금 선정된 ${selCnt[1]}명만 가져올까요?`)) { box.remove(); return; }
+        const dom0 = domRows(), domCx = dom0.filter((r) => r.__cancel); // 진행 상세 표: 취소한 사람은 줄이 그어지고 링크주소 칸에 '취소' (2026-12-24 실제 화면 확인)
+        if (selCnt[1] && +selCnt[1] + domCx.length < +selCnt[2] && !confirm(`아직 선정 중입니다 (선정 ${selCnt[1]} / 가능 ${selCnt[2]}).\n지금 선정된 ${selCnt[1]}명만 가져올까요?`)) { box.remove(); return; }
         say('선정 명단 가져오는 중…');
         const c0 = det0 ? null : await get('/api/campaign?id=' + hit.id).catch(() => null);
         const det = det0 || (c0 && (c0.data || c0.campaign || c0));
@@ -155,8 +156,13 @@
             for (const u of [...new Set([...['cancelApplies', 'canceledApplies', 'cancelledApplies', 'applies?status=CANCEL', 'applies?status=CANCELED', 'applies'].map((x) => '/api/campaign/' + c.id + '/' + x), ...seenUrl])].slice(0, 14)) {
               try { arr(await get(u)).filter(isCx).forEach((r) => { const k = keyOf(r); if (!seen.has(k)) { seen.add(k); rows.push({ ...r, __cancel: true }); nCx++; } }); } catch (e) { if (/로그인/.test(e.message)) throw e; }
             }
-            nCx += rows.filter((r) => r.__dom && r.__cancel).length;
-            if (!nCx) errs.push('취소 인원 못 찾음');
+            // bm 13(2026-12-24~): 선정자 목록을 주소로 잘 받아도 화면 표의 '취소'를 항상 같이 읽음 (선정자 목록엔 취소한 사람이 빠져 있음). 같은 사람(전화 뒤 8자리)이면 취소로만 표시
+            if (!rows.some((r) => r.__dom)) for (const d of domCx) {
+              const ph = d.phone.replace(/\D/g, '').slice(-8), same = ph.length === 8 && rows.find((r) => JSON.stringify(r).replace(/[-\s]/g, '').includes(ph));
+              if (same) same.__cancel = true; else rows.push(d);
+            }
+            nCx = rows.filter((r) => r.__cancel).length;
+            if (!nCx && !dom0.length) errs.push('취소 인원 못 찾음');
             if (rows.length) camps.push({ ...c, rows, nCx });
           } catch (e) { if (/로그인/.test(e.message)) throw e; errs.push('명단 ' + e.message); }
         }
@@ -164,10 +170,10 @@
         // bm 12 (2026-12-09~): 리뷰노트가 외부 주소로 보내는 걸 막음(CSP connect-src) → 북마크는 읽어서 복사만.
         //  CRM 발표 상세 ① 명단에서 회차·[새 회차|추가 명단|보충 명단]을 고르고 붙여넣으면 CRM이 저장(마감일이 다르면 마감 칩도 고침)
         const c = camps[0], dl = c.dates && c.dates.reviewEndAt;
-        const text = 'MUYI-RN:' + JSON.stringify({ bm: 12, id: c.id, title: c.title, dates: c.dates, sched: c.sched, nCx: c.nCx, rows: c.rows });
+        const text = 'MUYI-RN:' + JSON.stringify({ bm: 13, id: c.id, title: c.title, dates: c.dates, sched: c.sched, nCx: c.nCx, rows: c.rows });
         const cp = async () => { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) {} ta.remove(); return ok; } };
         say(`<div style="margin:6px 0 10px"><b>${esc(c.title)}</b><div>선정 ${c.rows.length - c.nCx}명${c.nCx ? ` · 취소 ${c.nCx}명 같이 복사` : ''}</div>`
-          + (c.nCx ? '' : '<div style="font-size:12px;opacity:.9">취소 인원을 리뷰노트에서 못 찾음 — 리뷰노트 취소자 목록을 한 번 연 뒤 다시 누르면 같이 가져옵니다</div>')
+          + (c.nCx ? '' : `<div style="font-size:12px;opacity:.9">${dom0.length ? '취소한 사람 없음' : '취소 인원을 확인하지 못함 — 선정 명단 표가 보이는 체험단 진행 상세 화면에서 다시 눌러주세요'}</div>`)
           + `<div>리뷰노트 마감일 <b data-dl>${dl ? esc(dl) : '못 찾음'}</b>${dl ? `<small style="opacity:.7"> (${c.sched ? '일정 확인 창' : '캠페인 정보'})</small>` : ''}</div></div>`
           + '<button data-cp style="width:100%;border:0;border-radius:8px;padding:10px;font:inherit;font-weight:800;cursor:pointer;background:#fff;color:#1E10C7">명단 복사</button>'
           + '<div style="font-size:12px;opacity:.9;margin-top:8px">CRM 발표 상세 ① 명단에서 회차와 [새 회차·추가 명단·보충 명단]을 고르고 붙여넣기(Ctrl+V) 하세요. 마감일이 CRM과 다르면 저장할 때 마감 칩을 고칩니다.</div>'
@@ -179,7 +185,7 @@
     })();
   }
   const RN_FN = 'https://pacyhanuwuizcxwoggen.supabase.co/functions/v1/rn-import';
-  const RN_BM = 12; // 북마크 버전 (rn-import는 bm<11이면 '다시 설치' 안내)
+  const RN_BM = 13; // 북마크 버전 (rn-import는 bm<11이면 '다시 설치' 안내)
   const rnBookmark = () => 'javascript:' + encodeURIComponent('(' + rnGrab.toString() + ')()');
   // 개인 키: DB에는 sha256만 (rn_keys). bm 12부터는 북마크가 아니라 CRM이 rn-import를 부를 때 씀 — 이 탭에서 한 번 만들어 재사용(rnKey)
   async function rnNewKey() {
@@ -1249,6 +1255,7 @@ textarea.ca-g.sm{min-height:100px}
         el('div', { className: 'rn-sv-t' }, [el('b', { text: rn.title || '캠페인 ' + rn.id }), el('span', { text: `선정 ${rows.length - nCx}명${nCx ? ` · 취소 ${nCx}명(명단에 취소로 표시)` : ' · 취소 인원 없음'}` })]),
         modes, el('label', { className: 'ca-xf' }, [el('span', { className: 'lbl', text: '회차' }), sel]), dlInfo, planEl, overEl,
         DD.dup ? el('div', { className: 'ca-hint', text: `붙여넣은 명단 안의 같은 사람 ${DD.dup}명은 한 번만 저장합니다` }) : null,
+        !(rn.bm >= 13) && !nCx ? el('div', { className: 'ca-hint warn rn-old', text: '⚠ 예전 북마크로 복사한 명단입니다 — 취소한 사람이 빠졌을 수 있어요. 북마크를 다시 설치한 뒤 복사해 주세요' }) : null,
         r0.msg ? el('div', { className: 'ca-hint', text: r0.msg }) : null,
         el('div', { className: 'ca-hint', text: '이미 명단이 있는 회차에 저장하면 새 명단으로 갱신합니다 — 빠진 사람은 지우고, 있던 사람의 확인 체크·글 링크는 그대로 둡니다.' }),
       ].filter(Boolean));

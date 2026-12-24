@@ -341,7 +341,7 @@ module.exports.push(
     name: '① 명단: 북마크 명단 붙여넣기 → 회차 확인 창 (이 화면 회차 기본 · 취소 인원 · 마감일 다름 경고)',
     async run({ browser, base }) {
       const { p, sent } = await rnPaste(browser, base);
-      assert.equal(sent[0].preview, true); assert.equal(sent[0].bm, 12); assert.equal(sent[0].campaigns[0].company_id, 'c1'); assert.ok(sent[0].key.length >= 24, 'CRM이 만든 키');
+      assert.equal(sent[0].preview, true); assert.equal(sent[0].bm, 13); assert.equal(sent[0].campaigns[0].company_id, 'c1'); assert.ok(sent[0].key.length >= 24, 'CRM이 만든 키');
       assert.equal(await p.inputValue('.rn-sv select'), '3', '이 화면 회차(3) 기본');
       const t = await p.innerText('.rn-sv');
       assert.match(t, /선정 1명 · 취소 1명/); assert.match(t, /마감일 다름: CRM 12\/1.*리뷰노트 12\/24/);
