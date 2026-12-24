@@ -14,11 +14,11 @@ const openSide = async (p) => { await p.locator('#calBody .cal-seg button', { ha
 
 module.exports = [
   {
-    name: '캘린더 탭: 체험단 · 계약 · 사이드 · 무이 콘텐츠 · 사이드바에 오늘 할 일 없음 · 처음엔 체험단',
+    name: '체험단 화면 탭: 체험단 · 계약 · 사이드 (콘텐츠는 캘린더 메뉴로) · 사이드바에 오늘 할 일 없음 · 처음엔 체험단',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '' });
       await p.waitForSelector('#calBody .cal-seg button.on');
-      assert.deepEqual(await p.$$eval('#calBody .cal-top .cal-seg button', (b) => b.map((x) => x.textContent)), ['체험단', '계약', '사이드', '무이 콘텐츠']);
+      assert.deepEqual(await p.$$eval('#calBody .cal-top .cal-seg button', (b) => b.map((x) => x.textContent)), ['체험단', '계약', '사이드']);
       assert.equal(await p.textContent('#calBody .cal-top .cal-seg button.on'), '체험단');
       assert.deepEqual(await p.$$eval('.mi[data-page]', (b) => b.map((x) => x.dataset.page).filter((k) => k === 'today')), []);
       assert.equal(await p.$('#todayBody'), null, '예전 오늘 할 일 화면 없음');
@@ -58,7 +58,24 @@ module.exports = [
     },
   },
   {
-    name: '예전 #today 주소 = 캘린더 사이드 탭 · 새로고침하면 마지막 탭',
+    name: '사이드바 [체험단](#calendar) · [캘린더](#content) 따로 · 오가도 각자 화면 · 예전에 보던 탭이 무이 콘텐츠였으면 체험단으로',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data, hash: '#content' });
+      await p.waitForSelector('#contentBody .ct-grid');
+      assert.deepEqual(await p.$$eval('.mi[data-page]', (b) => b.slice(0, 2).map((x) => x.textContent.trim())), ['체험단', '캘린더']);
+      assert.equal(await p.textContent('.mi.active'), '캘린더'); assert.equal(await p.textContent('#pg-content h1'), '캘린더'); assert.equal(await p.locator('#pg-content .topbar .count, #pg-calendar .topbar .count').count(), 0, '설명 글 없음');
+      await p.evaluate(() => localStorage.setItem('crm-cal-tab', 'content'));
+      await p.click('.mi[data-page="calendar"]'); await p.waitForSelector('#calBody .cal-seg button.on');
+      assert.equal(await p.textContent('#calBody .cal-top .cal-seg button.on'), '체험단'); assert.equal(await p.textContent('#pg-calendar h1'), '체험단');
+      assert.ok(await p.locator('#pg-content').isHidden()); assert.equal(await p.locator('.ct-grid').count(), 0);
+      await p.goBack(); await p.waitForSelector('#contentBody .ct-grid'); assert.ok(await p.locator('#pg-calendar').isHidden());
+      await p.evaluate(() => { showPage('calendar'); showPage('content'); showPage('calendar'); }); await p.waitForTimeout(1200); // 빠르게 오가도 마지막 화면만
+      assert.equal(await p.locator('.ct-grid').count(), 0); assert.ok(await p.locator('#calBody .cal-top').isVisible());
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '예전 #today 주소 = 체험단 화면의 사이드 탭 · 새로고침하면 마지막 탭',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#today' });
       await p.waitForSelector('.sd-row');

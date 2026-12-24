@@ -101,7 +101,6 @@
 .cal-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .cal-tools .cal-legend{flex:1;min-width:0}
 .cal-tools .sp{flex:1}
-.ct-hint{font-size:12px;color:var(--t3)}
 .ct-grid{user-select:none}
 .ct-grid.dragging .ct-bar{pointer-events:none}
 .ct-grid.dragging{cursor:grabbing}
@@ -580,13 +579,15 @@
   }
 
   // 사이드 = 계약 업체별 진행 항목(영수증·기자단·SEO·SA·인스타) 상태표 (crm-cal-side.js, 2026-12-10~)
-  const TABS = [['camp', '체험단'], ['contract', '계약'], ['side', '사이드'], ['content', '무이 콘텐츠']];
-  function mount(box) {
+  const TABS = [['camp', '체험단'], ['contract', '계약'], ['side', '사이드']];
+  // only = 'content': 사이드바 [캘린더] 화면 — 콘텐츠 달력만 (2026-12-24~, 나머지는 [체험단] 화면)
+  function mount(box, only) {
+    if (S.box && S.box !== box) S.box.replaceChildren(); // 두 화면이 같은 상태(S)를 쓰므로 안 보는 쪽은 비움
     S.box = box;
     if (!S.month) { S.month = monthOf(todayKst()); S.sel = todayKst(); }
-    // 탭 = 마지막에 보던 것 (처음이면 체험단) · 예전 #today 주소로 오면 사이드 (2026-12-10~ 로그인 첫 화면 = 캘린더)
+    // 탭 = 마지막에 보던 것 (처음이면 체험단) · 예전 #today 주소로 오면 사이드 (2026-12-10~ 로그인 첫 화면)
     let t0 = null; try { t0 = localStorage.getItem('crm-cal-tab'); } catch {}
-    S.tab = window.__calTab || (TABS.some(([k]) => k === t0) ? t0 : 'camp'); delete window.__calTab;
+    S.tab = only || window.__calTab || (TABS.some(([k]) => k === t0) ? t0 : 'camp'); delete window.__calTab;
     const link = window.__openCamp; delete window.__openCamp;
     if (link) { S.tab = 'camp'; S.month = monthOf(link.cycle); }
     draw().then(() => link && openCampLink(link.id, link.cycle));
@@ -613,8 +614,8 @@
     const seg = el('div', { className: 'cal-seg' }, TABS.map(([k, t]) => el('button', { type: 'button', className: S.tab === k ? 'on' : '', text: t, onclick: () => { S.tab = k; try { localStorage.setItem('crm-cal-tab', k); } catch {} draw(); } })));
     // 다시 그릴 때 화면을 비우지 않는다: 새 내용이 준비되면 한 번에 교체 (깜빡임·스크롤 튐 방지)
     const top = el('div', { className: 'cal-top' }, [seg]); // 월 이동은 달력 바로 위(monthBar)
-    const first = !S.box.querySelector('.cal-top');
-    if (first) S.box.replaceChildren(top, el('div', { className: 'stack' }, el('div', { className: 'hint', text: '불러오는 중…' })));
+    const head = S.tab === 'content' ? [] : [top];
+    if (!S.box.childElementCount) S.box.replaceChildren(...head, el('div', { className: 'stack' }, el('div', { className: 'hint', text: '불러오는 중…' })));
     const tok = (S.drawTok = (S.drawTok || 0) + 1);
     if (!opt.quiet) S.box.classList.add('cal-busy'); // 팝업 닫고 다시 그릴 땐 흐리게 하지 않음
     let kids;
@@ -623,7 +624,7 @@
     if (tok !== S.drawTok) return; // 더 최신 draw가 있으면 버림
     S.box.classList.remove('cal-busy');
     const y = window.scrollY;
-    S.box.replaceChildren(top, el('div', { className: 'stack' }, kids));
+    S.box.replaceChildren(...head, el('div', { className: 'stack' }, kids));
     window.scrollTo(0, y);
   }
 
@@ -786,7 +787,7 @@
     }, extra: [extra[0], el('button', { className: 'btn sm', type: 'button', text: '발표 상세', onclick: () => openCamp({ ...args, extra: extra.slice(1) }) })].filter(Boolean) })).catch((x) => toast('화면을 불러오지 못했습니다: ' + x.message));
     openCamp({ ...args, extra });
   }
-  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단도 같은 번호, 메시지는 +1)
+  // 회차 (모든 단계 통일 — 모집·발표·마감·2차마감 칩이 같은 번호, 상세 우상단·메시지도 같은 번호)
   //  저장된 회차(모집 label, '-' = 회차 없음) > 이 회차 명단(rounds) > 지난 기준점 + 그 뒤 모집 수 > 끝난 회차(camp_round_done @ camp_round_cycle) + 그 뒤 모집 수
   // 회차를 바꾸면 그 뒤(오늘 이후) 모집 회차에 굳어 있던 번호(label)를 지워 이 회차 기준으로 다시 계산 → 어느 달·어느 달력에서 봐도 같은 번호 (2026-11-30)
   //  명단이 있는 회차(rounds.round_no)와 '회차 없음'(-)은 그대로 둠
@@ -962,7 +963,7 @@
         return card;
       };
       const tools = el('div', { className: 'cal-tools' }, [stepSeg, nav, el('span', { className: 'sp' })]);
-      return [tools, await board, el('div', { className: 'hint', text: '업체명을 누르면 상세 · 다음 근무일 전까지 쉬는 날(주말·공휴일·설정한 휴무)도 같이 보임 · 마감·2차마감은 전날 달력 업체(월요일 = 금·토·일) · 칸 빈 곳 한 번 = 완료 표시 · 두 번 = 업체명을 적어 일정 추가 · 업체가 아닌 글자는 메모' }), el('div', { className: 'td-wrap' }, ['모집', '발표', '마감'].map(col))].filter(Boolean);
+      return [tools, await board, el('div', { className: 'td-wrap' }, ['모집', '발표', '마감'].map(col))].filter(Boolean);
     }
 
     // ── 단계 달력: 그 단계 업체만 · 업체명 누르면 상세 · 끌어서 날짜 변경 ──
@@ -1011,13 +1012,13 @@
     const tools = el('div', { className: 'cal-tools' }, [stepSeg, el('span', { className: 'sp' }), expandBtn]);
     return [tools, await board, el('div', { className: 'stack' }, [el('div', { className: 'card cal-card' }, [monthBar(), grid]), list])];
   }
-  const campLib = () => loadScript('/assets/crm-camp.js?v=54');
+  const campLib = () => loadScript('/assets/crm-camp.js?v=55');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=11', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=12', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
-  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=7', 'recruit');
+  const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
   const openCamp = (a) => campLib().then(() => window.CRM_CAMP.open(a)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   const pickCamp = (evs, cfg, rn) => campLib().then(() => window.CRM_CAMP.pick(evs, cfg, rn)).catch((e) => toast('발표 도우미를 불러오지 못했습니다: ' + e.message));
   // 모집일 미설정 업체 → 매월 모집일 넣기
