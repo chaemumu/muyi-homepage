@@ -462,7 +462,7 @@
     //  기존 일정(2026-12-23~): 이 일정은 그대로 두고 이후 날짜(오늘 이후)만 새로 만들어 한 묶음으로. 이미 반복 묶음이면 안내만
     const from = () => (isNew ? F.s.value : F.s.value > todayKst() ? F.s.value : todayKst());
     const R = { kind: '없음', set: new Set(), own: false, end: f('input', { type: 'date', value: addDays(noDay(x) || (!isNew && x.starts_on < todayKst()) ? todayKst() : x.starts_on, 90) }), ownEnd: false, open: false };
-    const repBox = el('div', { className: 'ct-rep' });
+    const repTop = el('div', { className: 'ct-rep' }), repBox = el('div', { className: 'ct-rep' }); // repTop = 날짜 옆 [없음|매주|매달] · repBox = 고르면 아래에 펼쳐지는 요일·종료일 (2026-12-28~)
     const endOf = () => (F.e.value && F.e.value >= F.s.value ? F.e.value : F.s.value);
     const dates = () => repDates(R.kind, R.set, from(), R.open ? addDays(from() > todayKst() ? from() : todayKst(), AHEAD) : R.end.value).filter((d) => isNew || d > F.s.value);
     const repInfo = el('div', { className: 'ct-rep-n' });
@@ -471,7 +471,8 @@
       if (!R.own && F.s.value) R.set = new Set([R.kind === '매달' ? +F.s.value.slice(8) : dowOf(F.s.value)]);
       if (!R.ownEnd && F.s.value) R.end.value = addDays(from(), 90);
       const pick = (v, t) => el('button', { type: 'button', className: 'chip' + (R.set.has(v) ? ' on' : ''), text: t, onclick: () => { R.own = true; if (R.set.has(v)) R.set.delete(v); else R.set.add(v); paintRep(); } });
-      repBox.replaceChildren(el('div', { className: 'fs-btns' }, ['없음', '매주', '매달'].map((k) => el('button', { type: 'button', className: 'chip' + (R.kind === k ? ' on' : ''), text: k, onclick: () => { if (R.kind === k) return; R.kind = k; R.own = false; paintRep(); } }))),
+      repTop.replaceChildren(el('div', { className: 'fs-btns' }, ['없음', '매주', '매달'].map((k) => el('button', { type: 'button', className: 'chip' + (R.kind === k ? ' on' : ''), text: k, onclick: () => { if (R.kind === k) return; R.kind = k; R.own = false; paintRep(); } }))));
+      repBox.replaceChildren(
         ...(R.kind === '없음' ? [] : [
           el('div', { className: R.kind === '매주' ? 'fs-btns ct-rep-w' : 'ct-rep-d' }, R.kind === '매주' ? DOW.map((w, i) => pick(i, w)) : Array.from({ length: 31 }, (_, i) => pick(i + 1, String(i + 1)))),
           R.kind === '매달' && [...R.set].some((n) => n > 28) ? el('div', { className: 'ct-rep-n', text: '그 날짜가 없는 달은 말일에 등록됩니다' }) : null,
@@ -482,11 +483,11 @@
     R.end.oninput = () => { R.ownEnd = true; paintInfo(); };
     let canRep = isNew;
     if (isNew) paintRep();
-    else Promise.all([loadRep(), loadOpen()]).then(([c, o]) => { const g = Object.entries(c).find(([, v]) => Array.isArray(v) && v.includes(x.id)); canRep = !g; if (canRep) paintRep(); else repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: g && o.v[g[0]] ? '이미 반복으로 등록된 일정입니다 · 종료일 없음 (멈추려면 [삭제] → 이후 반복 모두)' : '이미 반복으로 등록된 일정입니다' })); })
-      .catch(() => repBox.replaceChildren(el('div', { className: 'ct-rep-n', text: '반복 정보를 불러오지 못했습니다. 창을 다시 열어 주세요' })));
+    else Promise.all([loadRep(), loadOpen()]).then(([c, o]) => { const g = Object.entries(c).find(([, v]) => Array.isArray(v) && v.includes(x.id)); canRep = !g; if (canRep) paintRep(); else repTop.replaceChildren(el('div', { className: 'ct-rep-n', text: g && o.v[g[0]] ? '이미 반복으로 등록된 일정입니다 · 종료일 없음 (멈추려면 [삭제] → 이후 반복 모두)' : '이미 반복으로 등록된 일정입니다' })); })
+      .catch(() => repTop.replaceChildren(el('div', { className: 'ct-rep-n', text: '반복 정보를 불러오지 못했습니다. 창을 다시 열어 주세요' })));
     F.s.oninput = () => { if (copy && F.s.value) F.e.value = addDays(F.s.value, len); else if (!F.e.value || F.e.value < F.s.value) F.e.value = F.s.value; if (canRep) paintRep(); };
     const L = (t, c) => el('label', {}, [el('span', { className: 'lbl', text: t }), c]);
-    const dayRows = [L('시작', F.s), L('끝', F.e), el('div', {}, [el('span', { className: 'lbl', text: '시간' }), tmBox]), el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repBox])];
+    const dayRows = [L('시작', F.s), L('끝', F.e), el('div', {}, [el('span', { className: 'lbl', text: '시간' }), tmBox]), el('div', {}, [el('span', { className: 'lbl', text: '반복' }), repTop]), repBox];
     const paintNd = () => {
       dayRows.forEach((r) => { r.hidden = nd; });
       ndBox.replaceChildren(...[[false, '날짜 설정'], [true, '없음']].map(([v, t]) => el('button', { type: 'button', className: 'chip' + (nd === v ? ' on' : ''), text: t, onclick: () => {
@@ -598,17 +599,17 @@
       D.layer.firstChild.classList.add('ct-pm');
     };
     const P = popup(copy ? (nd ? '콘텐츠 복사' : '콘텐츠 복사 — 날짜를 고르세요') : isNew ? `콘텐츠 추가 · ${cal}` : `콘텐츠 수정 · ${cal}`, [
-      // 순서 (2026-12-28~): 제목 → 색 → 날짜·시간 → 메모 → 공개 범위(오른쪽에 완료). 담당은 화면에서만 뺌: 새 일정 = 만든 사람, 예전 일정의 값은 그대로 저장
+      // 순서 (2026-12-28~): 제목 → 색 → 날짜(옆에 반복)·시간 → 메모 → 공개 범위(오른쪽에 완료). 담당은 화면에서만 뺌: 새 일정 = 만든 사람, 예전 일정의 값은 그대로 저장
       L('제목', F.title),
       el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
       !twoBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '달력' }), el('div', { className: 'ct-priv-r ct-sub-r' }, twoBtns)]),
-      el('div', {}, [el('span', { className: 'lbl', text: '날짜' }), ndBox]),
+      el('div', { className: 'ct-day-r' }, [el('div', {}, [el('span', { className: 'lbl', text: '날짜' }), ndBox]), dayRows[3]]),
       el('div', { className: 'ct-form' }, [dayRows[0], dayRows[1], dayRows[2]]),
+      dayRows[4],
       L('메모', F.memo),
       el('div', { className: 'ct-two-col' }, [el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
         !okBox ? null : el('div', { className: 'ct-ok-c' }, [el('span', { className: 'lbl', text: '완료' }), okBox])].filter(Boolean)),
       !toBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '공유하기' }), el('div', { className: 'ct-priv-r ct-to-r' }, toBtns)]),
-      dayRows[3],
       L('링크', F.link), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm');

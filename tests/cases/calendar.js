@@ -487,7 +487,7 @@ module.exports = [
       // 매주 월(시작일 요일 자동) + 목, 2일짜리
       await open('주간 릴스', '2027-01-04', '2027-01-05'); await chip('매주').click(); await chip('목').click();
       await pm.locator('.ct-rep-e input').fill('2027-01-14');
-      assert.match(await pm.locator('.ct-rep').innerText(), /총 4개/);
+      assert.match(await pm.locator('.ct-rep').last().innerText(), /총 4개/);
       let r = await save();
       assert.deepEqual(r.map((x) => [x.starts_on, x.ends_on]), [['2027-01-04', '2027-01-05'], ['2027-01-07', '2027-01-08'], ['2027-01-11', '2027-01-12'], ['2027-01-14', '2027-01-15']]);
       const up = (await writes(p, 'crm_settings')).filter((x) => x.op === 'upsert' && x.payload.key === 'content_repeat').pop().payload.value;
@@ -512,7 +512,7 @@ module.exports = [
         await p.locator('.ct-bar', { hasText: '주간 릴스' }).first().click(); await p.waitForTimeout(500);
         const pm = p.locator('.ct-pm');
         await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await pm.locator('.ct-rep-e input').fill(end);
-        assert.match(await pm.locator('.ct-rep').innerText(), /새로 3개/);
+        assert.match(await pm.locator('.ct-rep').last().innerText(), /새로 3개/);
         await pm.locator('.btn.primary').click(); await p.waitForTimeout(700);
         const w = await writes(p, 'content_items'), up = w.filter((x) => x.op === 'update'), ins = w.filter((x) => x.op === 'insert');
         assert.equal(up.length, 1); assert.equal(up[0].payload.starts_on, start); assert.equal(up[0].payload.status, '편집');
@@ -534,7 +534,7 @@ module.exports = [
       assert.equal((await writes(p, 'content_items')).length, 0);
       await p.locator('.ct-bar').first().click(); await p.waitForTimeout(500);
       await p.locator('.ct-rep .chip', { hasText: '매주' }).click(); await p.click('.ct-rep-open'); await p.waitForTimeout(200);
-      assert.equal(await p.locator('.ct-rep input[type=date]').count(), 0); assert.match(await p.locator('.ct-rep').innerText(), /종료일 없이 계속/);
+      assert.equal(await p.locator('.ct-rep input[type=date]').count(), 0); assert.match(await p.locator('.ct-rep').last().innerText(), /종료일 없이 계속/);
       await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(700);
       const ins = (await writes(p, 'content_items')).filter((x) => x.op === 'insert')[0].payload;
       assert.equal(ins[0].starts_on, '2026-12-30'); assert.equal(ins.at(-1).starts_on, '2027-06-16'); assert.equal(ins.length, 25);
@@ -556,7 +556,7 @@ module.exports = [
       assert.deepEqual(p.errors, []); await p.context().close();
       // 삭제: 뒤 일정이 없어도 '이후 반복 모두'로 멈출 수 있음
       p = await go('2027-04-01T10:00:00+09:00', { content_items: its, crm_settings: cs('2027-09-01') });
-      await p.locator('.ct-bar').first().click(); await p.waitForTimeout(500); assert.match(await p.locator('.ct-rep').innerText(), /종료일 없음/);
+      await p.locator('.ct-bar').first().click(); await p.waitForTimeout(500); assert.match(await p.locator('.ct-rep').first().innerText(), /종료일 없음/);
       await p.locator('.ct-pm button', { hasText: /^삭제$/ }).click(); await p.waitForTimeout(400); await p.click('.ct-del-all'); await p.waitForTimeout(500);
       assert.deepEqual((await openW(p))[0].payload.value, {}); assert.deepEqual((await writes(p, 'content_items')).map((x) => [x.op, x.filt.id]), [['delete', ['k1']]]);
       assert.deepEqual(p.errors, []); await p.context().close();
@@ -571,7 +571,7 @@ module.exports = [
         await p.waitForTimeout(800);
         await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
         await p.locator('.ct-grid .ct-bar').nth(1).click(); await p.waitForTimeout(300);
-        await p.waitForTimeout(300); assert.equal(await p.locator('.ct-rep .chip').count(), 0, '이미 반복 묶음이면 다시 반복 설정 못 함'); assert.match(await p.locator('.ct-rep').innerText(), /이미 반복/);
+        await p.waitForTimeout(300); assert.equal(await p.locator('.ct-rep .chip').count(), 0, '이미 반복 묶음이면 다시 반복 설정 못 함'); assert.match(await p.locator('.ct-rep').first().innerText(), /이미 반복/);
         await p.locator('.ct-pm button', { hasText: /^삭제$/ }).click(); await p.waitForTimeout(400);
         await p.locator(btn).click(); await p.waitForTimeout(500);
         const d = (await writes(p, 'content_items')).filter((x) => x.op === 'delete');
@@ -900,7 +900,10 @@ module.exports = [
       const D = '2026-12-10', long = Array.from({ length: 40 }, (_, i) => `메모 ${i + 1}번째 줄`).join('\n');
       await Promise.all([[1360, 800], [390, 700]].map(async ([width, height]) => {
         const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width, height }, data: { content_items: [{ id: 'a', title: '긴 메모', memo: long, status: '기획', starts_on: D, ends_on: D }] } });
-        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual(await p.locator('.ct-pm .lbl').allTextContents(), ['제목', '색', '날짜', '시작', '끝', '시간', '메모', '공개 범위', '완료', '공유하기', '반복', '링크']);
+        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual(await p.locator('.ct-pm .lbl').allTextContents(), ['제목', '색', '날짜', '반복', '시작', '끝', '시간', '메모', '공개 범위', '완료', '공유하기', '링크']);
+        const at = (s, t) => p.locator('.ct-pm ' + s, { hasText: t }).first().boundingBox(); await at('.ct-rep .chip', '매주'); const dn = await at('.ct-nd .chip', '없음'), rn = await at('.ct-rep .chip', '없음'); assert.ok(rn.x > dn.x + dn.width && Math.abs(rn.y - dn.y) < 4, '반복은 날짜 옆');
+        await p.locator('.ct-rep .chip', { hasText: '매주' }).click(); const wk = await at('.ct-rep-w .chip', '월'), de = await p.locator('.ct-form input[type=date]').first().boundingBox(); assert.ok(wk.y > de.y + de.height, '요일은 날짜 아래에 펼쳐짐');
+        assert.ok(await p.evaluate(() => { const b = document.querySelector('.ct-pm .pm-b'); return b.scrollWidth <= b.clientWidth; })); await p.locator('.ct-rep .chip', { hasText: '없음' }).first().click(); assert.equal(await p.locator('.ct-rep-w').count(), 0);
         const box = (s) => p.locator(s).first().boundingBox(), pv = await box('.ct-pm .ct-priv'), okb = await box('.ct-pm .ct-ok'); assert.ok(okb.x > pv.x + pv.width && Math.abs(okb.y - pv.y) < 4, '완료는 공개 범위 오른쪽');
         await p.locator('.ct-tm .chip', { hasText: '시간 설정' }).click(); // 시작·끝 옆에 시간 (모바일은 다음 줄) · 넘치지 않음
         const lay = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), d = [...document.querySelectorAll('.ct-form input[type=date]')].map((e) => e.getBoundingClientRect()), t = r('.ct-form .ct-tm'), b = document.querySelector('.ct-pm .pm-b'); return { side: t.left >= d[1].right, over: b.scrollWidth - b.clientWidth, w: d[0].width }; });
