@@ -895,6 +895,21 @@ module.exports = [
     },
   },
   {
+    name: '콘텐츠 일정 창 메모칸: 긴 메모가 잘리지 않고 다 보임 · 적는 대로 늘어나고 줄이면 줄어듦 · 아래 저장 버튼은 그대로 (데스크톱·모바일)',
+    async run({ browser, base }) {
+      const D = '2026-12-10', long = Array.from({ length: 40 }, (_, i) => `메모 ${i + 1}번째 줄`).join('\n');
+      await Promise.all([[1360, 800], [390, 700]].map(async ([width, height]) => {
+        const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width, height }, data: { content_items: [{ id: 'a', title: '긴 메모', memo: long, status: '기획', starts_on: D, ends_on: D }] } });
+        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual((await p.locator('.ct-pm .lbl').allTextContents()).slice(0, 2), ['제목', '메모'], '열자마자 보이게 제목 바로 아래');
+        const m = () => t.evaluate((e) => ({ cut: e.scrollHeight - e.clientHeight, h: e.offsetHeight })), a = await m(); assert.ok(a.cut <= 1 && a.h > 700, JSON.stringify(a));
+        assert.ok(await p.locator('.ct-pm .pm-f .btn.primary').evaluate((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '저장 버튼이 화면 안에');
+        await t.fill(long + '\n끝\n끝'); const b = await m(); assert.ok(b.cut <= 1 && b.h > a.h);
+        await t.fill('짧게'); const c = await m(); assert.ok(c.cut <= 1 && c.h > 150 && c.h < 320, JSON.stringify(c));
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }));
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });

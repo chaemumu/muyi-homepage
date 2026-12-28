@@ -421,7 +421,7 @@
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = { title: f('input', { value: x.title || '', placeholder: '예: 체험단 브이로그 2편 · 릴스 3개' }), s: f('input', { type: 'date', value: noDay(x) ? '' : x.starts_on }), e: f('input', { type: 'date', value: noDay(x) ? '' : x.ends_on || x.starts_on }),
       owner: f('select', {}, [el('option', { value: '', text: '담당 없음' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === (isNew && !copy ? me : x.owner) }))]),
-      link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 3, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
+      link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 8, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
     const cal = isNew ? curCal() : calName(x); // 새 일정·복사 = 지금 보는 캘린더
     const canAll = cal === ALL_CAL && isMaster; // 다른 직원은 모두에게 일정을 보기·수정만, 공개 범위는 못 바꿈
     let share = cal === ALL_CAL && (copy ? canAll && !!x.share : isAll(x));
@@ -600,7 +600,7 @@
       D.layer.firstChild.classList.add('ct-pm');
     };
     const P = popup(copy ? (nd ? '콘텐츠 복사' : '콘텐츠 복사 — 날짜를 고르세요') : isNew ? `콘텐츠 추가 · ${cal}` : `콘텐츠 수정 · ${cal}`, [
-      L('제목', F.title),
+      L('제목', F.title), L('메모', F.memo),
       el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
       !twoBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '달력' }), el('div', { className: 'ct-priv-r ct-sub-r' }, twoBtns)]),
       !okBox ? null : el('div', {}, [el('span', { className: 'lbl', text: '완료' }), el('div', { className: 'ct-st-row' }, [okBox])]),
@@ -610,9 +610,13 @@
       el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
       !toBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '공유하기' }), el('div', { className: 'ct-priv-r ct-to-r' }, toBtns)]),
       dayRows[3],
-      L('링크', F.link), L('메모', F.memo), err,
+      L('링크', F.link), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm');
+    // 메모칸: 기본 8줄, 길면 내용만큼 늘어나 다 보임 (2026-12-28~). 넘치면 창 안에서 스크롤
+    const mm = F.memo, body = mm.closest('.pm-b'); mm.classList.add('ct-memo');
+    const grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
+    mm.addEventListener('input', grow); grow();
     if (copy && !nd) F.s.focus(); else F.title.focus();
     F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   }

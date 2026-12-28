@@ -156,7 +156,7 @@
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
 .ct-pm{width:min(560px,100%)!important}
-.ct-pm .pm-f .sp{flex:1}
+.ct-pm .pm-f .sp{flex:1}.ct-pm .ct-memo{resize:none;overflow:hidden}
 .ct-pm .fs-btns .chip.on{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface))}
 .ct-rep{display:flex;flex-direction:column;gap:8px}.ct-rep-d{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}.ct-rep-d .chip{padding:0;justify-content:center;text-align:center;min-width:0}.ct-pm .ct-rep .chip.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.ct-rep-e{max-width:200px}.ct-rep-n{font-size:12px;color:var(--t3)}
 .ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.ct-bar .st:empty{display:none}.ct-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ct-tm-r{display:flex;align-items:center;gap:6px}.ct-tm-r .fi{width:auto;min-width:0}.ct-pm [hidden]{display:none!important}.ct-pm .ct-nd .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}.ct-pm .ct-tm .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
@@ -1037,7 +1037,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=18', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=19', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
