@@ -940,6 +940,19 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 색 이름: 기림 캘린더의 색 줄에만 공식 일정·공동작업·미팅·MUYI·MILIK·MUDI · 다른 색과 다른 캘린더는 그대로 · 막대와 일정 창에는 안 보임',
+    async run({ browser, base }) {
+      const D = '2026-12-21', cs = { a: '#D97706', b: '#2563EB', c: '#C026D3', d: '#E11D48', e: '#2563EB', f: '#16A34A', g: '#7C3AED', h: '#71717A' }, it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
+      const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [...'abcdefgh'].map((k) => it(k, '일정' + k)), crm_settings: [['content_color', cs], ['content_cal', { e: '동환' }]].map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); const row = () => p.$$eval('.ct-seg button', (b) => b.map((x) => x.textContent)), go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); };
+      await go('기림'); assert.deepEqual(await row(), ['전체7', '공식 일정1', '공동작업1', '미팅1', 'MUYI1', 'MILIK1', 'MUDI1', '1']);
+      assert.ok(!/공식 일정|공동작업|미팅|MUYI|MILIK|MUDI/.test(await p.locator('.ct-grid').innerText()), '막대에는 없음');
+      await p.locator('.ct-bar', { hasText: '일정b' }).click(); await p.waitForSelector('.ct-pm .ct-cols'); assert.equal(await p.locator('.ct-pm .ct-col[title="파랑"]').count(), 1, '일정 창은 그대로'); await p.keyboard.press('Escape');
+      await go('동환'); assert.deepEqual(await row(), ['전체1', '1']);
+      assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });
@@ -1062,7 +1075,7 @@ module.exports = [
       await p.waitForSelector('.ct-grid');
       const seg = () => p.$$eval('.cg-seg button', (b) => b.map((x) => (x.dataset.c || '') + x.innerText.replace(/\s+/g, ''))), pm = p.locator('.ct-pm'), WORDS = /기획|촬영|편집|업로드|보류|진행 상태/;
       const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(700); }, dot = async (c) => { await p.locator(`.cg-seg button[data-c="${c}"]`).click(); await p.waitForTimeout(700); };
-      assert.deepEqual(await seg(), ['전체3', '#E11D481', '#2563EB2']); assert.equal(await p.locator('.cg-seg button[data-c="#2563EB"]').getAttribute('aria-label'), '파랑');
+      assert.deepEqual(await seg(), ['전체3', '#E11D48공식일정1', '#2563EBMUYI2']); assert.equal(await p.locator('.cg-seg button[data-c="#2563EB"]').getAttribute('aria-label'), 'MUYI');
       await dot('#2563EB'); assert.deepEqual(await p.$$eval('.tl-c b', (b) => b.map((x) => x.innerText)), ['공지', '파란 일']);
       await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.equal(await pm.locator('.ct-col.on').getAttribute('title'), '파랑', '색 탭에서 등록 = 그 색'); await p.locator('.pm-layer .pm-h .icon-btn').click(); await p.waitForTimeout(400);
       await dot('#2563EB'); assert.equal(await p.locator('.ct-grid').count(), 1);
@@ -1092,7 +1105,7 @@ module.exports = [
       assert.ok(!(await p.locator('#contentBody').innerText()).includes('남의 비밀'));
       assert.match(await p.locator('.ct-bar', { hasText: '내 비밀' }).first().innerText(), /🔒/);
       const seg = await p.$$eval('.cg-seg button', (bs) => bs.map((b) => (b.dataset.c || '') + b.innerText.replace(/\s+/g, '')));
-      assert.deepEqual(seg, ['전체4', '#E11D481', '#2563EB1', '#71717A2'], '남의 비밀은 안 셈');
+      assert.deepEqual(seg, ['전체4', '#E11D48공식일정1', '#2563EBMUYI1', '#71717A2'], '남의 비밀은 안 셈');
       const tab = async (c) => { await p.locator(`.cg-seg button[data-c="${c}"]`).click(); await p.waitForTimeout(700); };
       await tab('#E11D48'); assert.deepEqual(await p.$$eval('.tl-c b', (x) => x.map((e) => e.innerText)), ['예전 유튜브']);
       // 다른 사람 담당 일정은 숨기지 못함 · 채널 칸 없음 · 색 바꾸면 색만 저장하고 채널은 그대로
