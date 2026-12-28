@@ -240,6 +240,21 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
 });
 
+// 박람회 중복 신청 막기: 같은 박람회 · 같은 프로그램(source)에 연락처(숫자) 또는 브랜드명(공백·대소문자 무시)이 같으면 중복
+// 진단은 플레이스·인스타 중 1개만 받으므로 종류와 상관없이 1회
+const digits = (v: unknown) => String(v || '').replace(/\D/g, '');
+const normName = (v: unknown) => String(v || '').replace(/\s+/g, '').toLowerCase();
+// deno-lint-ignore no-explicit-any
+async function expoDuplicate(sb: any, source: string, expo: string, phone: unknown, company: unknown): Promise<boolean> {
+  const p = digits(phone), c = normName(company);
+  if (!expo || (!p && !c)) return false;
+  const { data, error } = await sb.from('contacts').select('phone, meta')
+    .eq('source', source).eq('meta->>expo', expo).limit(2000);
+  if (error) { console.error('DUP_CHECK_ERROR', JSON.stringify(error)); return false; } // 확인 실패 시 접수는 막지 않음
+  // deno-lint-ignore no-explicit-any
+  return (data || []).some((r: any) => (p && digits(r.phone) === p) || (c && normName(r.meta?.org) === c));
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -286,6 +301,12 @@ Deno.serve(async (req: Request) => {
       : null;
     const placeUrl = isDiag && /^https?:\/\//i.test(str(place_url, 500)) ? str(place_url, 500) : '';
 
+    // 박람회 신청 전 중복 확인(check:true) — 저장·메일 없이 결과만. 중복이어도 200(모니터 장애 알림 방지)
+    if ((isExpo || isDiag) && body.check === true) {
+      const sbc = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+      return json({ ok: true, duplicate: await expoDuplicate(sbc, source, String(expo || ''), phone, company) });
+    }
+
     if (!name || (!email && !phone)) {
       return json({ error: '이름과 연락처(이메일 또는 전화) 중 하나는 필수입니다' }, 400);
     }
@@ -305,6 +326,11 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
+
+    // 박람회 같은 프로그램 중복 신청: 저장·메일 없이 duplicate 응답(200 — 모니터 장애 알림 방지)
+    if ((isExpo || isDiag) && await expoDuplicate(supabase, source, String(expo || ''), phone, company)) {
+      return json({ ok: false, duplicate: true, error: '이미 신청하신 프로그램입니다' });
+    }
 
     // 업로드된 첨부파일은 비공개 버킷에 있으므로 서명 URL을 발급해 이메일에 담는다.
     // 박람회 이미지는 게시물 작업까지 시간이 걸려 30일, 일반 문의는 7일.
