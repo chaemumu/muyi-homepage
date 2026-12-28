@@ -26,7 +26,7 @@
     const m = Object.fromEntries((b.data || []).map((r) => [r.key, r.value || {}])), g = (k, id) => (m[k] || {})[id];
     items = (a.data || []).filter((x) => {
       if (!(x.starts_on <= day && x.ends_on >= day) || g('content_done', x.id)) return false;
-      const p = g('content_private', x.id), c = g('content_cal', x.id) || BASE_CAL, sh = g('content_share', x.id);
+      const p = g('content_private', x.id), c = String(g('content_cal', x.id) || BASE_CAL).replace('지호2', '지호'), sh = g('content_share', x.id);
       return p ? p === user : c === ALL || c === cal || (Array.isArray(sh) && sh.includes(cal));
     }).map((x) => { const t = g('content_time', x.id), s = (t && t.s) || '', e = (t && t.e) || ''; return { ...x, timed: !!s, end: x.ends_on !== day ? '' : e || (x.starts_on === x.ends_on ? s : '') }; })
       .sort((p, q) => (p.end || '99').localeCompare(q.end || '99'));

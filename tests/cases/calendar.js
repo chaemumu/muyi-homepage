@@ -757,7 +757,7 @@ module.exports = [
       await open(); await pm.locator('.btn', { hasText: '삭제' }).click(); await p.waitForTimeout(300); await p.locator('.ct-un').click(); await p.waitForTimeout(800);
       assert.deepEqual((await set('content_share')).k1, ['동환']); assert.equal(await p.locator('.ct-bar').count(), 0); assert.equal((await items()).filter((w) => w.op === 'delete').length, 0);
       // 새 반복 일정도 만들 때 같이 공유 (한 묶음, 색은 따로)
-      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); await pm.locator('input').first().fill('주간 회의'); await to('채원').click();
+      await p.locator('.ct-two button', { hasText: '캘린더' }).click(); await p.waitForTimeout(700); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); await pm.locator('input').first().fill('주간 회의'); await to('채원').click();
       await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await save();
       const ins = (await items()).filter((w) => w.op === 'insert'), sh = await set('content_share'), ids = Object.keys(sh).filter((k) => k !== 'k1');
       assert.equal(ins.length, 1); assert.equal(ids.length, ins[0].payload.length); assert.ok(ids.length > 5 && ids.every((k) => sh[k].join() === '채원')); const col = await set('content_color'); assert.ok(ids.every((k) => col[k + '@채원']));
@@ -772,7 +772,7 @@ module.exports = [
           crm_settings: [{ key: 'content_share', value: { k1: [self] }, updated_at: 's' }] } });
         await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm').first(), CALS = ['채원', '동환', '기림', '지호'];
         for (const k of CALS) {
-          await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(500); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300);
+          await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(500); if (k === '지호') { await p.locator('.ct-two button', { hasText: '캘린더' }).click(); await p.waitForTimeout(500); } await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300);
           assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k && c !== self), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
         }
         await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500); await p.locator('.ct-bar', { hasText: '촬영' }).click(); await p.waitForTimeout(300);
@@ -839,6 +839,58 @@ module.exports = [
       await p.locator('.mm-card .cs-h').dblclick(); await pv.click(); assert.ok(await on()); assert.ok(await inp.evaluate((e) => e === document.activeElement)); await inp.fill('비밀'); await inp.press('Enter'); await p.waitForTimeout(800);
       let v = await set(); assert.equal(Object.keys(v).filter((k) => /^new/.test(k) && v[k] === 'u1').length, 1); assert.ok(await on(), '이어 적는 동안 유지');
       await inp.press('Escape'); await p.locator('.mm-card .cs-h').dblclick(); assert.ok(!(await on())); await inp.fill('보통'); await inp.press('Enter'); await p.waitForTimeout(800); v = await set(); assert.equal(Object.keys(v).filter((k) => /^new/.test(k)).length, 1);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '지호 캘린더 두 달력: 지호에만 전환 버튼 · 예전 일정은 체크리스트 · 일정·메모 따로 · 공유받은 것은 양쪽 · 창에서 옮기기 · 알림은 둘 다',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title, d = '2026-12-10') => ({ id, title, owner: 'u1', status: '기획', starts_on: d, ends_on: d }), ND = '2000-01-01';
+      const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '남지호' }],
+        content_items: [it('a', '예전 일정'), it('b', '둘째 일정', D), it('c', '공유받음'), it('d', '첫 메모', ND), it('e', '둘째 메모', ND), it('f', '기림 것')],
+        crm_settings: Object.entries({ content_cal: { a: '지호', b: '지호2', d: '지호', e: '지호2' }, content_share: { c: ['지호'] }, content_color: {} }).map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); await p.waitForFunction(() => window.CRM_ALARM);
+      const two = p.locator('.ct-two button'), pm = p.locator('.ct-pm').first(), bars = () => p.$$eval('.ct-grid .ct-bar .tt', (b) => b.map((x) => x.innerText).sort()), mm = () => p.$$eval('.mm-t', (b) => b.map((x) => x.innerText));
+      const go = async (l) => { await l.click(); await p.waitForTimeout(700); }, cal = async () => (await writes(p, 'crm_settings')).filter((w) => (w.filt?.key || w.payload?.key) === 'content_cal').pop()?.payload.value;
+      for (const k of ['채원', '동환', '기림']) { await go(p.locator('.ct-cals button', { hasText: k })); assert.equal(await two.count(), 0, k); }
+      await go(p.locator('.ct-cals button', { hasText: '지호' })); assert.deepEqual(await two.allTextContents(), ['체크리스트', '캘린더']);
+      assert.deepEqual(await bars(), ['공유받음', '예전 일정']); assert.deepEqual(await mm(), ['첫 메모']); assert.equal(await p.locator('.ck-row').count(), 2);
+      await go(two.nth(1)); assert.deepEqual(await bars(), ['공유받음', '둘째 일정']); assert.deepEqual(await mm(), ['둘째 메모']);
+      await go(p.locator('.cal-mbar .icon-btn').last()); assert.ok(await p.locator('.ct-two-r .btn').isVisible()); assert.equal(await p.locator('.ct-two button.on').innerText(), '캘린더', '달을 넘겨도 그대로'); await go(p.locator('.ct-two-r .btn'));
+      // 새 일정·메모는 지금 보는 달력에
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300); assert.equal(await pm.locator('.ct-sub.on').innerText(), '캘린더'); await pm.locator('input').first().fill('새 일정'); await go(pm.locator('.btn.primary'));
+      let v = await cal(); assert.equal(v[Object.keys(v).find((k) => /^new/.test(k))], '지호2');
+      await p.locator('.mm-card .cs-h').dblclick(); await p.locator('.mm-new textarea').fill('메모'); await p.locator('.mm-new textarea').press('Enter'); await p.waitForTimeout(800); v = await cal(); assert.ok(Object.keys(v).filter((k) => /^new/.test(k)).every((k) => v[k] === '지호2'));
+      // 내용만 고치면 달력은 그대로 · 창에서 옮기기
+      const n = (await writes(p, 'crm_settings')).length; await p.locator('.ct-bar', { hasText: '둘째 일정' }).click(); await p.waitForTimeout(300); await pm.locator('textarea').fill('x'); await go(pm.locator('.btn.primary')); assert.equal((await writes(p, 'crm_settings')).length, n);
+      await p.locator('.ct-bar', { hasText: '둘째 일정' }).click(); await p.waitForTimeout(300); await pm.locator('.ct-sub', { hasText: '체크리스트' }).click(); await go(pm.locator('.btn.primary')); assert.equal((await cal()).b, '지호');
+      await p.locator('.ct-bar', { hasText: '공유받음' }).click(); await p.waitForTimeout(300); assert.equal(await pm.locator('.ct-sub').count(), 0); await p.keyboard.press('Escape');
+      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_cal').value.b = '지호2'; window.__n = []; window.Notification = class { constructor(t, o) { window.__n.push(o.body); } static permission = 'granted'; }; localStorage.removeItem('crm-alarm'); });
+      await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.match((await p.evaluate(() => window.__n)).join(), /둘째 일정/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '지호 [체크리스트] 달력: 등록 창 = 색·체크리스트만 · Enter로 다음 줄 · 다 체크하면 완료 · 예전 일정은 원래 창 · [캘린더] 달력은 원래 창',
+    async run({ browser, base }) {
+      const it = (id, title, d, memo = null) => ({ id, title, memo, owner: 'u1', status: '기획', starts_on: d, ends_on: d });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { content_items: [it('a', '예전 일정', '2026-12-10', '그냥 메모'), it('b', '하나 외 1', '2026-12-15', '[x] 하나\n[ ] 둘')],
+        crm_settings: Object.entries({ content_cal: { a: '지호', b: '지호' }, content_done: {}, content_color: {} }).map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); const go = async (l) => { await l.click(); await p.waitForTimeout(700); }, li = p.locator('.li-pm'), rows = li.locator('.li-in'), items = () => writes(p, 'content_items');
+      const set = async (k) => (await writes(p, 'crm_settings')).filter((w) => (w.filt?.key || w.payload?.key) === k).pop()?.payload.value;
+      await go(p.locator('.ct-cals button', { hasText: '지호' })); assert.match(await p.locator('.ck-row', { hasText: '하나' }).innerText(), /1\/2/);
+      // 새로 만들기: 두 번 누른 날짜
+      await p.locator('.ct-day[data-d="2026-12-17"]').dblclick({ position: { x: 40, y: 80 } }); await p.waitForTimeout(400); assert.deepEqual(await li.locator('.lbl').allTextContents(), ['색', '체크리스트']); assert.equal(await li.locator('select, textarea, input[type=date], .ct-priv, .ct-to').count(), 0);
+      await go(li.locator('.btn.primary')); assert.equal((await items()).length, 0, '빈 채로는 저장 안 함');
+      await rows.first().fill('장보기'); await rows.first().press('Enter'); await p.keyboard.type('청소'); await p.keyboard.press('Enter'); assert.equal(await rows.count(), 3); await li.locator('.ct-col').first().click(); await go(li.locator('.btn.primary'));
+      let w = (await items()).pop(); assert.deepEqual([w.op, w.payload.title, w.payload.memo, w.payload.starts_on, w.payload.ends_on], ['insert', '장보기 외 1', '[ ] 장보기\n[ ] 청소', '2026-12-17', '2026-12-17']);
+      const id = Object.keys(await set('content_cal')).find((k) => /^new/.test(k)); assert.equal((await set('content_cal'))[id], '지호'); assert.equal((await set('content_color'))[id], '#E11D48'); assert.equal(await set('content_done'), undefined);
+      // 고치기: 다 체크 → 일정도 완료 · 바뀐 칸만 저장
+      await go(p.locator('.ct-bar', { hasText: '하나' })); assert.equal(await li.locator('.li-row.done').count(), 1); await li.locator('.ck').nth(1).click(); await go(li.locator('.btn.primary'));
+      w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '하나 외 1', memo: '[x] 하나\n[x] 둘' }, 'b']); assert.deepEqual(await set('content_done'), { b: '2026-12-21' });
+      // 예전 일정 · [캘린더] 달력은 원래 창
+      await go(p.locator('.ct-bar', { hasText: '예전 일정' })); assert.equal(await li.count(), 0); assert.equal(await p.locator('.ct-pm textarea').inputValue(), '그냥 메모'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      await go(p.locator('.ct-two button').nth(1)); await go(p.locator('.cal-side .btn.primary')); assert.equal(await li.count(), 0); assert.ok(await p.locator('.ct-pm select').count());
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -1019,20 +1071,23 @@ module.exports = [
     },
   },
   {
-    name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
+    name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · 일정이 많아도 숨기지 않고 모두 펼침',
     async run({ browser, base }) {
       const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
       const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
-        content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스')],
+        content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스'), it('k6', '여섯', null), it('k7', '일곱', null), it('k8', '여덟', null)],
       } });
       await p.waitForTimeout(800);
       await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const col = (sel) => p.$$eval(sel, (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
       const bars = await col('.ct-grid .ct-bar');
       assert.equal(bars['유튜브 영상'], '#E11D48', JSON.stringify(bars)); assert.equal(bars['인스타 피드'], '#C026D3'); assert.equal(bars['채널 없음'], '#71717A'); assert.equal(bars['블로그 글'], '#16A34A');
-      await p.locator('.cal-more').first().evaluate((b) => b.click()); await p.waitForTimeout(300); // 4줄 넘는 날 → +1개 목록
-      const list = await col('.ct-bar.list');
-      assert.equal(list['릴스'], '#EA580C', JSON.stringify(list)); assert.equal(list['유튜브 영상'], '#E11D48');
+      // 한 날에 몇 개든 막대가 다 보이고 겹치지 않음 (데스크톱·모바일)
+      for (const w of [1360, 390]) {
+        await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(300);
+        const r = await p.evaluate(() => { const b = [...document.querySelectorAll('.ct-grid .ct-bar')], wk = b[0].closest('.ct-week').getBoundingClientRect(), t = b.map((x) => x.getBoundingClientRect()).sort((x, y) => x.top - y.top); return { n: b.length, more: document.querySelectorAll('.cal-more').length, inside: t.every((x) => x.height > 0 && x.bottom <= wk.bottom + 0.5), apart: t.every((x, i) => !i || x.top >= t[i - 1].bottom - 0.5) }; });
+        assert.deepEqual(r, { n: 8, more: 0, inside: true, apart: true }, String(w));
+      }
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
