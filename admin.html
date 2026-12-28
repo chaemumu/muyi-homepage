@@ -795,7 +795,7 @@ async function start() {
   $('meEmail').textContent = session.user.email;
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
-  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=2')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
+  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=3')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
   if (!hadLead) routeFromHash();
 }
 
@@ -1155,7 +1155,7 @@ $('forgot').onclick = async () => {
   $('loginMsg').classList.toggle('ok', !error);
   $('loginMsg').textContent = error ? '메일 발송 실패: 잠시 후 다시 시도하세요.' : `${email}이(가) 관리자 계정이면 재설정 메일이 갑니다 (보내는 곳 noreply@muyi.co.kr). 메일의 링크를 눌러주세요.`;
 };
-$('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; $('list').replaceChildren(); start(); };
+$('logout').onclick = async () => { try { sessionStorage.removeItem(MPW_KEY); } catch {} await sb.auth.signOut(); rows = []; openId = null; me = null; window.CRM_ALARM?.tick(); $('list').replaceChildren(); start(); };
 $('q').oninput = (e) => { filter.q = e.target.value; render(); };
 $('chSel').onchange = (e) => { filter.channel = e.target.value; openId = null; render(); };
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };

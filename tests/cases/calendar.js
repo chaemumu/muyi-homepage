@@ -800,15 +800,35 @@ module.exports = [
         content_items: [it('a', '종일'), it('b', '편집 마감'), it('c', '시작만'), it('d', '동환 것'), it('e', '공유받음', '2026-12-20', '2026-12-23'), it('f', '끝냄'), it('g', '남의 비밀'), it('h', '메모', '2000-01-01'), it('i', '내일', '2026-12-22'), it('j', '모두 일정')],
         crm_settings: Object.entries({ content_cal: { d: '동환', e: '채원', j: '모두' }, content_share: { e: ['기림'] }, content_time: { b: { s: '09:00', e: '15:00' }, c: { s: '18:00', e: '' }, f: { s: '15:00', e: '' } }, content_done: { f: D }, content_private: { g: 'u9' } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
       await p.waitForSelector('.ct-grid'); await p.waitForFunction(() => window.CRM_ALARM);
-      await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'default'; static async requestPermission() { return (window.Notification.permission = 'granted'); } }; localStorage.removeItem('crm-alarm'); });
+      await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'default'; static async requestPermission() { return (window.Notification.permission = 'granted'); } close() {} }; localStorage.removeItem('crm-alarm-sent'); localStorage.removeItem('crm-alarm-box'); });
       const got = async () => p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body, n.requireInteraction])), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return got(); };
-      await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.deepEqual(await got(), [], '허용 전엔 안 뜸');
+      await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.deepEqual(await got(), [], '허용 전엔 윈도우 알림 안 뜸'); assert.equal(await p.locator('.al-c b').innerText(), '오늘 할 일 3개', '화면 카드는 허용 없이도'); await p.evaluate(() => { localStorage.removeItem('crm-alarm-sent'); localStorage.removeItem('crm-alarm-box'); return window.CRM_ALARM.tick(); }); await p.evaluate(() => localStorage.removeItem('crm-alarm-sent'));
       await p.locator('.ct-cals button.on').click(); await p.waitForTimeout(700); await p.locator('.ct-al').click(); await p.waitForTimeout(500); assert.ok(!(await p.locator('.ct-al').isVisible()));
       const on = await got(); assert.equal(on.length, 2); assert.equal(on[1][0], '오늘 할 일 3개'); for (const t of ['종일', '공유받음', '모두 일정']) assert.ok(on[1][1].includes(t), t); assert.ok(on.every((n) => n[2] === true), 'X 누를 때까지');
       assert.deepEqual(await at('13:59'), []); assert.deepEqual(await at('14:00'), [['마감 1시간 전 · 편집 마감', '오늘 15:00 마감', true]]); assert.deepEqual(await at('14:20'), [], '한 번만');
       await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_done').value.a = '2026-12-21'; }); const ev = await at('16:00'); assert.equal(ev.length, 1); assert.equal(ev[0][0], '오늘 남은 일 4개', '방금 완료한 것은 빠짐'); assert.ok(!/종일|끝냄|비밀|동환 것|내일|메모/.test(ev[0][1])); assert.deepEqual(await at('16:30'), []);
       assert.equal((await at('17:10'))[0][0], '마감 50분 전 · 시작만');
       assert.equal((await writes(p)).length, 0, 'DB에 아무 것도 안 씀'); assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '캘린더 화면 알림 카드: 켜지 않아도 뜸 · 새로고침해도 남음 · X로 닫힘 · 윈도우 알림과 같이 닫힘 · 누르면 캘린더 · 로그아웃·다음 날엔 사라짐',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
+      const p = await adminPage(browser, base, { hash: '#inbox', now: D + 'T16:05:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [it('a', '정기 회의'), it('b', '편집')], crm_settings: [{ key: 'content_time', value: { b: { s: '16:30', e: '17:00' } }, updated_at: 'x' }] } });
+      const c = p.locator('.al-c'); await c.first().waitFor(); assert.deepEqual((await c.locator('b').allTextContents()).sort(), ['마감 55분 전 · 편집', '오늘 남은 일 2개']);
+      assert.match(await c.filter({ hasText: '남은 일' }).innerText(), /정기 회의/); await p.reload(); await c.first().waitFor(); assert.equal(await c.count(), 2, '새로고침해도 남음');
+      await c.filter({ hasText: '마감' }).locator('.al-x').click(); assert.equal(await c.count(), 1); await p.waitForFunction(() => window.CRM_ALARM); await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.equal(await c.count(), 1, '닫은 것은 다시 안 뜸');
+      // 윈도우 알림과 같이 닫힘 (양쪽 방향)
+      await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(t) { this.t = t; window.__n.push(this); } static permission = 'granted'; close() { this.closed = true; } }; localStorage.removeItem('crm-alarm-sent'); localStorage.removeItem('crm-alarm-box'); return window.CRM_ALARM.tick(true); });
+      assert.equal(await c.count(), 2); await c.filter({ hasText: '마감' }).locator('.al-x').click(); assert.deepEqual(await p.evaluate(() => window.__n.map((n) => [n.t.slice(0, 2), !!n.closed]).sort()), [['마감', true], ['오늘', false]], '카드 X → 윈도우 알림도');
+      await p.evaluate(() => window.__n.find((n) => n.t.startsWith('오늘')).onclose()); assert.equal(await c.count(), 0, '윈도우 알림 X → 카드도');
+      const again = () => p.evaluate(() => { localStorage.removeItem('crm-alarm-sent'); return window.CRM_ALARM.tick(true); });
+      await again(); await c.filter({ hasText: '남은 일' }).locator('.al-t').click(); await p.waitForSelector('.ct-grid'); assert.equal(await c.count(), 1);
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => { const b = document.querySelector('.al-c').getBoundingClientRect(); return !document.elementFromPoint(b.left + 30, b.top + 20).closest('.al-c'); }), '일정 창이 열리면 카드는 뒤로'); await p.keyboard.press('Escape');
+      await p.clock.setFixedTime(new Date('2026-12-22T09:00:00+09:00')); await p.evaluate(() => window.CRM_ALARM.tick()); assert.equal(await c.count(), 0, '다음 날엔 사라짐');
+      await p.clock.setFixedTime(new Date(D + 'T16:05:00+09:00')); await again(); assert.ok(await c.count()); await p.evaluate(() => { me = null; return window.CRM_ALARM.tick(); }); assert.equal(await c.count(), 0, '로그아웃하면 사라짐');
+      assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
@@ -865,7 +885,7 @@ module.exports = [
       const n = (await writes(p, 'crm_settings')).length; await p.locator('.ct-bar', { hasText: '둘째 일정' }).click(); await p.waitForTimeout(300); await pm.locator('textarea').fill('x'); await go(pm.locator('.btn.primary')); assert.equal((await writes(p, 'crm_settings')).length, n);
       await p.locator('.ct-bar', { hasText: '둘째 일정' }).click(); await p.waitForTimeout(300); await pm.locator('.ct-sub', { hasText: '체크리스트' }).click(); await go(pm.locator('.btn.primary')); assert.equal((await cal()).b, '지호');
       await p.locator('.ct-bar', { hasText: '공유받음' }).click(); await p.waitForTimeout(300); assert.equal(await pm.locator('.ct-sub').count(), 0); await p.keyboard.press('Escape');
-      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_cal').value.b = '지호2'; window.__n = []; window.Notification = class { constructor(t, o) { window.__n.push(o.body); } static permission = 'granted'; }; localStorage.removeItem('crm-alarm'); });
+      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_cal').value.b = '지호2'; window.__n = []; window.Notification = class { constructor(t, o) { window.__n.push(o.body); } static permission = 'granted'; }; localStorage.removeItem('crm-alarm-sent'); });
       await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.match((await p.evaluate(() => window.__n)).join(), /둘째 일정/);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
