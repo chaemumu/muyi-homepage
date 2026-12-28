@@ -1071,20 +1071,23 @@ module.exports = [
     },
   },
   {
-    name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · +N개 목록도 같은 색',
+    name: '콘텐츠 탭: 막대 색 = 채널 색 (유튜브 빨강 · 인스타 보라 · 채널 없음 회색) · 일정이 많아도 숨기지 않고 모두 펼침',
     async run({ browser, base }) {
       const it = (id, title, channel) => ({ id, title, channel, status: '기획', starts_on: ym + '10', ends_on: ym + '10' });
       const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
-        content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스')],
+        content_items: [it('k1', '유튜브 영상', '유튜브'), it('k2', '인스타 피드', '인스타'), it('k3', '채널 없음', null), it('k4', '블로그 글', '블로그'), it('k5', '릴스', '숏폼·릴스'), it('k6', '여섯', null), it('k7', '일곱', null), it('k8', '여덟', null)],
       } });
       await p.waitForTimeout(800);
       await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const col = (sel) => p.$$eval(sel, (bs) => Object.fromEntries(bs.map((b) => [b.querySelector('.tt').innerText, b.style.getPropertyValue('--c')])));
       const bars = await col('.ct-grid .ct-bar');
       assert.equal(bars['유튜브 영상'], '#E11D48', JSON.stringify(bars)); assert.equal(bars['인스타 피드'], '#C026D3'); assert.equal(bars['채널 없음'], '#71717A'); assert.equal(bars['블로그 글'], '#16A34A');
-      await p.locator('.cal-more').first().evaluate((b) => b.click()); await p.waitForTimeout(300); // 4줄 넘는 날 → +1개 목록
-      const list = await col('.ct-bar.list');
-      assert.equal(list['릴스'], '#EA580C', JSON.stringify(list)); assert.equal(list['유튜브 영상'], '#E11D48');
+      // 한 날에 몇 개든 막대가 다 보이고 겹치지 않음 (데스크톱·모바일)
+      for (const w of [1360, 390]) {
+        await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(300);
+        const r = await p.evaluate(() => { const b = [...document.querySelectorAll('.ct-grid .ct-bar')], wk = b[0].closest('.ct-week').getBoundingClientRect(), t = b.map((x) => x.getBoundingClientRect()).sort((x, y) => x.top - y.top); return { n: b.length, more: document.querySelectorAll('.cal-more').length, inside: t.every((x) => x.height > 0 && x.bottom <= wk.bottom + 0.5), apart: t.every((x, i) => !i || x.top >= t[i - 1].bottom - 0.5) }; });
+        assert.deepEqual(r, { n: 8, more: 0, inside: true, apart: true }, String(w));
+      }
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
