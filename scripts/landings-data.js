@@ -460,6 +460,17 @@ const ARTICLES = [
     related: [['/local-business#guide-naver-place', '네이버 플레이스 상위노출 가이드'], ['/insights/naver-place-ranking', '네이버 플레이스 상위노출 보장, 믿으면 안 되는 이유'], ['/local-business?biz=fnb', '음식점·식당 마케팅'], ['/local-business#guide', '업종별 마케팅 가이드 전체']],
     brunch: '',
   },
+  {
+    slug: 'marketing-agency-checklist',
+    tags: ['b2b', 'professional'],
+    cat: '팔리는 구조를 설계하는 마케팅',
+    desc: '마케팅 대행사 선정 전에 확인할 7가지 질문. 견적서에서 광고비와 수수료 나누기, 광고 계정 명의, 해지 위약금, 사칭 광고 전화 구별법과 대행사에 보낼 요청서 양식까지.',
+    keywords: '마케팅 대행사 선정,광고 대행사 고르는 법,마케팅 대행사 견적,광고 대행 수수료,광고 대행 계약,전문직 마케팅',
+    date: '2026-12-28', og: 'insight-marketing-agency-checklist',
+    cta: { h: '7가지 질문, 저희에게 먼저 물어보세요', p: '목표에서 거꾸로 세는 퍼널 진단 — 첫 30분 전략 미팅 무료.', href: '/', label: '전략 미팅 신청하기' },
+    related: [['/insights/b2b-marketing-funnel', "광고 리포트에 '클릭'만 있다면"], ['/local-business?biz=pro', '변호사·노무사·세무사 마케팅'], ['/#cases', '마케팅 사례 7건'], ['/studio#kinds', '영상 제작 비용']],
+    brunch: '',
+  },
 ];
 
 // /local-business 한 페이지 안 업종별 화면 — 히어로 탭·?biz=<키> 로 히어로·문제·고객사·사례·폼·가이드가 그 업종 내용으로 바뀜.
