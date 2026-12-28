@@ -822,7 +822,7 @@ module.exports = [
       w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '언젠가 꼭' }, 'n1']);
       // 아이콘: 앞에 붙고 · 바뀌고 · 같은 것을 누르면 빠짐 · 고칠 때도
       await p.locator('.mm-card .cs-h').dblclick(); const pick = (w, n) => w.locator(`.mm-e[title="${n}"]`).first().click(), nw = p.locator('.mm-new'); assert.equal(await nw.locator('.mm-e').count(), 22);
-      const rows = await nw.locator('.mm-e').evaluateAll((b) => Object.values(b.reduce((m, x) => { const y = Math.round(x.getBoundingClientRect().top); m[y] = (m[y] || 0) + 1; return m; }, {}))); assert.deepEqual(rows, [11, 11], '두 줄에 딱 맞게');
+      const rows = await nw.locator('.mm-e').evaluateAll((b) => Object.values(b.reduce((m, x) => { const y = Math.round(x.getBoundingClientRect().top); m[y] = (m[y] || 0) + 1; return m; }, {}))); assert.deepEqual(rows, [11, 11], '두 줄에 딱 맞게'); assert.equal(await nw.locator('.mm-e').nth(10).getAttribute('title'), '하양 하트', '하얀 하트는 윗줄 끝');
       await inp.fill('세무서 가기'); await pick(nw, '관공서'); assert.equal(await inp.inputValue(), '🏛️ 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '💙 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '세무서 가기');
       await pick(nw, '전화'); assert.ok(await inp.evaluate((e) => e === document.activeElement)); await inp.press('Enter'); await p.waitForTimeout(800); assert.equal((await items()).pop().payload[0].title, '📞 세무서 가기'); await inp.press('Escape');
       await p.locator('.mm-t', { hasText: '언젠가' }).click(); await pick(p.locator('.mm-row'), '급한 일'); await ed.press('Enter'); await p.waitForTimeout(500); assert.match((await items()).pop().payload.title, /^🚨 언젠가/);
