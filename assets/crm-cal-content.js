@@ -271,7 +271,7 @@
         const cur = [...ICONS, ...HEARTS].find(([k]) => t.value.startsWith(k))?.[0], body = cur ? t.value.slice(cur.length).trimStart() : t.value;
         t.value = cur === e ? body : `${e} ${body}`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event('input'));
       } }, rich(e)); b.setAttribute('aria-label', n); return b; };
-      return el('div', { className: 'mm-es', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [el('div', {}, ICONS.map(btn)), el('div', {}, HEARTS.map(btn))]); // 눌러도 입력칸 초점이 안 빠지게
+      return el('div', { className: 'mm-es', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [...ICONS, ...HEARTS].map(btn)); // 눌러도 입력칸 초점이 안 빠지게
     };
     const drafts = (S.memoDraft = S.memoDraft || {}); // 적다가 화면이 다시 그려져도 남게
     let adding = false;
