@@ -62,7 +62,7 @@ module.exports = [
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#content' });
       await p.waitForSelector('#contentBody .ct-grid');
-      assert.deepEqual(await p.$$eval('.mi[data-page]', (b) => b.slice(0, 2).map((x) => x.textContent.trim())), ['체험단', '캘린더']);
+      assert.deepEqual(await p.$$eval('.mi[data-page]', (b) => b.slice(0, 2).map((x) => x.textContent.trim())), ['캘린더', '체험단']);
       assert.equal(await p.textContent('.mi.active'), '캘린더'); assert.equal(await p.textContent('#pg-content h1'), '캘린더'); assert.equal(await p.locator('#pg-content .topbar .count, #pg-calendar .topbar .count').count(), 0, '설명 글 없음');
       await p.evaluate(() => localStorage.setItem('crm-cal-tab', 'content'));
       await p.click('.mi[data-page="calendar"]'); await p.waitForSelector('#calBody .cal-seg button.on');
