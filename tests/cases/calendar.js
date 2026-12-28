@@ -444,7 +444,7 @@ module.exports = [
       await p.locator('.cal-seg button', { hasText: '계약' }).first().click(); await p.waitForTimeout(1200);
       assert.ok(await p.locator('.cg-seg button').count() >= 5, '계약 그룹 버튼');
       await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
-      assert.ok(await p.locator('.cg-seg button').count() >= 6, '콘텐츠 진행 상태 버튼');
+      assert.ok(await p.locator('.cg-seg button').count() === 2, '전체 + 쓴 색 하나');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -746,7 +746,7 @@ module.exports = [
       await go('채원'); assert.equal(await p.locator('.ct-bar').count(), 0);
       // 동환: 같은 일정 · 상태도 보임 · 색은 공유한 순간의 색에서 시작해 따로 바뀜
       await go('동환'); assert.equal(await color(), '#2563EB'); await open();
-      assert.match(await pm.innerText(), /진행 상태/); assert.equal(await pm.locator('textarea').inputValue(), '메모1');
+      assert.equal(await pm.locator('textarea').inputValue(), '메모1');
       assert.deepEqual(await pm.locator('.ct-to').evaluateAll((b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '') + (x.disabled ? '-' : ''))), ['채원', '기림*-', '지호*']); assert.ok(await pm.locator('.ct-priv').isDisabled());
       await pm.locator('.ct-col').first().click(); await pm.locator('textarea').fill('메모2'); await pm.locator('input[type=date]').nth(1).fill('2026-12-12'); await pm.locator('.ct-ok').click(); await save();
       const u = (await items()).pop(); assert.equal(u.op, 'update'); assert.equal(u.filt.id, 'k1'); assert.equal(u.payload.memo, '메모2'); assert.equal(u.payload.ends_on, '2026-12-12'); assert.ok((await set('content_done')).k1);
@@ -761,30 +761,6 @@ module.exports = [
       await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await save();
       const ins = (await items()).filter((w) => w.op === 'insert'), sh = await set('content_share'), ids = Object.keys(sh).filter((k) => k !== 'k1');
       assert.equal(ins.length, 1); assert.equal(ids.length, ins[0].payload.length); assert.ok(ids.length > 5 && ids.every((k) => sh[k].join() === '채원')); const col = await set('content_color'); assert.ok(ids.every((k) => col[k + '@채원']));
-      assert.deepEqual(p.errors, []); await p.context().close();
-    },
-  },
-  {
-    name: '캘린더 진행 상태 안 고름: 새 일정은 없음으로 시작 · 고르면 저장 · 다시 누르면 해제 · 상태 탭·집계에 안 나타남 · 예전 일정은 그대로',
-    async run({ browser, base }) {
-      const it = (id, title, status, d) => ({ id, title, status, starts_on: d, ends_on: d });
-      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
-        content_items: [it('k1', '예전 기획', '기획', '2026-12-10'), it('k2', '편집중', '편집', '2026-12-11'), it('k3', '채원 공유', '기획', '2026-12-14')],
-        crm_settings: [['content_nostatus', {}], ['content_cal', { k3: '채원' }], ['content_share', { k3: ['기림'] }]].map(([key, value]) => ({ key, value, updated_at: key })),
-      } });
-      await p.waitForSelector('.ct-grid');
-      const pm = p.locator('.ct-pm').first(), on = () => pm.locator('.ct-st-row .fs-btns .chip.on').allTextContents(), chip = (t) => pm.locator('.ct-st-row .fs-btns .chip', { hasText: t });
-      const seg = () => p.$$eval('.cg-seg button', (b) => b.map((x) => x.innerText.replace(/\s+/g, ''))), nost = async () => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_nostatus').pop()?.payload.value;
-      const open = async (t) => { await p.locator('.ct-bar', { hasText: t }).first().click(); await p.waitForTimeout(400); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(800); };
-      assert.deepEqual(await seg(), ['전체3', '기획1', '촬영0', '편집1', '업로드0', '보류0', '완료0']);
-      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.deepEqual(await on(), []);
-      await pm.locator('input').first().fill('상태 없음'); await save();
-      let v = await nost(); assert.equal(v[Object.keys(v).find((k) => /^new/.test(k))], true); assert.equal((await writes(p, 'content_items')).pop().payload.status, '기획');
-      await open('편집중'); assert.deepEqual(await on(), ['편집']); await chip('편집').click(); assert.deepEqual(await on(), []); await save();
-      assert.equal((await nost()).k2, true); assert.equal((await seg())[3], '편집0'); assert.doesNotMatch(await p.locator('.ct-bar', { hasText: '편집중' }).first().locator('.st').innerText(), /편집/);
-      await open('편집중'); assert.deepEqual(await on(), []); await chip('촬영').click(); await save(); assert.equal((await nost()).k2, false); assert.equal((await writes(p, 'content_items')).pop().payload.status, '촬영');
-      await open('채원 공유'); assert.deepEqual(await on(), [], '채원 일정은 상태를 고른 적이 없음'); await chip('보류').click(); await save(); assert.equal((await nost()).k3, false);
-      await open('예전 기획'); assert.deepEqual(await on(), ['기획']); await save(); assert.ok(!('k1' in (await nost())));
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -827,15 +803,15 @@ module.exports = [
       const names = () => p.$$eval('.ck-row .nm', (b) => b.map((x) => x.innerText)), heads = (s) => p.$$eval(s, (b) => b.map((x) => x.innerText)), pm = p.locator('.ct-pm').first(), items = () => writes(p, 'content_items');
       assert.deepEqual(await names(), ['긴 일', '아침', '저녁']); assert.equal((await heads('.ck-d')).length, 2); assert.deepEqual(await heads('.mm-t'), ['언젠가']); assert.match((await heads('.cg-seg button'))[0], /3$/, '메모는 집계에 안 셈');
       assert.ok(!(await p.locator('.ct-grid').innerText()).includes('언젠가'));
-      // 상태 탭 = 타임라인
-      const tab = async (t) => { await p.locator('.cg-seg button', { hasText: t }).click(); await p.waitForTimeout(700); };
-      await tab('촬영'); assert.equal(await p.locator('.ct-grid').count(), 0); assert.deepEqual(await heads('.tl-c b'), ['아침', '저녁']); assert.match((await heads('.tl-c small'))[0], /09:00~10:00/); assert.equal((await names()).length, 3, '체크리스트는 전부');
-      await tab('보류'); assert.equal(await p.locator('.tl-c').count(), 0); await tab('전체'); assert.equal(await p.locator('.ct-grid').count(), 1);
+      // 색 탭 = 타임라인
+      const tab = async (i) => { await p.locator('.cg-seg button').nth(i).click(); await p.waitForTimeout(700); };
+      await tab(1); assert.equal(await p.locator('.ct-grid').count(), 0); assert.deepEqual(await heads('.tl-c b'), ['긴 일', '아침', '저녁']); assert.match((await heads('.tl-c small'))[1], /09:00~10:00/); assert.equal((await names()).length, 3, '체크리스트는 전부');
+      await tab(0); assert.equal(await p.locator('.ct-grid').count(), 1);
       // 메모: 창 없이 바로 적기 (여러 줄 = 여러 개) · 고치기 · 체크
-      const inp = p.locator('.mm-new textarea'), nost = async () => (await writes(p, 'crm_settings')).filter((x) => (x.payload?.key || x.filt?.key) === 'content_nostatus').pop().payload.value;
+      const inp = p.locator('.mm-new textarea');
       await p.locator('.ck-card .cs-h').dblclick(); assert.ok(await inp.evaluate((e) => e === document.activeElement)); assert.equal(await pm.count(), 0);
       await inp.fill('아이디어'); await inp.press('Enter'); await p.waitForTimeout(800);
-      let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual(w.payload.map((r) => [r.title, r.starts_on, r.ends_on]), [['아이디어', ND, ND]]); assert.ok(Object.values(await nost()).includes(true));
+      let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual(w.payload.map((r) => [r.title, r.starts_on, r.ends_on]), [['아이디어', ND, ND]]);
       assert.equal(await inp.inputValue(), ''); assert.ok(await inp.evaluate((e) => e === document.activeElement), '이어서 바로 적기');
       await inp.fill('하나\n\n둘'); await inp.press('Enter'); await p.waitForTimeout(800); assert.deepEqual((await items()).pop().payload.map((r) => r.title), ['하나', '둘']);
       await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill('');
@@ -858,7 +834,7 @@ module.exports = [
     },
   },
   {
-    name: '콘텐츠 반복 일정 수정: 이 일정만 / 이후 반복 모두 물어봄 · 바뀐 칸만 · 지난 것·완료한 것은 그대로 · 종료일 없는 규칙도 · 상태만 바꾸면 안 물음 · 끌어 옮기기',
+    name: '콘텐츠 반복 일정 수정: 이 일정만 / 이후 반복 모두 물어봄 · 바뀐 칸만 · 지난 것·완료한 것은 그대로 · 종료일 없는 규칙도 · 완료만 바꾸면 안 물음 · 끌어 옮기기',
     async run({ browser, base }) {
       const it = (id, d, x = {}) => ({ id, title: '주간 회의', status: '기획', memo: id, starts_on: d, ends_on: d, ...x }), ids = ['k0', 'k1', 'k2', 'k3', 'k4'];
       const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width: 1360, height: 1300 }, data: {
@@ -868,8 +844,8 @@ module.exports = [
       await p.waitForSelector('.ct-grid');
       const pm = p.locator('.ct-pm').first(), ask = p.locator('.ct-every'), items = async () => (await writes(p, 'content_items')).filter((x) => x.op === 'update'), set = async (k) => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === k).pop()?.payload.value;
       const open = async (n) => { await p.locator('.ck-row', { hasText: '주간 회의' }).nth(n).locator('.ck-t').click(); await p.waitForTimeout(500); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(700); };
-      // 상태만 바꾸면 안 물음
-      await open(2); await pm.locator('.chip', { hasText: '촬영' }).click(); await save(); assert.equal(await ask.count(), 0); assert.equal((await items()).length, 1);
+      // 완료만 바꾸면 안 물음 (체크했다가 다시 해제)
+      await open(2); await pm.locator('.ct-ok').click(); await save(); assert.equal(await ask.count(), 0); assert.equal((await items()).length, 1); await p.locator('.ck-row').nth(2).locator('.ck').click(); await p.waitForTimeout(700);
       // 물음 창을 닫으면 저장 안 함 → 이 일정만
       await open(1); await pm.locator('input.fi').first().fill('팀 회의'); await save(); assert.match(await ask.innerText(), /3개/, 'k1 + 오늘 이후 k2·k3 (완료한 k4 제외)');
       await p.keyboard.press('Escape'); await p.waitForTimeout(400); assert.equal((await items()).length, 1); assert.equal(await pm.count(), 1);
@@ -891,31 +867,33 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 진행 상태는 기림만: 채원·동환·지호는 등록 창·위 탭·목록에 없음 · ✓완료는 됨 · 캘린더를 옮기면 전체 탭부터',
+    name: '캘린더 색 탭: 글씨 없이 이 달에 쓴 색만 · 누르면 그 색 타임라인 · 다시 누르면 달력 · 진행 상태는 어디에도 없음 · 저장된 상태값은 그대로',
     async run({ browser, base }) {
       const it = (id, title, status, d) => ({ id, title, status, starts_on: d, ends_on: d });
       const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
-        content_items: [it('k1', '기림 영상', '편집', '2026-12-10'), it('k2', '지호 일', '기획', '2026-12-11'), it('k3', '공지', '기획', '2026-12-14')],
-        crm_settings: [{ key: 'content_cal', value: { k2: '지호', k3: '모두' }, updated_at: 'a' }],
+        content_items: [it('k1', '영상 하나', '편집', '2026-12-10'), it('k2', '지호 일', '기획', '2026-12-11'), it('k3', '공지', '기획', '2026-12-14'), it('k4', '파란 일', '보류', '2026-12-15')],
+        crm_settings: [['content_cal', { k2: '지호', k3: '모두' }], ['content_color', { k1: '#E11D48', k4: '#2563EB', k3: '#2563EB' }], ['content_done', {}]].map(([key, value]) => ({ key, value, updated_at: key })),
       } });
       await p.waitForSelector('.ct-grid');
-      const seg = () => p.$$eval('.cg-seg button', (b) => b.map((x) => x.innerText.replace(/\s+/g, ''))), pm = p.locator('.ct-pm');
-      const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(700); };
-      assert.deepEqual(await seg(), ['전체2', '기획0', '촬영0', '편집1', '업로드0', '보류0', '완료0'], '모두에게 일정은 상태에 안 셈');
-      await p.locator('.cg-seg button', { hasText: '편집' }).click(); await p.waitForTimeout(700);
-      for (const k of ['채원', '동환', '지호']) {
-        await go(k); assert.match((await seg()).join(), /^전체\d,완료0$/, k); assert.doesNotMatch(await p.locator('#contentBody').innerText(), /기획|촬영|편집|업로드|보류/, k);
-        await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.doesNotMatch(await pm.innerText(), /진행 상태|보류/, k); await p.locator('.pm-layer .pm-h .icon-btn').click(); await p.waitForTimeout(400);
+      const seg = () => p.$$eval('.cg-seg button', (b) => b.map((x) => (x.dataset.c || '') + x.innerText.replace(/\s+/g, ''))), pm = p.locator('.ct-pm'), WORDS = /기획|촬영|편집|업로드|보류|진행 상태/;
+      const go = async (k) => { await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(700); }, dot = async (c) => { await p.locator(`.cg-seg button[data-c="${c}"]`).click(); await p.waitForTimeout(700); };
+      assert.deepEqual(await seg(), ['전체3', '#E11D481', '#2563EB2']); assert.equal(await p.locator('.cg-seg button[data-c="#2563EB"]').getAttribute('aria-label'), '파랑');
+      await dot('#2563EB'); assert.deepEqual(await p.$$eval('.tl-c b', (b) => b.map((x) => x.innerText)), ['공지', '파란 일']);
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.equal(await pm.locator('.ct-col.on').getAttribute('title'), '파랑', '색 탭에서 등록 = 그 색'); await p.locator('.pm-layer .pm-h .icon-btn').click(); await p.waitForTimeout(400);
+      await dot('#2563EB'); assert.equal(await p.locator('.ct-grid').count(), 1);
+      await dot('#E11D48');
+      for (const k of ['채원', '동환', '지호', '기림']) {
+        await go(k); assert.equal(await p.locator('.ct-grid').count(), 1, k); assert.doesNotMatch(await p.locator('#contentBody').innerText(), WORDS, k);
+        await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.doesNotMatch(await pm.innerText(), WORDS, k); await p.locator('.pm-layer .pm-h .icon-btn').click(); await p.waitForTimeout(400);
       }
-      await p.locator('.ct-bar', { hasText: '지호 일' }).first().click(); await p.waitForTimeout(400);
+      await p.locator('.ct-bar', { hasText: '영상 하나' }).first().click(); await p.waitForTimeout(400); assert.doesNotMatch(await pm.innerText(), WORDS);
       await pm.locator('.ct-ok').click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(700);
-      assert.ok((await writes(p, 'crm_settings')).some((x) => x.payload?.key === 'content_done' && x.payload.value.k2)); assert.equal((await writes(p, 'content_items')).pop().payload.status, '기획');
-      await go('기림'); assert.equal((await seg()).length, 7); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); assert.match(await pm.innerText(), /진행 상태/);
+      assert.equal((await writes(p, 'content_items')).pop().payload.status, '편집', '저장된 상태값은 그대로'); assert.equal((await writes(p, 'crm_settings')).filter((x) => /nostatus/.test(x.payload?.key || x.filt?.key)).length, 0);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
-    name: '콘텐츠 탭: 채널 대신 색 고르기 · 진행 상태 탭(완료 따로) · 나만 보기는 만든 사람 화면에만 · 예전 채널 값은 그대로',
+    name: '콘텐츠 탭: 채널 대신 색 고르기 · 색 탭 · 나만 보기는 만든 사람 화면에만 · 예전 채널 값은 그대로',
     async run({ browser, base }) {
       const it = (id, title, status, x = {}) => ({ id, title, channel: null, status, starts_on: '2026-12-10', ends_on: '2026-12-10', ...x });
       const p = await adminPage(browser, base, { hash: '#calendar', now: '2026-12-21T10:00:00+09:00', data: {
@@ -928,26 +906,25 @@ module.exports = [
       assert.deepEqual(await bars(), { '예전 유튜브': '#E11D48', '끝난 것': '#71717A', '파란 것': '#2563EB', '내 비밀': '#71717A' });
       assert.ok(!(await p.locator('#contentBody').innerText()).includes('남의 비밀'));
       assert.match(await p.locator('.ct-bar', { hasText: '내 비밀' }).first().innerText(), /🔒/);
-      const seg = await p.$$eval('.cg-seg button', (bs) => bs.map((b) => b.innerText.replace(/\s+/g, '')));
-      assert.deepEqual(seg, ['전체4', '기획1', '촬영1', '편집1', '업로드0', '보류0', '완료1']);
-      const tab = async (t) => { await p.locator('.cg-seg button', { hasText: t }).click(); await p.waitForTimeout(700); };
-      await tab('편집'); assert.deepEqual(await p.$$eval('.tl-c b', (x) => x.map((e) => e.innerText)), ['예전 유튜브']);
+      const seg = await p.$$eval('.cg-seg button', (bs) => bs.map((b) => (b.dataset.c || '') + b.innerText.replace(/\s+/g, '')));
+      assert.deepEqual(seg, ['전체4', '#E11D481', '#2563EB1', '#71717A2'], '남의 비밀은 안 셈');
+      const tab = async (c) => { await p.locator(`.cg-seg button[data-c="${c}"]`).click(); await p.waitForTimeout(700); };
+      await tab('#E11D48'); assert.deepEqual(await p.$$eval('.tl-c b', (x) => x.map((e) => e.innerText)), ['예전 유튜브']);
       // 다른 사람 담당 일정은 숨기지 못함 · 채널 칸 없음 · 색 바꾸면 색만 저장하고 채널은 그대로
       await p.locator('.tl-c').first().click(); await p.waitForTimeout(400);
       const pm = p.locator('.ct-pm');
-      assert.ok(await pm.locator('.ct-priv').isDisabled()); assert.ok(!/채널/.test(await pm.innerText())); assert.match(await pm.innerText(), /진행 상태/);
+      assert.ok(await pm.locator('.ct-priv').isDisabled()); assert.ok(!/채널/.test(await pm.innerText()));
       await pm.locator('.ct-col[title="초록"]').click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
       const set = async (id) => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === id || x.payload?.key === id);
       assert.deepEqual((await set('content_color')).pop().payload.value, { k5: '#2563EB', k1: '#16A34A' });
       assert.equal((await writes(p, 'content_items')).pop().payload.channel, '유튜브'); assert.equal((await set('content_private')).length, 0);
-      await tab('완료'); assert.deepEqual(await p.$$eval('.tl-c b', (x) => x.map((e) => e.innerText)), ['끝난 것']);
-      // 새 일정: 상태 탭에서 열면 그 상태 · 색 + 나만 보기 저장
-      await tab('촬영'); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400);
+      // 새 일정: 색 + 나만 보기 저장
+      await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400);
       await pm.locator('input').first().fill('개인 촬영'); await pm.locator('.ct-col[title="보라"]').click(); await pm.locator('.ct-priv').click();
       assert.match(await pm.innerText(), /다른 직원 화면에는 보이지 않습니다/);
       await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
       const ins = (await writes(p, 'content_items')).filter((x) => x.op === 'insert'); assert.equal(ins.length, 1);
-      assert.equal(ins[0].payload.status, '촬영'); assert.equal(ins[0].payload.channel, null); assert.equal(ins[0].payload.owner, 'u1');
+      assert.equal(ins[0].payload.status, '기획'); assert.equal(ins[0].payload.channel, null); assert.equal(ins[0].payload.owner, 'u1');
       const pv = (await set('content_private')).pop().payload.value, nid = Object.keys(pv).find((k) => /^new/.test(k));
       assert.deepEqual(pv, { k2: 'u1', k3: 'zz', [nid]: 'u1' }); assert.equal((await set('content_color')).pop().payload.value[nid], '#7C3AED');
       assert.deepEqual(p.errors, []); await p.context().close();
@@ -972,7 +949,7 @@ module.exports = [
     },
   },
   {
-    name: '콘텐츠 탭: 완료는 단계와 따로(✓편집) · 체크리스트로 일정마다 완료/해제 · 칸 클릭으로는 색칠·완료 안 됨 · 업로드 완료 → 업로드 표시',
+    name: '콘텐츠 탭: 완료 표시(✓) · 체크리스트로 일정마다 완료/해제 · 칸 클릭으로는 색칠·완료 안 됨 · 예전 상태값은 그대로',
     async run({ browser, base }) {
       const it = (id, title, status, s, e, channel = '유튜브') => ({ id, title, channel, status, starts_on: ym + s, ends_on: ym + e });
       const p = await adminPage(browser, base, { hash: '#calendar', now: ym + '20T10:00:00+09:00', data: {
@@ -982,10 +959,9 @@ module.exports = [
       await p.waitForTimeout(800);
       await p.click('.mi[data-page="content"]'); await p.waitForTimeout(1200);
       const bar = (t) => p.locator('.ct-grid .ct-bar', { hasText: t }).first();
-      assert.equal((await bar('편집 끝난 영상').locator('.st').innerText()).trim(), '✓편집');
+      assert.equal((await bar('편집 끝난 영상').locator('.st').innerText()).trim(), '✓');
       assert.ok(await bar('편집 끝난 영상').evaluate((b) => b.classList.contains('done')), '완료 = 흐리게');
-      assert.equal((await bar('올린 글').locator('.st').innerText()).trim(), '업로드');
-      assert.ok(!(await bar('올린 글').evaluate((b) => b.classList.contains('done'))), '업로드 단계는 완료가 아님');
+      assert.ok(!(await bar('올린 글').evaluate((b) => b.classList.contains('done'))), '완료 아님');
       const side = await p.$$eval('.ck-row .nm', (bs) => bs.map((b) => b.innerText));
       assert.deepEqual(side, ['편집 끝난 영상', '오늘 끝 카드', '긴 작업', '올린 글']); assert.equal(await p.locator('.cs-h .n').innerText(), '1/4');
       const dn = async () => (await writes(p, 'crm_settings')).filter((x) => (x.payload?.key || x.filt?.key) === 'content_done');
@@ -997,10 +973,8 @@ module.exports = [
       assert.deepEqual((await dn()).pop().payload.value, { k1: ym + '06', k2: ym + '20' }); assert.ok(await row('오늘 끝 카드').evaluate((b) => b.classList.contains('done')));
       await row('오늘 끝 카드').locator('.ck').click(); await row('긴 작업').locator('.ck').click(); await p.waitForTimeout(1200); // 연달아 눌러도 둘 다 저장
       assert.deepEqual((await dn()).pop().payload.value, { k1: ym + '06', k3: ym + '20' });
-      // 콘텐츠 창: 단계 칩 '업로드' · [✓ 완료] 켜짐
+      // 콘텐츠 창: [✓ 완료] 켜짐
       await bar('편집 끝난 영상').click(); await p.waitForTimeout(400);
-      const chips = await p.$$eval('.ct-pm .fs-btns .chip', (bs) => bs.map((b) => b.innerText));
-      assert.ok(chips.includes('업로드') && !chips.includes('업로드 완료'), JSON.stringify(chips));
       assert.ok(await p.locator('.ct-pm .ct-ok.on').count(), '완료 체크 켜져 있음');
       await p.locator('.ct-pm .ct-ok').click(); await p.locator('.ct-pm button', { hasText: '저장' }).click(); await p.waitForTimeout(800);
       assert.ok(!('k1' in (await dn()).pop().payload.value));

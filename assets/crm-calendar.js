@@ -161,6 +161,7 @@
 .cg-tbl td.ok{color:var(--green)}
 .cg-seg button{display:inline-flex;align-items:center;gap:6px}
 .cg-seg button i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ct-seg button i{width:14px;height:14px}
 .cg-seg button .n{font-size:11px;font-weight:700;color:var(--t3)}
 .cg-wrap{max-height:520px;overflow:auto}
 .cg-tbl td{font-size:13px}
@@ -559,7 +560,6 @@
   // 마감 연장 → 마감일을 +14일로 옮김 (2026-11-24~, 예전엔 2차마감을 따로 만들었음). 리뷰노트가 참여자 전원에게 연장 연락을 보내므로,
   // 이미 글을 올린(해당 없는) 블로거에게 보낼 안내 문자를 바로 연다 (문자는 알리고 연동 후 발송)
   const CH = [['유튜브', '#E11D48'], ['인스타', '#C026D3'], ['숏폼·릴스', '#EA580C'], ['영상', '#2563EB'], ['블로그', '#16A34A'], ['기타', '#71717A']];
-  const CST = ['기획', '촬영', '편집', '업로드 완료', '보류'];
   const EXTEND_DAYS = 14;
   async function extendClose(e) {
     const due = addDays(e.due, EXTEND_DAYS);
@@ -1106,6 +1106,6 @@
   }
 
   // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
-  const CRM_CAL = { CH, CST, DOW, S, dayNum, dowRow, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
+  const CRM_CAL = { CH, DOW, S, dayNum, dowRow, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
