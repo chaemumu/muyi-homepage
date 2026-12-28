@@ -812,6 +812,20 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 끌어 옮기기: 막대가 마우스를 따라오고 원래 막대는 흐려짐 · 놓으면 사라짐 · 그냥 누르면 안 생김',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { content_items: [{ id: 'k1', title: '촬영', status: '기획', starts_on: '2026-12-08', ends_on: '2026-12-09' }] } });
+      await p.waitForSelector('.ct-grid'); await p.waitForTimeout(300);
+      const a = await p.locator('.ct-bar', { hasText: '촬영' }).boundingBox(), b = await p.locator('.ct-day[data-d="2026-12-17"]').boundingBox(), g = p.locator('body > .ct-bar.ghost');
+      await p.mouse.move(a.x + 20, a.y + 8); await p.mouse.down(); assert.equal(await g.count(), 0);
+      for (const [x, y] of [[a.x + 120, a.y + 60], [b.x + 40, b.y + b.height - 20]]) { await p.mouse.move(x, y, { steps: 5 }); const r = await g.evaluate((e) => ({ x: e.offsetParent, l: parseFloat(getComputedStyle(e).left), r: e.getBoundingClientRect() })); assert.ok(Math.abs(r.r.left - (x - 20)) < 6 && Math.abs(r.r.top - (y - 8)) < 6 && Math.abs(r.r.width - a.width) < 6, JSON.stringify([r, x, y, a])); }
+      assert.equal(await p.locator('.ct-grid .ct-bar.lift').count(), 1); assert.equal(await p.locator('.ct-day.pick').count(), 2);
+      await p.mouse.up(); await p.waitForTimeout(700); assert.equal(await g.count(), 0); assert.equal(await p.locator('.ct-bar.lift').count(), 0);
+      assert.equal((await writes(p, 'content_items')).pop().payload.starts_on, '2026-12-17');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });

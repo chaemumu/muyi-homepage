@@ -198,7 +198,7 @@
         const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : isAll(x) ? ' · 모두에게' : sharedTo(x).length ? ` · 공유 ${[calName(x), ...sharedTo(x)].join('·')}` : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${tmTxt(x) ? ' ' + tmTxt(x) : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
           [el('span', { className: 'st', text: icon(x) + (ok ? '✓' : '') }), el('span', { className: 'tt' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title))]);
         bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x));
-        bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
+        bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { bar, x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
         bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
         row.append(bar);
       });
@@ -209,9 +209,10 @@
     function paintSel() { const [a, b] = sel ? [sel.a, sel.b].sort() : ['', '']; allCells().forEach((c) => c.classList.toggle('pick', !!sel && c.dataset.d >= a && c.dataset.d <= b)); }
     // 막대 옮기기
     let mv = null, mvJustMoved = false;
+    function dropGhost() { S.ctGhost?.remove(); S.ctGhost = null; document.querySelectorAll('.ct-bar.lift').forEach((b) => b.classList.remove('lift')); }
     function paintMove() { if (!mv) return; const delta = dayDiff(mv.to, mv.grab), a = addDays(mv.x.starts_on, delta), b = addDays(mv.x.ends_on, delta); if (delta) mv.moved = true; allCells().forEach((c) => c.classList.toggle('pick', mv.moved && c.dataset.d >= a && c.dataset.d <= b)); }
     const up = async () => {
-      grid.classList.remove('dragging');
+      grid.classList.remove('dragging'); dropGhost();
       // 한 칸만 누름 = 아무 일 없음(두 번 클릭 = 등록), 여러 날을 끌면 = 등록 창
       if (sel) { const [a, b] = [sel.a, sel.b].sort(); sel = null; paintSel(); if (a !== b) itemModal({ starts_on: a, ends_on: b }); return; }
       if (mv) {
@@ -231,7 +232,20 @@
     };
     document.removeEventListener('pointerup', S.ctUp || (() => {})); S.ctUp = up; document.addEventListener('pointerup', up);
     // 막대를 4px 넘게 움직이면 그때부터 끌기 (그냥 누르면 수정 창)
-    const moveStart = (e) => { if (mv && !grid.classList.contains('dragging') && Math.hypot(e.clientX - mv.x0, e.clientY - mv.y0) > 4) grid.classList.add('dragging'); };
+    // 끄는 동안 막대 복사본이 마우스를 따라오고 원래 막대는 흐려짐
+    dropGhost();
+    const moveStart = (e) => {
+      if (!mv) return;
+      if (!grid.classList.contains('dragging')) { if (Math.hypot(e.clientX - mv.x0, e.clientY - mv.y0) <= 4) return; grid.classList.add('dragging'); }
+      if (!S.ctGhost) {
+        const r = mv.bar.getBoundingClientRect(), g = S.ctGhost = mv.bar.cloneNode(true); mv.bar.classList.add('lift');
+        g.classList.add('ghost'); g.removeAttribute('title'); g.setAttribute('aria-hidden', 'true'); g.style.gridColumn = g.style.gridRow = ''; g.style.left = g.style.top = '100px'; g.style.width = '100px'; document.body.append(g);
+        const t = g.getBoundingClientRect(), k = t.width / 100 || 1; // 화면 확대(html zoom)만큼 나눠서 놓음
+        Object.assign(mv, { k, ox: mv.x0 - r.left, oy: mv.y0 - r.top }); g.style.width = r.width / k + 'px'; g.style.height = r.height / k + 'px';
+      }
+      S.ctGhost.style.left = (e.clientX - mv.ox) / mv.k + 'px'; S.ctGhost.style.top = (e.clientY - mv.oy) / mv.k + 'px';
+    };
+    document.removeEventListener('pointercancel', S.ctCancel || (() => {})); S.ctCancel = () => { dropGhost(); mv = null; sel = null; grid.classList.remove('dragging'); allCells().forEach((c) => c.classList.remove('pick')); }; document.addEventListener('pointercancel', S.ctCancel);
     document.removeEventListener('pointermove', S.ctMove || (() => {})); S.ctMove = moveStart; document.addEventListener('pointermove', moveStart);
     const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
     function dayList(d) {
