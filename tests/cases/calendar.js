@@ -890,7 +890,7 @@ module.exports = [
       w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '하나 외 1', memo: '[x] 하나\n[x] 둘' }, 'b']); assert.deepEqual(await set('content_done'), { b: '2026-12-21' });
       // 예전 일정 · [캘린더] 달력은 원래 창
       await go(p.locator('.ct-bar', { hasText: '예전 일정' })); assert.equal(await li.count(), 0); assert.equal(await p.locator('.ct-pm textarea').inputValue(), '그냥 메모'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-      await go(p.locator('.ct-two button').nth(1)); await go(p.locator('.cal-side .btn.primary')); assert.equal(await li.count(), 0); assert.ok(await p.locator('.ct-pm select').count());
+      await go(p.locator('.ct-two button').nth(1)); await go(p.locator('.cal-side .btn.primary')); assert.equal(await li.count(), 0); assert.equal(await p.locator('.ct-pm .ct-tm').count(), 1);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -900,7 +900,11 @@ module.exports = [
       const D = '2026-12-10', long = Array.from({ length: 40 }, (_, i) => `메모 ${i + 1}번째 줄`).join('\n');
       await Promise.all([[1360, 800], [390, 700]].map(async ([width, height]) => {
         const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width, height }, data: { content_items: [{ id: 'a', title: '긴 메모', memo: long, status: '기획', starts_on: D, ends_on: D }] } });
-        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual((await p.locator('.ct-pm .lbl').allTextContents()).slice(0, 2), ['제목', '메모'], '열자마자 보이게 제목 바로 아래');
+        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual(await p.locator('.ct-pm .lbl').allTextContents(), ['제목', '색', '날짜', '시작', '끝', '시간', '메모', '공개 범위', '완료', '공유하기', '반복', '링크']);
+        const box = (s) => p.locator(s).first().boundingBox(), pv = await box('.ct-pm .ct-priv'), okb = await box('.ct-pm .ct-ok'); assert.ok(okb.x > pv.x + pv.width && Math.abs(okb.y - pv.y) < 4, '완료는 공개 범위 오른쪽');
+        await p.locator('.ct-tm .chip', { hasText: '시간 설정' }).click(); // 시작·끝 옆에 시간 (모바일은 다음 줄) · 넘치지 않음
+        const lay = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), d = [...document.querySelectorAll('.ct-form input[type=date]')].map((e) => e.getBoundingClientRect()), t = r('.ct-form .ct-tm'), b = document.querySelector('.ct-pm .pm-b'); return { side: t.left >= d[1].right, over: b.scrollWidth - b.clientWidth, w: d[0].width }; });
+        assert.equal(lay.side, width > 720); assert.ok(lay.over <= 0 && lay.w > 110, JSON.stringify(lay)); await p.locator('.ct-tm .chip', { hasText: '없음' }).click();
         const m = () => t.evaluate((e) => ({ cut: e.scrollHeight - e.clientHeight, h: e.offsetHeight })), a = await m(); assert.ok(a.cut <= 1 && a.h > 700, JSON.stringify(a));
         assert.ok(await p.locator('.ct-pm .pm-f .btn.primary').evaluate((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '저장 버튼이 화면 안에');
         await t.fill(long + '\n끝\n끝'); const b = await m(); assert.ok(b.cut <= 1 && b.h > a.h);

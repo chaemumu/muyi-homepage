@@ -598,14 +598,15 @@
       D.layer.firstChild.classList.add('ct-pm');
     };
     const P = popup(copy ? (nd ? '콘텐츠 복사' : '콘텐츠 복사 — 날짜를 고르세요') : isNew ? `콘텐츠 추가 · ${cal}` : `콘텐츠 수정 · ${cal}`, [
-      L('제목', F.title), L('메모', F.memo),
+      // 순서 (2026-12-28~): 제목 → 색 → 날짜·시간 → 메모 → 공개 범위(오른쪽에 완료). 담당은 화면에서만 뺌: 새 일정 = 만든 사람, 예전 일정의 값은 그대로 저장
+      L('제목', F.title),
       el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
       !twoBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '달력' }), el('div', { className: 'ct-priv-r ct-sub-r' }, twoBtns)]),
-      !okBox ? null : el('div', {}, [el('span', { className: 'lbl', text: '완료' }), el('div', { className: 'ct-st-row' }, [okBox])]),
       el('div', {}, [el('span', { className: 'lbl', text: '날짜' }), ndBox]),
-      el('div', { className: 'ct-form' }, [dayRows[0], dayRows[1], L('담당', F.owner)]),
-      dayRows[2],
-      el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
+      el('div', { className: 'ct-form' }, [dayRows[0], dayRows[1], dayRows[2]]),
+      L('메모', F.memo),
+      el('div', { className: 'ct-two-col' }, [el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
+        !okBox ? null : el('div', { className: 'ct-ok-c' }, [el('span', { className: 'lbl', text: '완료' }), okBox])].filter(Boolean)),
       !toBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '공유하기' }), el('div', { className: 'ct-priv-r ct-to-r' }, toBtns)]),
       dayRows[3],
       L('링크', F.link), err,
