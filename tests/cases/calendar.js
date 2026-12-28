@@ -809,12 +809,12 @@ module.exports = [
       await tab(0); assert.equal(await p.locator('.ct-grid').count(), 1);
       // 메모: 창 없이 바로 적기 (여러 줄 = 여러 개) · 고치기 · 체크
       const inp = p.locator('.mm-new textarea');
-      await p.locator('.ck-card .cs-h').dblclick(); assert.ok(await inp.evaluate((e) => e === document.activeElement)); assert.equal(await pm.count(), 0);
+      assert.ok(!(await inp.isVisible())); await p.locator('.mm-card .cs-h').dblclick(); await inp.press('Escape'); assert.ok(!(await inp.isVisible()), 'Esc = 닫힘'); await p.locator('.mm-list').dblclick({ position: { x: 200, y: 58 } }); assert.ok(await inp.evaluate((e) => e === document.activeElement)); assert.equal(await pm.count(), 0);
       await inp.fill('아이디어'); await inp.press('Enter'); await p.waitForTimeout(800);
       let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual(w.payload.map((r) => [r.title, r.starts_on, r.ends_on]), [['아이디어', ND, ND]]);
       assert.equal(await inp.inputValue(), ''); assert.ok(await inp.evaluate((e) => e === document.activeElement), '이어서 바로 적기');
       await inp.fill('하나\n\n둘'); await inp.press('Enter'); await p.waitForTimeout(800); assert.deepEqual((await items()).pop().payload.map((r) => r.title), ['하나', '둘']);
-      await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill('');
+      await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill(''); await p.locator('.ck-card h3').click(); assert.ok(!(await inp.isVisible()), '비우고 벗어나면 닫힘');
       await p.locator('.mm-t', { hasText: '언젠가' }).click(); const ed = p.locator('.mm-row textarea'); await ed.fill('언젠가 꼭'); await ed.press('Enter'); await p.waitForTimeout(500);
       w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '언젠가 꼭' }, 'n1']);
       const go = () => p.locator('.mm-row', { hasText: '언젠가' }).locator('.mm-go').click();
