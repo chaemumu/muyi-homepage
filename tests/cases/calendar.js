@@ -783,6 +783,16 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 메모: 완료하면 맨 아래로 · 해제하면 다시 위로',
+    async run({ browser, base }) {
+      const it = (id, title) => ({ id, title, status: '기획', starts_on: '2000-01-01', ends_on: '2000-01-01', created_at: '2026-12-0' + id[1] });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { content_items: [it('n1', '끝냄'), it('n2', '가'), it('n3', '나')], crm_settings: [{ key: 'content_done', value: { n1: '2026-12-20' }, updated_at: 'a' }] } });
+      await p.waitForSelector('.ct-grid'); const t = () => p.$$eval('.mm-t', (b) => b.map((x) => x.innerText)), ck = async (n) => { await p.locator('.mm-row', { hasText: n }).locator('.ck').click(); await p.waitForTimeout(700); };
+      assert.deepEqual(await t(), ['가', '나', '끝냄']); await ck('가'); assert.deepEqual(await t(), ['나', '끝냄', '가']); await ck('끝냄'); assert.deepEqual(await t(), ['끝냄', '나', '가']);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });
@@ -873,7 +883,7 @@ module.exports = [
       const pm = p.locator('.ct-pm').first(), ask = p.locator('.ct-every'), items = async () => (await writes(p, 'content_items')).filter((x) => x.op === 'update'), set = async (k) => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === k).pop()?.payload.value;
       const open = async (n) => { await p.locator('.ck-row', { hasText: '주간 회의' }).nth(n).locator('.ck-t').click(); await p.waitForTimeout(500); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(700); };
       // 완료만 바꾸면 안 물음 (체크했다가 다시 해제)
-      await open(2); await pm.locator('.ct-ok').click(); await save(); assert.equal(await ask.count(), 0); assert.equal((await items()).length, 1); await p.locator('.ck-row').nth(2).locator('.ck').click(); await p.waitForTimeout(700);
+      await open(2); await pm.locator('.ct-ok').click(); await save(); assert.equal(await ask.count(), 0); assert.equal((await items()).length, 1); await p.locator('.ck-row').last().locator('.ck').click(); await p.waitForTimeout(700);
       // 물음 창을 닫으면 저장 안 함 → 이 일정만
       await open(1); await pm.locator('input.fi').first().fill('팀 회의'); await save(); assert.match(await ask.innerText(), /3개/, 'k1 + 오늘 이후 k2·k3 (완료한 k4 제외)');
       await p.keyboard.press('Escape'); await p.waitForTimeout(400); assert.equal((await items()).length, 1); assert.equal(await pm.count(), 1);
@@ -991,7 +1001,7 @@ module.exports = [
       assert.ok(await bar('편집 끝난 영상').evaluate((b) => b.classList.contains('done')), '완료 = 흐리게');
       assert.ok(!(await bar('올린 글').evaluate((b) => b.classList.contains('done'))), '완료 아님');
       const side = await p.$$eval('.ck-row .nm', (bs) => bs.map((b) => b.innerText));
-      assert.deepEqual(side, ['편집 끝난 영상', '오늘 끝 카드', '긴 작업', '올린 글']); assert.equal(await p.locator('.cs-h .n').innerText(), '1/4');
+      assert.deepEqual(side, ['오늘 끝 카드', '긴 작업', '올린 글', '편집 끝난 영상']); assert.equal(await p.locator('.cs-h .n').innerText(), '1/4');
       const dn = async () => (await writes(p, 'crm_settings')).filter((x) => (x.payload?.key || x.filt?.key) === 'content_done');
       // 칸 빈 곳 클릭 → 아무 것도 저장 안 함
       await p.locator('.ct-day[data-d="' + ym + '12"]').click({ position: { x: 6, y: 6 } }); await p.waitForTimeout(700);
@@ -999,6 +1009,7 @@ module.exports = [
       const row = (t) => p.locator('.ck-row', { hasText: t });
       await row('오늘 끝 카드').locator('.ck').click(); await p.waitForTimeout(700);
       assert.deepEqual((await dn()).pop().payload.value, { k1: ym + '06', k2: ym + '20' }); assert.ok(await row('오늘 끝 카드').evaluate((b) => b.classList.contains('done')));
+      assert.deepEqual(await p.$$eval('.ck-list > .ck-end, .ck-list > .ck-end ~ .ck-row', (b) => b.map((x) => (x.querySelector('.nm') || x).innerText)), ['완료', '편집 끝난 영상', '오늘 끝 카드'], '완료 = 맨 아래 묶음');
       await row('오늘 끝 카드').locator('.ck').click(); await row('긴 작업').locator('.ck').click(); await p.waitForTimeout(1200); // 연달아 눌러도 둘 다 저장
       assert.deepEqual((await dn()).pop().payload.value, { k1: ym + '06', k3: ym + '20' });
       // 콘텐츠 창: [✓ 완료] 켜짐
