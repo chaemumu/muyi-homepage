@@ -282,7 +282,7 @@
           x.title = v; txt.textContent = (icon(x) ? icon(x) + ' ' : '') + v; t.replaceWith(txt);
         };
         const t = area(x.title, () => end(true)); t.setAttribute('aria-label', '메모 수정');
-        t.addEventListener('blur', () => end(true)); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
+        t.addEventListener('blur', () => { if (document.hasFocus()) end(true); }); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
         txt.replaceWith(t); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       } });
       // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
@@ -293,7 +293,7 @@
     };
     const focus = S.memoFocus; S.memoFocus = false;
     const newRow = el('div', { className: 'mm-new', hidden: !focus && !drafts[cal] }, [memoIn]); // 적다 만 글이 있으면 열린 채로
-    memoIn.addEventListener('blur', () => { if (!memoIn.value.trim() && !adding) newRow.hidden = true; });
+    memoIn.addEventListener('blur', () => { if (!document.hasFocus()) return; /* 이모지 창(윈도우+.)·다른 창으로 갔을 때는 열어 둠 */ if (!memoIn.value.trim() && !adding) newRow.hidden = true; });
     memoIn.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { memoIn.value = drafts[cal] = ''; memoIn.blur(); newRow.hidden = true; } });
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
     const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, memos.map(memoLine));

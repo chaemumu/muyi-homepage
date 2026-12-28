@@ -813,6 +813,9 @@ module.exports = [
       await inp.fill('아이디어'); await inp.press('Enter'); await p.waitForTimeout(800);
       let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual(w.payload.map((r) => [r.title, r.starts_on, r.ends_on]), [['아이디어', ND, ND]]);
       assert.equal(await inp.inputValue(), ''); assert.ok(await inp.evaluate((e) => e === document.activeElement), '이어서 바로 적기');
+      // 이모지(윈도우+.): 창 밖으로 초점이 가도 입력칸이 안 닫힘 · 그대로 저장
+      await p.evaluate(() => { document.hasFocus = () => false; }); await inp.evaluate((e) => e.dispatchEvent(new FocusEvent('blur'))); assert.ok(await inp.isVisible()); await p.evaluate(() => { delete document.hasFocus; });
+      await inp.focus(); await p.keyboard.insertText('🚨 급한 일'); await inp.press('Enter'); await p.waitForTimeout(800); assert.equal((await items()).pop().payload[0].title, '🚨 급한 일');
       await inp.fill('하나\n\n둘'); await inp.press('Enter'); await p.waitForTimeout(800); assert.deepEqual((await items()).pop().payload.map((r) => r.title), ['하나', '둘']);
       await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill(''); await p.locator('.ck-card h3').click(); assert.ok(!(await inp.isVisible()), '비우고 벗어나면 닫힘');
       await p.locator('.mm-t', { hasText: '언젠가' }).click(); const ed = p.locator('.mm-row textarea'); await ed.fill('언젠가 꼭'); await ed.press('Enter'); await p.waitForTimeout(500);
