@@ -729,7 +729,7 @@ module.exports = [
   {
     name: '캘린더 [공유하기]: 일정 하나를 여러 캘린더에 같이 보임(메모·날짜·상태·완료 동기화) · 색만 캘린더마다 따로 · 나만 보기와 하나만 · 내 캘린더에서만 빼기 · 새 반복도 공유',
     async run({ browser, base }) {
-      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { __rpc: { is_master: false },
         admins: [{ user_id: 'u1', name: '나' }], content_items: [{ id: 'k1', title: '촬영', status: '편집', starts_on: '2026-12-10', ends_on: '2026-12-11', memo: '메모1', owner: null }],
         crm_settings: ['content_cal', 'content_share', 'content_repeat', 'content_private', 'content_done'].map((key) => ({ key, value: {}, updated_at: key })).concat({ key: 'content_color', value: { k1: '#2563EB' }, updated_at: 'c' }),
       } });
@@ -762,6 +762,24 @@ module.exports = [
       const ins = (await items()).filter((w) => w.op === 'insert'), sh = await set('content_share'), ids = Object.keys(sh).filter((k) => k !== 'k1');
       assert.equal(ins.length, 1); assert.equal(ids.length, ins[0].payload.length); assert.ok(ids.length > 5 && ids.every((k) => sh[k].join() === '채원')); const col = await set('content_color'); assert.ok(ids.every((k) => col[k + '@채원']));
       assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '캘린더 공유하기 본인 제외: 어느 캘린더를 보고 있든 내 이름은 안 뜸(대표 = 채원 · 직원 = 계정 이름) · 이미 공유된 내 캘린더는 안 풀림',
+    async run({ browser, base }) {
+      await Promise.all([[true, '대표', '채원'], [false, '김동환', '동환']].map(async ([master, name, self]) => {
+        const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { __rpc: { is_master: master }, admins: [{ user_id: 'u1', name }], content_items: [{ id: 'k1', title: '촬영', status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' }],
+          crm_settings: [{ key: 'content_share', value: { k1: [self] }, updated_at: 's' }] } });
+        await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm').first(), CALS = ['채원', '동환', '기림', '지호'];
+        for (const k of CALS) {
+          await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(500); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300);
+          assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k && c !== self), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+        }
+        await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500); await p.locator('.ct-bar', { hasText: '촬영' }).click(); await p.waitForTimeout(300);
+        await pm.locator('.ct-to', { hasText: '지호' }).click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
+        const v = (await writes(p, 'crm_settings')).filter((w) => w.filt?.key === 'content_share' || w.payload?.key === 'content_share').pop().payload.value; assert.deepEqual(v.k1, [self, '지호']);
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }));
     },
   },
   {
