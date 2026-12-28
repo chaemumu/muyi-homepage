@@ -61,7 +61,7 @@
     };
     return (doneQ = doneQ.then(run, run));
   }
-  // 날짜 없는 일정 (2026-12-28~): starts_on = ends_on = NO_DAY 로 저장(표의 날짜 칸을 비우지 않음 — DB 변경 없이). 달력엔 안 나오고 체크리스트·타임라인 맨 위에만
+  // 날짜 없는 일정 (2026-12-28~): starts_on = ends_on = NO_DAY 로 저장(표의 날짜 칸을 비우지 않음 — DB 변경 없이). 달력·체크리스트·상태 탭엔 안 나오고 오른쪽 [메모] 박스에만
   const NO_DAY = '2000-01-01';
   const noDay = (x) => !!x && x.starts_on === NO_DAY;
   const dayTxt = (x) => (noDay(x) ? '날짜 없음' : md(x.starts_on));
@@ -107,6 +107,34 @@
     if (color && !(await put(COLOR_KEY, color))) toast('색은 저장하지 못했습니다. 일정을 눌러 다시 골라 주세요');
     return true;
   }
+  // 반복 묶음 일정 수정 (2026-12-28~): [이 일정만 | 이후 반복 모두]를 물어봄. 같이 바꾸는 것 = 이 날짜 이후이면서 오늘 이후·완료 안 한 일정(지난 기록은 그대로)
+  async function repLater(x) { // → { gid, open, rows } | null(반복 아님). 읽기 실패는 throw
+    if (noDay(x)) return null;
+    const g = Object.entries(await loadRep()).find(([, v]) => Array.isArray(v) && v.includes(x.id)); if (!g) return null;
+    const [op, dn] = await Promise.all([loadOpen(), loadMap(DONE_KEY)]), from = x.starts_on > todayKst() ? x.starts_on : todayKst(), rows = [];
+    for (const part of chunk(g[1])) { const { data, error } = await sb.from('content_items').select('id,starts_on,ends_on').in('id', part); if (error) throw error; rows.push(...(data || []).filter((r) => g[1].includes(r.id) && r.id !== x.id && r.starts_on >= from && !dn.v[r.id])); }
+    const open = !!op.v[g[0]]; return rows.length || open ? { gid: g[0], open, rows } : null;
+  }
+  const askAll = (x, g) => new Promise((ok) => { // 'one' | 'all' | null(닫음 = 저장 안 함)
+    const pick = (v) => { ok(v); A.close(); };
+    const A = popup('반복 일정 수정', [el('div', { text: `${x.title} · ${md(x.starts_on)}` }), el('div', { className: 'ct-rep-n', text: '이후 반복 일정도 똑같이 바꿀까요? 지난 일정과 완료한 일정은 그대로 둡니다.' })], [
+      el('button', { className: 'btn ghost ct-one', type: 'button', text: '이 일정만', onclick: () => pick('one') }), el('span', { className: 'sp' }),
+      el('button', { className: 'btn primary ct-every', type: 'button', text: `이후 반복 모두 (${g.rows.length + 1}개)`, onclick: () => pick('all') })]);
+    A.layer.firstChild.classList.add('ct-pm');
+    const mo = new MutationObserver(() => { if (!A.layer.isConnected) { mo.disconnect(); ok(null); } }); mo.observe(document.body, { childList: true });
+  });
+  // 이후 일정에 바뀐 칸만 적용(날짜는 같은 날수만큼 밀기) + 종료일 없는 반복이면 앞으로 만들 규칙도. rule(r) = 규칙에서 따로 바꿀 것 → 실패한 개수
+  async function applyLater(g, { patch = {}, delta = 0, span = null, rule } = {}) {
+    let bad = 0;
+    if (delta || span !== null || Object.keys(patch).length) for (const part of chunk(g.rows, 10)) {
+      const rs = await Promise.all(part.map((r) => { const s = addDays(r.starts_on, delta); return sb.from('content_items').update({ ...patch, ...(delta || span !== null ? { starts_on: s, ends_on: span !== null ? addDays(s, span) : addDays(r.ends_on, delta) } : {}) }).eq('id', r.id); }));
+      bad += rs.filter((r) => r.error).length;
+    }
+    if (g.open && !(await editOpen((c) => { const r = c[g.gid]; if (!r) return;
+      r.row = { ...r.row, ...patch }; if (span !== null) r.span = span; if (rule) rule(r);
+      if (delta) { const m = r.kind === '매주' ? 7 : 31, b = r.kind === '매주' ? 0 : 1; r.set = [...new Set(r.set.map((n) => ((((n - b + delta) % m) + m) % m) + b))]; r.until = addDays(r.until, delta); } }))) bad++;
+    return bad;
+  }
   const tried = new Set(); // 이 화면에서 이미 이어 만든 구간
   async function growOpen(open, gridEnd) {
     const today = todayKst(), cap = addDays(today, 730), min = (a, b) => (a < b ? a : b), max = (a, b) => (a > b ? a : b);
@@ -140,9 +168,10 @@
     data = (data || []).filter((x) => canSee(x) && (isAll(x) || inCal(x, cal)));
     const items = data.filter((x) => inTab(x, S.cst) && !noDay(x));
     // 진행 상태 탭 (누르면 그 상태만)
-    //  날짜 없는 일정: 완료 전에는 늘 보이고, 완료하면 완료한 달에만
-    const inMonth = data.filter((x) => (noDay(x) ? !isDone(x) || monthOf(done[x.id]) === S.month : x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`))
-      .sort((p, q) => noDay(q) - noDay(p) || p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)) || String(p.created_at || '').localeCompare(String(q.created_at || '')));
+    const inMonth = data.filter((x) => !noDay(x) && x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`)
+      .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
+    // 메모 = 날짜 없는 일정: 완료 전에는 늘 보이고, 완료하면 완료한 달에만. 적은 순서대로
+    const memos = data.filter((x) => noDay(x) && (!isDone(x) || monthOf(done[x.id]) === S.month)).sort((p, q) => String(p.created_at || '').localeCompare(String(q.created_at || '')));
     const groups = (list) => { const g = new Map(); list.forEach((x) => { if (!g.has(x.starts_on)) g.set(x.starts_on, []); g.get(x.starts_on).push(x); }); return [...g]; };
     const isLate = (x) => !noDay(x) && x.ends_on < today && !isDone(x);
     const info = (x) => [icon(x), tmTxt(x), x.channel, stTxt(x), isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
@@ -193,8 +222,12 @@
         if (!m.moved || !delta) return;
         mvJustMoved = true; setTimeout(() => { mvJustMoved = false; }, 0);
         const patch = { starts_on: addDays(m.x.starts_on, delta), ends_on: addDays(m.x.ends_on, delta) };
+        let g = null, how = 'one';
+        try { g = await repLater(m.x); } catch { toast('반복 일정을 확인하지 못했습니다. 다시 옮겨 주세요'); return; }
+        if (g && !(how = await askAll(m.x, g))) return;
         const { error } = await sb.from('content_items').update(patch).eq('id', m.x.id);
         if (error) { toast('저장 실패: ' + error.message); return; }
+        if (how === 'all') { const bad = await applyLater(g, { delta }); toast(bad ? `이후 반복 중 ${bad}개는 옮기지 못했습니다` : `${m.x.title} 반복 ${g.rows.length + 1}개 옮김`); draw(); return; }
         toast(`${m.x.title} → ${md(patch.starts_on)}${patch.ends_on !== patch.starts_on ? ' ~ ' + md(patch.ends_on) : ''}`); draw();
       }
     };
@@ -207,8 +240,8 @@
       const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d).sort((p, q) => bySt(p).localeCompare(bySt(q)));
       const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: icon(x) + (isDone(x) ? '✓' : '') + stTxt(x) }), el('span', { className: 'tt', text: (timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
     }
-    // 상태 탭 = 타임라인: 날짜 순서로 위에서 아래로 (날짜 없는 것 먼저)
-    const dayName = (d) => (d === NO_DAY ? '날짜 없음' : `${md(d)} (${DOW[dowOf(d)]})`);
+    // 상태 탭 = 타임라인: 날짜 순서로 위에서 아래로
+    const dayName = (d) => `${md(d)} (${DOW[dowOf(d)]})`;
     const timeline = () => {
       const g = groups(inMonth.filter((x) => inTab(x, S.cst)));
       return el('div', { className: 'ct-tl' }, !g.length ? [el('div', { className: 'cs-empty', text: '일정이 없습니다' })] : g.map(([d, list]) => el('div', { className: 'tl-day' + (d === today ? ' today' : '') }, [
@@ -216,20 +249,63 @@
         el('div', { className: 'tl-i' }, list.map((x) => { const b = el('button', { type: 'button', className: 'tl-c' + (isDone(x) ? ' done' : ''), onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: isLate(x) ? 'late' : '', text: [info(x), x.owner_name].filter(Boolean).join(' · ') })]); b.style.setProperty('--c', barColor(x)); return b; })),
       ])));
     };
-    // 오른쪽: 이번 달 체크리스트 (날짜 → 시간 순, 상태 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 날짜 없는 일정
+    // 오른쪽: 이번 달 체크리스트 (날짜 → 시간 순, 상태 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
     const mine = inMonth;
-    const line = (x) => {
+    const ckBtn = (x) => {
       const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; if (await setDone([x.id], !ok, today)) draw({ quiet: true }); else ck.disabled = false; } });
       ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(ok)); ck.setAttribute('aria-label', `${x.title} 완료`);
-      const row = el('div', { className: 'cs-row ck-row' + (ok ? ' done' : '') }, [ck, el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm', text: x.title }), info(x) ? el('small', { className: isLate(x) ? 'late' : '', text: info(x) }) : null].filter(Boolean))]);
+      return ck;
+    };
+    const line = (x) => {
+      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm', text: x.title }), info(x) ? el('small', { className: isLate(x) ? 'late' : '', text: info(x) }) : null].filter(Boolean))]);
       row.style.setProperty('--c', barColor(x)); return row;
     };
     const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, groups(mine).flatMap(([d, xs]) => [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : ''), text: dayName(d) }), ...xs.map(line)]));
     const ckKey = cal + S.month; if (S.ckKey !== ckKey) { S.ckKey = ckKey; S.ckTop = 0; }
     const top = S.ckTop || 0; if (top) requestAnimationFrame(() => { list.scrollTop = top; }); // 체크해서 다시 그려도 보던 자리 그대로
-    const card = el('div', { className: 'card cs-card ck-card', ondblclick: (e) => { if (!e.target.closest('button')) itemModal({ starts_on: NO_DAY, ends_on: NO_DAY, status: tabSt() }); } }, [
+    // 메모 박스: 바로 적고 Enter = 추가(여러 줄 붙여넣기 = 줄마다 하나) · 글을 누르면 그 자리에서 고침 · › = 날짜·공유 등 자세히
+    const lines = (v) => v.split(/\r?\n/).map((t) => t.trim()).filter(Boolean);
+    const fit = (t) => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; };
+    const area = (value, onEnter) => { const t = el('textarea', { className: 'mm-in', rows: 1, value }); t.addEventListener('input', () => fit(t)); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) { e.preventDefault(); onEnter(t); } }); return t; };
+    const drafts = (S.memoDraft = S.memoDraft || {}); // 적다가 화면이 다시 그려져도 남게
+    let adding = false;
+    const memoIn = area(drafts[cal] || '', async (t) => {
+      const list = lines(t.value); if (!list.length || adding) return; adding = true; t.readOnly = true;
+      const { data: nw, error } = await sb.from('content_items').insert(list.map((title) => ({ title, channel: null, status: '기획', starts_on: NO_DAY, ends_on: NO_DAY, owner: me, owner_name: admins[me] || null, link: null, memo: null }))).select('id');
+      const ok = !error && (await tagNew((nw || []).map((r) => r.id), null, null, cal, null, true, null));
+      adding = false; t.readOnly = false;
+      if (!ok) { toast('메모를 저장하지 못했습니다. 다시 눌러 주세요'); return; }
+      drafts[cal] = ''; t.value = ''; S.memoFocus = true; draw({ quiet: true });
+    });
+    memoIn.placeholder = '메모 입력'; memoIn.setAttribute('aria-label', '메모 입력'); memoIn.addEventListener('input', () => { drafts[cal] = memoIn.value; });
+    const memoLine = (x) => {
+      const txt = el('button', { type: 'button', className: 'mm-t', text: (icon(x) ? icon(x) + ' ' : '') + x.title, onclick: () => {
+        let fin = false;
+        const end = async (save) => {
+          if (fin) return; fin = true; const v = lines(t.value).join(' ');
+          if (!save || !v || v === x.title) { t.replaceWith(txt); return; }
+          const { error } = await sb.from('content_items').update({ title: v }).eq('id', x.id);
+          if (error) { toast('저장 실패: ' + error.message); fin = false; return; }
+          x.title = v; txt.textContent = (icon(x) ? icon(x) + ' ' : '') + v; t.replaceWith(txt);
+        };
+        const t = area(x.title, () => end(true)); t.setAttribute('aria-label', '메모 수정');
+        t.addEventListener('blur', () => end(true)); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
+        txt.replaceWith(t); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+      } });
+      // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
+      const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: async () => { if (!confirm(`'${x.title}' 메모를 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); return; } draw({ quiet: true }); } });
+      del?.setAttribute('aria-label', '메모 삭제');
+      const more = el('button', { type: 'button', className: 'mm-b mm-go', text: '›', title: '날짜 설정 · 자세히', onclick: () => itemModal(x) }); more.setAttribute('aria-label', '날짜 설정 · 자세히');
+      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, el('div', { className: 'mm-bs' }, [del, more].filter(Boolean))]);
+    };
+    const toMemo = (e) => { if (!e.target.closest('button, textarea')) memoIn.focus(); };
+    const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, memos.map(memoLine));
+    const memoCard = el('div', { className: 'card cs-card mm-card', onclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null].filter(Boolean)), mmList, el('div', { className: 'mm-new' }, [memoIn])]);
+    const focus = S.memoFocus; S.memoFocus = false;
+    requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); mmList.scrollTop = mmList.scrollHeight; } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
+    const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
       el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` })]), list]);
-    const side = el('div', { className: 'cal-side' }, [card,
+    const side = el('div', { className: 'cal-side ck-side' }, [memoCard, card,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, status: tabSt() }) }),
     ]);
     return [el('div', { className: 'cal-top' }, [calSeg]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), S.cst ? timeline() : grid]), side])];
@@ -343,21 +419,40 @@
       }
       const more = !isNew && canRep && R.kind !== '없음' ? dates() : null; // 기존 일정에 반복 추가
       if (more && (!more.length || more.length > REP_MAX)) { err.textContent = !more.length ? '반복할 요일·날짜와 종료일을 확인하세요' : `한 번에 ${REP_MAX}개까지 등록할 수 있습니다`; return; }
-      if (!isNew && hide !== isMine(x) && !(await editMap(PRIV_KEY, (c) => { if (hide) c[x.id] = me; else delete c[x.id]; }))) { err.textContent = '나만 보기를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
-      if (!isNew && share !== isAll(x) && !(await editMap(CAL_KEY, (c) => { c[x.id] = calVal(); }))) { err.textContent = '공개 범위를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
+      // 반복 묶음: 진행 상태·완료 말고 바뀐 것이 있으면 이후 일정도 같이 바꿀지 물어봄
       const add = CALS.filter((k) => to.has(k) && !was.includes(k)), off = was.filter((k) => !to.has(k));
+      const patch = isNew ? {} : Object.fromEntries(['title', 'owner', 'owner_name', 'link', 'memo'].filter((k) => (row[k] || null) !== (x[k] || null)).map((k) => [k, row[k]]));
+      const delta = isNew || nd || noDay(x) ? 0 : dayDiff(row.starts_on, x.starts_on), len0 = isNew ? 0 : dayDiff(x.ends_on, x.starts_on), len1 = dayDiff(row.ends_on, row.starts_on), span = len0 !== len1 ? len1 : null;
+      const chg = { priv: hide !== isMine(x), all: share !== isAll(x), time: !tmSame(tmVal(), timeOf(x)), col: col !== barColor(x) };
+      let g = null;
+      if (!isNew && !nd && (Object.keys(patch).length || delta || span !== null || add.length || off.length || Object.values(chg).some(Boolean))) {
+        try { g = await repLater(x); } catch { err.textContent = '반복 일정을 확인하지 못했습니다. 다시 눌러 주세요'; return; }
+        if (g) { const how = await askAll(x, g); if (!how) return; if (how === 'one') g = null; }
+      }
+      const same = isNew ? [] : [x, ...(g ? g.rows : [])]; // 색·시간·공개 범위·공유를 같이 바꿀 일정들
+      if (!isNew && chg.priv && !(await editMap(PRIV_KEY, (c) => { same.forEach(({ id }) => { if (hide) c[id] = me; else delete c[id]; }); }))) { err.textContent = '나만 보기를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
+      if (!isNew && chg.all && !(await editMap(CAL_KEY, (c) => { same.forEach(({ id }) => { c[id] = calVal(); }); }))) { err.textContent = '공개 범위를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
+      const colKeys = same.map((r) => colKey(r)); // 공유를 바꾸기 전 기준
       if (!isNew && (add.length || off.length)) { // 새로 공유한 캘린더엔 지금 색을 적어 둠 · 다른 사람이 그사이 바꾼 공유는 그대로
-        const okSh = (!add.length || (await editMap(COLOR_KEY, (c) => { add.forEach((k) => { c[`${x.id}@${k}`] = col; }); })))
-          && (await editMap(SHARE_KEY, (c) => { const v = (Array.isArray(c[x.id]) ? c[x.id] : []).filter((k) => !off.includes(k)), n = CALS.filter((k) => v.includes(k) || add.includes(k)); if (n.length) c[x.id] = n; else delete c[x.id]; }));
+        const okSh = (!add.length || (await editMap(COLOR_KEY, (c) => { same.forEach(({ id }) => add.forEach((k) => { c[`${id}@${k}`] = col; })); })))
+          && (await editMap(SHARE_KEY, (c) => { same.forEach(({ id }) => { const v = (Array.isArray(c[id]) ? c[id] : []).filter((k) => !off.includes(k)), n = CALS.filter((k) => v.includes(k) || add.includes(k)); if (n.length) c[id] = n; else delete c[id]; }); }));
         if (!okSh) { err.textContent = '공유를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
       }
       const { data: nw, error } = await (isNew ? sb.from('content_items').insert(row).select('id') : sb.from('content_items').update(row).eq('id', x.id));
       if (error) { err.textContent = '저장 실패: ' + error.message; return; }
       if (isNew && !(await tagNew((nw || []).map((v) => v.id), newCol(), hide ? me : null, calVal(), shOf(), !st, tmVal()))) { err.textContent = privFail; return; }
-      if (!isNew && !tmSame(tmVal(), timeOf(x)) && !(await editMap(TIME_KEY, (c) => { const v = tmVal(); if (v) c[x.id] = v; else delete c[x.id]; }))) { err.textContent = '시간을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
+      if (!isNew && chg.time && !(await editMap(TIME_KEY, (c) => { const v = tmVal(); same.forEach(({ id }) => { if (v) c[id] = v; else delete c[id]; }); }))) { err.textContent = '시간을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
       if (!isNew && showSt && !st !== noSt(x) && !(await editMap(NOST_KEY, (c) => { c[x.id] = !st; }))) { err.textContent = '진행 상태를 저장하지 못했습니다. 다시 눌러 주세요'; return; }
-      if (!isNew && col !== barColor(x) && !(await editMap(COLOR_KEY, (c) => { c[colKey(x)] = col; }))) { err.textContent = '색을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
+      if (!isNew && chg.col && !(await editMap(COLOR_KEY, (c) => { colKeys.forEach((k) => { c[k] = col; }); }))) { err.textContent = '색을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
       if (!isNew && ok !== isDone(x) && !(await setDone([x.id], ok, todayKst()))) return;
+      if (g) {
+        const bad = await applyLater(g, { patch, delta, span, rule: (r) => {
+          if (chg.time) r.time = tmVal(); if (chg.priv) r.who = hide ? me : null; if (chg.all) r.cal = calVal();
+          if (add.length || off.length) r.share = to.size ? { to: CALS.filter((k) => to.has(k)), col: (r.share && r.share.col) || col } : null;
+          if (chg.col) { if (colKey(x) === x.id) r.color = newCol(); else if (r.share) r.share.col = col; }
+        } });
+        P.close(); toast(bad ? `이 일정은 저장됨 · 이후 반복 중 ${bad}개는 바꾸지 못했습니다` : `${title} 반복 ${g.rows.length + 1}개 수정`); draw(); return;
+      }
       if (more) {
         const span = dayDiff(row.ends_on, row.starts_on);
         const { data, error: e2 } = await sb.from('content_items').insert(more.map((d) => ({ ...row, status: '기획', starts_on: d, ends_on: addDays(d, span) }))).select('id');

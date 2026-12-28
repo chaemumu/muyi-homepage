@@ -816,7 +816,7 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 체크리스트·타임라인: 날짜→시간 순 · 빈 곳 두 번 클릭 = 날짜 없는 일정(맨 위, 달력엔 없음) · 상태 탭은 타임라인 · 이후 반복 삭제에 안 휩쓸림',
+    name: '캘린더 체크리스트·타임라인·메모: 날짜→시간 순 · 메모는 따로 된 박스에 바로 적기·고치기·체크·삭제 · 날짜 정하면 일정으로 · 이후 반복 삭제에 안 휩쓸림',
     async run({ browser, base }) {
       const it = (id, title, d, status = '촬영', e = d) => ({ id, title, status, starts_on: d, ends_on: e }), ND = '2000-01-01';
       const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
@@ -825,19 +825,25 @@ module.exports = [
       } });
       await p.waitForSelector('.ct-grid');
       const names = () => p.$$eval('.ck-row .nm', (b) => b.map((x) => x.innerText)), heads = (s) => p.$$eval(s, (b) => b.map((x) => x.innerText)), pm = p.locator('.ct-pm').first(), items = () => writes(p, 'content_items');
-      assert.deepEqual(await names(), ['언젠가', '긴 일', '아침', '저녁']); assert.deepEqual((await heads('.ck-d')).length, 3); assert.equal((await heads('.ck-d'))[0], '날짜 없음');
+      assert.deepEqual(await names(), ['긴 일', '아침', '저녁']); assert.equal((await heads('.ck-d')).length, 2); assert.deepEqual(await heads('.mm-t'), ['언젠가']); assert.match((await heads('.cg-seg button'))[0], /3$/, '메모는 집계에 안 셈');
       assert.ok(!(await p.locator('.ct-grid').innerText()).includes('언젠가'));
       // 상태 탭 = 타임라인
       const tab = async (t) => { await p.locator('.cg-seg button', { hasText: t }).click(); await p.waitForTimeout(700); };
-      await tab('촬영'); assert.equal(await p.locator('.ct-grid').count(), 0); assert.deepEqual(await heads('.tl-c b'), ['언젠가', '아침', '저녁']); assert.match((await heads('.tl-c small'))[1], /09:00~10:00/); assert.equal((await names()).length, 4, '체크리스트는 전부');
+      await tab('촬영'); assert.equal(await p.locator('.ct-grid').count(), 0); assert.deepEqual(await heads('.tl-c b'), ['아침', '저녁']); assert.match((await heads('.tl-c small'))[0], /09:00~10:00/); assert.equal((await names()).length, 3, '체크리스트는 전부');
       await tab('보류'); assert.equal(await p.locator('.tl-c').count(), 0); await tab('전체'); assert.equal(await p.locator('.ct-grid').count(), 1);
-      // 두 번 클릭 → 날짜 없이 등록
-      await p.locator('.ck-card .cs-h').dblclick(); await p.waitForTimeout(400);
-      assert.equal(await pm.locator('input[type=date]:visible, input[type=time]:visible, .ct-rep:visible').count(), 0);
-      await pm.locator('input.fi').first().fill('아이디어'); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
-      let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual([w.payload.title, w.payload.starts_on, w.payload.ends_on], ['아이디어', ND, ND]);
+      // 메모: 창 없이 바로 적기 (여러 줄 = 여러 개) · 고치기 · 체크
+      const inp = p.locator('.mm-new textarea'), nost = async () => (await writes(p, 'crm_settings')).filter((x) => (x.payload?.key || x.filt?.key) === 'content_nostatus').pop().payload.value;
+      await p.locator('.ck-card .cs-h').dblclick(); assert.ok(await inp.evaluate((e) => e === document.activeElement)); assert.equal(await pm.count(), 0);
+      await inp.fill('아이디어'); await inp.press('Enter'); await p.waitForTimeout(800);
+      let w = (await items()).pop(); assert.equal(w.op, 'insert'); assert.deepEqual(w.payload.map((r) => [r.title, r.starts_on, r.ends_on]), [['아이디어', ND, ND]]); assert.ok(Object.values(await nost()).includes(true));
+      assert.equal(await inp.inputValue(), ''); assert.ok(await inp.evaluate((e) => e === document.activeElement), '이어서 바로 적기');
+      await inp.fill('하나\n\n둘'); await inp.press('Enter'); await p.waitForTimeout(800); assert.deepEqual((await items()).pop().payload.map((r) => r.title), ['하나', '둘']);
+      await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill('');
+      await p.locator('.mm-t', { hasText: '언젠가' }).click(); const ed = p.locator('.mm-row textarea'); await ed.fill('언젠가 꼭'); await ed.press('Enter'); await p.waitForTimeout(500);
+      w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '언젠가 꼭' }, 'n1']);
+      const go = () => p.locator('.mm-row', { hasText: '언젠가' }).locator('.mm-go').click();
       // 날짜 없음 → 날짜 설정
-      await p.locator('.ck-t', { hasText: '언젠가' }).click(); await p.waitForTimeout(500); await pm.locator('.ct-nd .chip', { hasText: '날짜 설정' }).click();
+      await go(); await p.waitForTimeout(500); assert.equal(await pm.locator('input[type=date]:visible, input[type=time]:visible, .ct-rep:visible').count(), 0); await pm.locator('.ct-nd .chip', { hasText: '날짜 설정' }).click();
       assert.equal(await pm.locator('input[type=date]').first().inputValue(), '2026-12-21'); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
       w = (await items()).pop(); assert.equal(w.op, 'update'); assert.equal(w.payload.starts_on, '2026-12-21');
       // 날짜 있는 일정 → 없음: 시간도 지움
@@ -845,8 +851,42 @@ module.exports = [
       assert.equal((await items()).pop().payload.starts_on, ND); assert.ok(!('k2' in (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_time').pop().payload.value));
       // 반복 묶음에 있던 날짜 없는 일정 삭제 = 그 일정만
       p.on('dialog', (d) => d.accept().catch(() => {}));
-      await p.locator('.ck-t', { hasText: '언젠가' }).click(); await p.waitForTimeout(500); await pm.locator('.btn.ghost', { hasText: '삭제' }).click(); await p.waitForTimeout(800);
+      if (!(await p.locator('.mm-row', { hasText: '언젠가' }).count())) throw new Error('메모 줄이 없음: ' + (await heads('.mm-t')).join());
+      await go(); await p.waitForTimeout(500); await pm.locator('.btn.ghost', { hasText: '삭제' }).click(); await p.waitForTimeout(800);
       w = (await items()).pop(); assert.equal(w.op, 'delete'); assert.deepEqual(w.filt.id, ['n1']);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '콘텐츠 반복 일정 수정: 이 일정만 / 이후 반복 모두 물어봄 · 바뀐 칸만 · 지난 것·완료한 것은 그대로 · 종료일 없는 규칙도 · 상태만 바꾸면 안 물음 · 끌어 옮기기',
+    async run({ browser, base }) {
+      const it = (id, d, x = {}) => ({ id, title: '주간 회의', status: '기획', memo: id, starts_on: d, ends_on: d, ...x }), ids = ['k0', 'k1', 'k2', 'k3', 'k4'];
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width: 1360, height: 1300 }, data: {
+        content_items: [it('k0', '2026-12-08'), it('k1', '2026-12-15'), it('k2', '2026-12-22'), it('k3', '2026-12-29'), it('k4', '2027-01-05'), it('z', '2026-12-23', { title: '따로' })],
+        crm_settings: [['content_repeat', { k0: ids }], ['content_done', { k4: '2026-12-20' }], ['content_time', {}], ['content_color', {}], ['content_repeat_open', { k0: { kind: '매주', set: [2], until: '2027-12-31', span: 0, color: null, who: null, cal: '기림', share: null, none: false, time: null, row: { title: '주간 회의', memo: null } } }]].map(([key, value]) => ({ key, value, updated_at: key })),
+      } });
+      await p.waitForSelector('.ct-grid');
+      const pm = p.locator('.ct-pm').first(), ask = p.locator('.ct-every'), items = async () => (await writes(p, 'content_items')).filter((x) => x.op === 'update'), set = async (k) => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === k).pop()?.payload.value;
+      const open = async (n) => { await p.locator('.ck-row', { hasText: '주간 회의' }).nth(n).locator('.ck-t').click(); await p.waitForTimeout(500); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(700); };
+      // 상태만 바꾸면 안 물음
+      await open(2); await pm.locator('.chip', { hasText: '촬영' }).click(); await save(); assert.equal(await ask.count(), 0); assert.equal((await items()).length, 1);
+      // 물음 창을 닫으면 저장 안 함 → 이 일정만
+      await open(1); await pm.locator('input.fi').first().fill('팀 회의'); await save(); assert.match(await ask.innerText(), /3개/, 'k1 + 오늘 이후 k2·k3 (완료한 k4 제외)');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(400); assert.equal((await items()).length, 1); assert.equal(await pm.count(), 1);
+      await save(); await p.locator('.ct-one').click(); await p.waitForTimeout(800); let w = await items(); assert.equal(w.length, 2); assert.equal(w[1].filt.id, 'k1'); assert.equal(await set('content_repeat_open'), undefined);
+      // 이후 모두: 제목·날짜(+1일)·시간
+      await p.locator('.ck-row', { hasText: '회의' }).first().locator('.ck-t').click(); await p.waitForTimeout(500);
+      await pm.locator('input.fi').first().fill('월간 회의'); await pm.locator('input[type=date]').first().fill('2026-12-09'); await pm.locator('input[type=date]').nth(1).fill('2026-12-09'); await pm.locator('.ct-tm .chip', { hasText: '시간 설정' }).click();
+      await save(); await ask.click(); await p.waitForTimeout(1000);
+      w = (await items()).slice(2); assert.deepEqual(w.map((x) => x.filt.id).sort(), ['k0', 'k2', 'k3']);
+      assert.deepEqual(w.find((x) => x.filt.id === 'k3').payload, { title: '월간 회의', starts_on: '2026-12-30', ends_on: '2026-12-30' }, '메모는 안 바뀌었으니 안 건드림');
+      assert.deepEqual(Object.keys(await set('content_time')).sort(), ['k0', 'k2', 'k3']);
+      const r = (await set('content_repeat_open')).k0; assert.deepEqual([r.set, r.until, r.row.title, r.time.s], [[3], '2028-01-01', '월간 회의', '10:00']);
+      // 끌어 옮기기도 물음 · 반복 아닌 일정은 안 물음
+      const n = (await items()).length, drag = async (t, d) => { const a = await p.locator(`.ct-bar[title*="${t}"]`).first().boundingBox(), b = await p.locator(`.ct-day[data-d="${d}"]`).boundingBox(); await p.mouse.move(a.x + 20, a.y + 8); await p.mouse.down(); await p.mouse.move(b.x + 30, b.y + b.height - 12, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(700); };
+      await drag('따로', '2026-12-24'); assert.equal(await ask.count(), 0); assert.equal((await items()).length, n + 1);
+      await drag('2026-12-22', '2026-12-25'); assert.equal(await ask.count(), 1); await ask.click(); await p.waitForTimeout(900);
+      assert.deepEqual((await items()).slice(n + 1).map((x) => [x.filt.id, x.payload.starts_on]).sort(), [['k2', '2026-12-25'], ['k3', '2027-01-01']]);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
