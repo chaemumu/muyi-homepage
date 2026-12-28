@@ -119,6 +119,12 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .tabs{display:flex;gap:2px;box-shadow:inset 0 -1px 0 var(--line);margin-bottom:12px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:0;background:none;color:var(--t3);font-weight:600;white-space:nowrap}
 .tab:hover{color:var(--t1)}
+.cat-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.cat{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line-strong);border-radius:17px;background:var(--surface);color:var(--t2);font-weight:600;font-size:13px}
+.cat:hover{border-color:var(--t3);color:var(--t1)}
+.cat.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.cat .n{font-size:12px;opacity:.75}
+.cat-sel{height:36px;font-size:13px}
 .tab.on{color:var(--t1);box-shadow:inset 0 -2px 0 var(--t1)}
 .tab .n{font-size:11px;font-weight:600;color:var(--t3);background:var(--muted);border-radius:9px;padding:0 6px;min-width:18px;text-align:center;line-height:18px}
 .tab.on .n{background:var(--t1);color:var(--surface)}
@@ -545,6 +551,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
           <input class="fi" name="message" placeholder="문의 내용 (전화·카톡 등으로 받은 내용)">
           <button class="btn primary" type="submit">등록</button>
         </form>
+        <div class="cat-bar" id="catBar" role="group" aria-label="문의 카테고리"></div>
         <div class="filters">
           <select class="fi" id="scope" aria-label="보기"></select>
           <select class="fi" id="chSel" aria-label="유입 채널"></select>
@@ -657,9 +664,15 @@ const GRADES = ['', '상', '중', '하'];
 // 진행중 = 아직 연락·상담 중인 문의, 종료 = 계약됐거나 끝난 문의(보관함). 상태 값은 그대로, 보기만 나눈다
 const BOX = { open: ['신규', '부재', '상담중'], closed: ['계약', '종료'], ad: ['광고'] }; // ad = 우리 광고 의뢰가 아니라 자기 회사를 홍보하는 영업·스팸 문의 (수동으로 옮김)
 const boxOf = (r) => (BOX.closed.includes(r.status) ? 'closed' : BOX.ad.includes(r.status) ? 'ad' : 'open');
+// 카테고리 = 어디서 들어온 문의인가(접수 폼 source로 자동). 광고(영업·스팸)만 담당자가 직접 고른다(상태 '광고')
+const CATS = [['', '전체'], ['biz', '소상공인'], ['main', '기업(메인)'], ['public', '공공기관'], ['expo', 'expo-event'], ['etc', '직접 등록·기타'], ['ad', '광고']];
+const CAT_NAME = Object.fromEntries(CATS);
+const SRC_CAT = { 'local-business': 'biz', 'local-business-diagnosis': 'biz', 'shortform-order': 'biz', 'studio': 'biz', 'index-b2b-contact': 'main', 'public-sector': 'public', 'expo-event': 'expo', 'expo-diagnosis': 'expo' };
+const baseCat = (r) => SRC_CAT[r.source] || 'etc';
+const catOf = (r) => (isAd(r) ? 'ad' : baseCat(r));
 const BOX_NAME = { open: '진행중', closed: '종료', ad: '광고' };
 let box = 'open';
-let rows = [], filter = { status: '', source: '', q: '', today: false, mine: false, unassigned: false };
+let rows = [], filter = { cat: '', status: '', source: '', q: '', today: false, mine: false, unassigned: false };
 let me = null, admins = {}, events = {}, openId = null, knownIds = null; // admins: user_id -> 이름, events: contact_id -> 타임라인
 let pwMode = null; // 'set': 초대·재설정 링크로 들어와 새 비밀번호를 정하는 중, 'done': 방금 정함
 // 재설정·초대 링크로 들어온 계정은 새 비밀번호를 저장할 때까지 앱에 못 들어간다 (창을 닫았다 다시 와도). 저장하면 로그아웃 → 새 비밀번호로 직접 로그인
@@ -850,10 +863,10 @@ const tabAttr = (k, b) => { b.setAttribute('data-page', k === 'check' ? 'check' 
 let boxCounts = {};
 function syncInboxTabs(n) {
   if (n) boxCounts = n; n = boxCounts;
-  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['ad', '광고 보관함', n.ad], ['check', '누락 점검']];
+  const defs = [['open', '진행중', n.open], ['closed', '종료 보관함', n.closed], ['check', '누락 점검']];
   document.querySelectorAll('.ib-switch').forEach((nav) => nav.replaceChildren(...defs.map(([k, t, c]) => tabAttr(k,
     el('button', { className: 'tab' + ((k === 'check' ? page === 'check' : page === 'inbox' && box === k) ? ' on' : ''),
-      onclick: () => { if (k !== 'check') { box = k; filter.status = ''; filter.mine = filter.today = filter.unassigned = false; openId = null; } showPage(k === 'check' ? 'check' : 'inbox'); render(); } },
+      onclick: () => { if (k !== 'check') { box = k; if (filter.cat === 'ad') filter.cat = ''; filter.status = ''; filter.mine = filter.today = filter.unassigned = false; openId = null; } showPage(k === 'check' ? 'check' : 'inbox'); render(); } },
       [t, c != null && el('span', { className: 'n', text: c })])))));
 }
 const LATE_MS = 2 * 3600e3; // 신규가 2시간 넘게 아무 통화·기록 없이 있으면 경고. 기록을 남기면 사라진다
@@ -875,6 +888,14 @@ function render() {
   const boxN = { open: groups.filter((r) => BOX.open.includes(r.status)).length, closed: groups.filter((r) => BOX.closed.includes(r.status)).length, ad: groups.filter(isAd).length };
   const total = boxN[box];
   syncInboxTabs(boxN);
+  // 카테고리 칩: 광고는 어느 보관함에서든 따로 모아 보고, 나머지는 현재 보관함 안에서 나눔
+  const catN = {}; groups.filter((r) => filter.status ? true : inBox(r)).forEach((r) => { const k = baseCat(r); catN[k] = (catN[k] || 0) + 1; });
+  catN[''] = Object.values(catN).reduce((a, b) => a + b, 0); catN.ad = boxN.ad;
+  $('catBar').replaceChildren(...CATS.filter(([k]) => k !== 'etc' || catN.etc || filter.cat === 'etc').map(([k, t]) => {
+    const on = (filter.cat || (box === 'ad' ? 'ad' : '')) === k;
+    const b = el('button', { className: 'cat' + (on ? ' on' : ''), type: 'button', onclick: () => { filter.cat = k; filter.status = ''; openId = null; if (k === 'ad') box = 'ad'; else if (box === 'ad') box = 'open'; render(); } }, [t, el('span', { className: 'n', text: catN[k] || 0 })]);
+    b.dataset.cat = k; b.setAttribute('aria-pressed', on ? 'true' : 'false'); return b;
+  }));
   // 보기 선택 하나로 상태(전체·신규·…)와 내 담당·오늘 연락·미배정을 모두 고른다
   const opt = (value, label) => el('option', { value, text: label });
   const cur = filter.mine ? 'mine' : filter.today ? 'today' : filter.unassigned ? 'unassigned' : filter.status ? 'st:' + filter.status : '';
@@ -895,6 +916,7 @@ function render() {
   const shown = groups.filter((r) =>
     (filter.status ? r.status === filter.status : (q ? isAd(r) === (box === 'ad') : inBox(r))) &&
     (!filter.source || r.source === filter.source) &&
+    (!filter.cat || filter.cat === 'ad' || catOf(r) === filter.cat) &&
     (!filter.channel || chOf(r) === filter.channel) &&
     (!filter.mine || r.assignee === me) &&
     (!filter.unassigned || !r.assignee) &&
@@ -903,13 +925,13 @@ function render() {
     .sort((a, b) => { const pa = priority(a, today), pb = priority(b, today); return pa[0] - pb[0] || pa[1] - pb[1]; });
   shownIds = shown.map((r) => r.id);
   const late = groups.filter(isLate).length;
-  $('desc').textContent = q ? `검색 ${shown.length}건 (${box === 'ad' ? '광고 보관함' : '진행중·종료 전체'})` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
+  $('desc').textContent = q ? `검색 ${shown.length}건 (${box === 'ad' ? '광고' : '진행중·종료 전체'})` : shown.length === total ? `${total}건` : `${shown.length} / ${total}건`;
   $('lateAlert').hidden = !late; $('lateAlert').lastChild.textContent = `2시간 넘게 방치된 신규 ${late}건`;
 
   if (board) { renderBoard(shown); return; }
   $('list').replaceChildren(...(shown.length
     ? shown.flatMap((r) => r.id === openId ? [row(r), panelRow(r)] : [row(r)])
-    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : box === 'ad' ? '광고 보관함이 비었습니다. 자기 회사를 홍보하는 영업 문의는 펼친 칸의 [광고로 보내기]로 옮기세요.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
+    : [el('tr', {}, el('td', { colSpan: 6, className: 'empty', text: total ? '조건에 맞는 문의가 없습니다.' : box === 'closed' ? '종료된 문의가 없습니다. 계약됐거나 끝난 문의가 여기에 모입니다.' : box === 'ad' ? '광고 카테고리가 비었습니다. 자기 회사를 홍보하는 영업 문의는 펼친 칸의 [카테고리]에서 광고로 옮기세요.' : '아직 들어온 문의가 없습니다. 광고가 돌면 여기에 쌓입니다.' }))]));
   // 모바일: 표가 화면보다 넓어도 펼친 상담 칸은 화면 폭에 맞춘다
   const pn = document.querySelector('.panel');
   if (pn) pn.style.width = matchMedia('(max-width:900px)').matches ? ($('tableCard').clientWidth - 6) + 'px' : '';
@@ -947,10 +969,16 @@ function renderBoard(shown) {
 }
 // 광고(영업·스팸) 보관함으로 보내기 / 진행중으로 되돌리기 — 수동. 광고 건은 진행중·알림·성과 집계에서 빠진다
 function adBtn(r) {
-  const ad = isAd(r);
-  return el('button', { className: 'btn ad-move', type: 'button', text: ad ? '진행중으로 되돌리기' : '광고로 보내기',
-    title: ad ? '광고가 아니면 진행중(상담중)으로 되돌립니다' : '자기 회사를 홍보하는 영업·스팸 문의 → 광고 보관함',
-    onclick: async () => { if (!ad && !confirm(`${r.name || '이 문의'}을(를) 광고 보관함으로 보낼까요? (진행중·알림·성과 집계에서 빠집니다)`)) return; openId = null; await moveTo(r.id, ad ? '상담중' : '광고'); } });
+  const ad = isAd(r), base = baseCat(r);
+  const sel = el('select', { className: 'fi cat-sel', 'aria-label': '카테고리' }, [
+    el('option', { value: base, text: CAT_NAME[base] }), el('option', { value: 'ad', text: '광고 (영업·스팸)' })]);
+  sel.value = ad ? 'ad' : base;
+  sel.onchange = async () => {
+    const toAd = sel.value === 'ad';
+    if (toAd && !confirm(`${r.name || '이 문의'}을(를) 광고 카테고리로 옮길까요? (진행중·알림·성과 집계에서 빠집니다)`)) { sel.value = base; return; }
+    openId = null; await moveTo(r.id, toAd ? '광고' : '상담중');
+  };
+  return el('div', {}, [el('span', { className: 'lbl', text: '카테고리' }), sel]);
 }
 async function moveTo(id, status) {
   const r = rows.find((x) => x.id === id);
