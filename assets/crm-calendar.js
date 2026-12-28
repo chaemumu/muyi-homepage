@@ -103,7 +103,8 @@
 .cal-tools .sp{flex:1}
 .ct-grid{user-select:none}
 .ct-grid.dragging .ct-bar{pointer-events:none}
-.ct-grid.dragging{cursor:grabbing}
+.ct-grid.dragging{cursor:grabbing}.ct-bar.lift{opacity:.35}
+.ct-bar.ghost{position:fixed;z-index:9999;margin:0;pointer-events:none;cursor:grabbing;border-radius:5px;box-shadow:0 6px 18px rgba(0,0,0,.22);transform:rotate(1deg)}
 .ct-dows{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .ct-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:26px repeat(4,23px) 1fr;min-height:128px;position:relative;border-bottom:1px solid var(--line)}
 .ct-day{grid-row:1 / -1;border-right:1px solid var(--line);padding:6px;cursor:cell;display:flex;flex-direction:column;justify-content:space-between;background:var(--surface)}
@@ -135,7 +136,7 @@
 .mm-row:focus-within{background:var(--surface-2)}.mm-new{padding:8px 14px 10px;border-top:1px solid var(--line-2)}.mm-new:focus-within{box-shadow:inset 0 -2px 0 var(--accent)}.mm-in::placeholder{color:var(--t4)}
 .mm-es{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px 0;margin:6px -4px 0}.mm-e{width:100%;min-width:0;height:26px;padding:0;border:0;border-radius:6px;background:none;font-size:15px;line-height:26px;text-align:center;cursor:pointer}.mm-e:hover{background:var(--surface-2)}
 .em-ph{display:inline-block;text-decoration:inherit;filter:brightness(0) invert(36%) sepia(93%) saturate(2600%) hue-rotate(212deg)}
-.mm-bs{display:flex}.mm-b{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--t3);font-size:13px;cursor:pointer}.mm-b:hover{background:var(--surface-2);color:var(--t1)}.mm-go{font-size:17px}
+.mm-bs{display:flex}.mm-b{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--t3);font-size:13px;cursor:pointer}.mm-b:hover{background:var(--surface-2);color:var(--t1)}.mm-go{font-size:17px}.mm-pv{filter:grayscale(1);opacity:.35}.mm-pv:hover{opacity:.7}.mm-pv.on{filter:none;opacity:1}.mm-pvn{margin-top:8px}.mm-pvn.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
 .ck-d{padding:10px 14px 4px;font-size:12px}.ck-d.today{color:var(--accent)}.ck-end{margin-top:8px;border-top:1px solid var(--line)}
 .ck-row{grid-template-columns:24px minmax(0,1fr)!important;padding:0 14px!important;border-left:3px solid var(--c)}
 .ck-row .ck:disabled{opacity:.5}.ck-t{display:block;width:100%;min-width:0;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
@@ -1032,7 +1033,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=16', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=17', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
