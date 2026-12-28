@@ -421,7 +421,7 @@
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = { title: f('input', { value: x.title || '', placeholder: '예: 체험단 브이로그 2편 · 릴스 3개' }), s: f('input', { type: 'date', value: noDay(x) ? '' : x.starts_on }), e: f('input', { type: 'date', value: noDay(x) ? '' : x.ends_on || x.starts_on }),
       owner: f('select', {}, [el('option', { value: '', text: '담당 없음' }), ...Object.entries(admins).map(([id, n]) => el('option', { value: id, text: n, selected: id === (isNew && !copy ? me : x.owner) }))]),
-      link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 3, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
+      link: f('input', { value: x.link || '', placeholder: '기획안·드라이브·업로드 링크' }), memo: f('textarea', { rows: 8, value: x.memo || '', placeholder: '메모 (컨셉·촬영 장소·필요한 것)' }) };
     const cal = isNew ? curCal() : calName(x); // 새 일정·복사 = 지금 보는 캘린더
     const canAll = cal === ALL_CAL && isMaster; // 다른 직원은 모두에게 일정을 보기·수정만, 공개 범위는 못 바꿈
     let share = cal === ALL_CAL && (copy ? canAll && !!x.share : isAll(x));
@@ -439,11 +439,9 @@
     const canHide = isNew || isMine(x) || (cal === view && (!x.owner || x.owner === me) && (!isAll(x) || isMaster));
     const hideBtn = el('button', { type: 'button', className: 'chip ct-priv', text: '🔒 나만 보기', disabled: !canHide, onclick: () => { hide = !hide; if (hide) { share = false; to.clear(); } paintHide(); } });
     const allBtn = canAll ? el('button', { type: 'button', className: 'chip ct-all', text: '📢 모두에게', onclick: () => { share = !share; if (share) { hide = false; to.clear(); } paintHide(); } }) : null;
-    // 공유하기: 지금 보는 캘린더와 내 캘린더 말고 나머지 이름. 원래 캘린더(주인)는 켜진 채로 못 끔. 나만 보기·모두에게와는 하나만
+    // 공유하기: 지금 보는 캘린더만 빼고 늘 나머지 세 명 (2026-12-28~, 내 이름도 나옴). 원래 캘린더(주인)는 켜진 채로 못 끔. 나만 보기·모두에게와는 하나만
     const to = new Set(was);
-    //  내 캘린더도 뺌(어느 캘린더를 보고 있든): 대표(마스터) = 채원, 직원 = 계정 이름 끝이 캘린더 이름(김동환 → 동환). 못 찾으면 보는 캘린더만 뺌. 이미 공유돼 있던 내 캘린더는 그대로 유지(to에 남음)
-    const mine = isMaster ? ALL_CAL : CALS.find((k) => String(admins[me] || '').trim().endsWith(k));
-    const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view && k !== mine).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : '', onclick: () => { if (to.has(k)) to.delete(k); else { to.add(k); hide = share = false; } paintHide(); } }));
+    const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : '', onclick: () => { if (to.has(k)) to.delete(k); else { to.add(k); hide = share = false; } paintHide(); } }));
     const shOf = () => ({ to: CALS.filter((k) => to.has(k)), col });
     const hideTxt = el('div', { className: 'ct-rep-n' });
     const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; hideTxt.textContent = to.size ? '' : share ? `${CALS.join('·')} 캘린더에 모두 보입니다` : !canHide ? '내가 담당인 일정만 숨길 수 있습니다' : hide ? '다른 직원 화면에는 보이지 않습니다' : `${cal} 캘린더에만 보입니다`; };
@@ -600,7 +598,7 @@
       D.layer.firstChild.classList.add('ct-pm');
     };
     const P = popup(copy ? (nd ? '콘텐츠 복사' : '콘텐츠 복사 — 날짜를 고르세요') : isNew ? `콘텐츠 추가 · ${cal}` : `콘텐츠 수정 · ${cal}`, [
-      L('제목', F.title),
+      L('제목', F.title), L('메모', F.memo),
       el('div', {}, [el('span', { className: 'lbl', text: '색' }), colBox]),
       !twoBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '달력' }), el('div', { className: 'ct-priv-r ct-sub-r' }, twoBtns)]),
       !okBox ? null : el('div', {}, [el('span', { className: 'lbl', text: '완료' }), el('div', { className: 'ct-st-row' }, [okBox])]),
@@ -610,9 +608,13 @@
       el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
       !toBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '공유하기' }), el('div', { className: 'ct-priv-r ct-to-r' }, toBtns)]),
       dayRows[3],
-      L('링크', F.link), L('메모', F.memo), err,
+      L('링크', F.link), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm');
+    // 메모칸: 기본 8줄, 길면 내용만큼 늘어나 다 보임 (2026-12-28~). 넘치면 창 안에서 스크롤
+    const mm = F.memo, body = mm.closest('.pm-b'); mm.classList.add('ct-memo');
+    const grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
+    mm.addEventListener('input', grow); grow();
     if (copy && !nd) F.s.focus(); else F.title.focus();
     F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
   }

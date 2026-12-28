@@ -765,15 +765,15 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 공유하기 본인 제외: 어느 캘린더를 보고 있든 내 이름은 안 뜸(대표 = 채원 · 직원 = 계정 이름) · 이미 공유된 내 캘린더는 안 풀림',
+    name: '캘린더 공유하기 이름: 누가 보든 보는 캘린더만 빼고 늘 세 명 · 이미 공유된 것은 안 풀림',
     async run({ browser, base }) {
-      await Promise.all([[true, '대표', '채원'], [false, '김동환', '동환']].map(async ([master, name, self]) => {
+      await Promise.all([[true, '대표', '채원'], [false, '김동환', '동환'], [false, '유기림', '채원']].map(async ([master, name, self]) => {
         const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { __rpc: { is_master: master }, admins: [{ user_id: 'u1', name }], content_items: [{ id: 'k1', title: '촬영', status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' }],
           crm_settings: [{ key: 'content_share', value: { k1: [self] }, updated_at: 's' }] } });
         await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm').first(), CALS = ['채원', '동환', '기림', '지호'];
         for (const k of CALS) {
           await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(500); if (k === '지호') { await p.locator('.ct-two button', { hasText: '캘린더' }).click(); await p.waitForTimeout(500); } await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300);
-          assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k && c !== self), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+          assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
         }
         await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500); await p.locator('.ct-bar', { hasText: '촬영' }).click(); await p.waitForTimeout(300);
         await pm.locator('.ct-to', { hasText: '지호' }).click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
@@ -892,6 +892,21 @@ module.exports = [
       await go(p.locator('.ct-bar', { hasText: '예전 일정' })); assert.equal(await li.count(), 0); assert.equal(await p.locator('.ct-pm textarea').inputValue(), '그냥 메모'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       await go(p.locator('.ct-two button').nth(1)); await go(p.locator('.cal-side .btn.primary')); assert.equal(await li.count(), 0); assert.ok(await p.locator('.ct-pm select').count());
       assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '콘텐츠 일정 창 메모칸: 긴 메모가 잘리지 않고 다 보임 · 적는 대로 늘어나고 줄이면 줄어듦 · 아래 저장 버튼은 그대로 (데스크톱·모바일)',
+    async run({ browser, base }) {
+      const D = '2026-12-10', long = Array.from({ length: 40 }, (_, i) => `메모 ${i + 1}번째 줄`).join('\n');
+      await Promise.all([[1360, 800], [390, 700]].map(async ([width, height]) => {
+        const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', viewport: { width, height }, data: { content_items: [{ id: 'a', title: '긴 메모', memo: long, status: '기획', starts_on: D, ends_on: D }] } });
+        await p.waitForSelector('.ct-grid'); await p.locator('.ct-bar').first().click(); const t = p.locator('.ct-pm textarea'); await t.waitFor(); assert.deepEqual((await p.locator('.ct-pm .lbl').allTextContents()).slice(0, 2), ['제목', '메모'], '열자마자 보이게 제목 바로 아래');
+        const m = () => t.evaluate((e) => ({ cut: e.scrollHeight - e.clientHeight, h: e.offsetHeight })), a = await m(); assert.ok(a.cut <= 1 && a.h > 700, JSON.stringify(a));
+        assert.ok(await p.locator('.ct-pm .pm-f .btn.primary').evaluate((b) => { const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '저장 버튼이 화면 안에');
+        await t.fill(long + '\n끝\n끝'); const b = await m(); assert.ok(b.cut <= 1 && b.h > a.h);
+        await t.fill('짧게'); const c = await m(); assert.ok(c.cut <= 1 && c.h > 150 && c.h < 320, JSON.stringify(c));
+        assert.deepEqual(p.errors, []); await p.context().close();
+      }));
     },
   },
   {
