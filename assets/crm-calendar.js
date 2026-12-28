@@ -127,18 +127,26 @@
 .ct-bar .st{flex:none;font-size:10px;font-weight:800;opacity:.85}
 .ct-bar .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-bar.list{width:100%;height:34px;margin:0 0 6px;font-size:13px;cursor:pointer}
-.ct-stat{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
-.ct-stat div{display:grid;justify-items:center}
-.ct-stat b{font-size:18px}
-.ct-stat small{font-size:10.5px;color:var(--t3)}
-.ct-stat .ok b{color:var(--green)}
+.ck-list{max-height:calc(100vh - 330px);min-height:220px;overflow-y:auto;padding-bottom:56px}
+.ck-d{padding:10px 14px 4px;font-size:12px}.ck-d.today{color:var(--accent)}
+.ck-row{grid-template-columns:24px minmax(0,1fr)!important;padding:0 14px!important;border-left:3px solid var(--c)}
+.ck-row .ck:disabled{opacity:.5}.ck-t{display:block;width:100%;min-width:0;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ck-t .nm{display:block}.ck-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-t:hover .nm{color:var(--accent)}
+.ct-tl{padding:16px 16px 24px}.tl-day{display:grid;grid-template-columns:92px minmax(0,1fr)}
+.tl-d{padding-top:10px;font-size:13px;font-weight:700;color:var(--t2)}.tl-day.today .tl-d{color:var(--accent)}
+.tl-i{position:relative;display:grid;gap:8px;padding:0 0 16px 20px;border-left:2px solid var(--line)}
+.tl-i::before{content:'';position:absolute;left:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--t4)}.tl-day.today .tl-i::before{background:var(--accent)}
+.tl-c{display:grid;gap:2px;width:100%;min-width:0;padding:9px 12px;border:0;border-left:3px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 10%,var(--surface));text-align:left;cursor:pointer;font:inherit;color:var(--t1)}
+.tl-c:hover{background:color-mix(in srgb,var(--c) 18%,var(--surface))}.tl-c b{font-size:13.5px;overflow-wrap:anywhere}.tl-c small{font-size:12px;color:var(--t3)}.tl-c small:empty{display:none}.tl-c small.late{color:var(--red)}.tl-c.done b{text-decoration:line-through;color:var(--t3)}
+@media (max-width:1100px){.ck-list{max-height:none;min-height:0}}
+@media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
 .ct-pm{width:min(560px,100%)!important}
 .ct-pm .pm-f .sp{flex:1}
 .ct-pm .fs-btns .chip.on{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface))}
 .ct-rep{display:flex;flex-direction:column;gap:8px}.ct-rep-d{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}.ct-rep-d .chip{padding:0;justify-content:center;text-align:center;min-width:0}.ct-pm .ct-rep .chip.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.ct-rep-e{max-width:200px}.ct-rep-n{font-size:12px;color:var(--t3)}
-.ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.ct-bar .st:empty{display:none}.ct-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ct-tm-r{display:flex;align-items:center;gap:6px}.ct-tm-r .fi{width:auto;min-width:0}.ct-pm .ct-tm .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
+.ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.ct-bar .st:empty{display:none}.ct-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ct-tm-r{display:flex;align-items:center;gap:6px}.ct-tm-r .fi{width:auto;min-width:0}.ct-pm [hidden]{display:none!important}.ct-pm .ct-nd .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}.ct-pm .ct-tm .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
 @media (max-width:720px){.ct-seg{flex-wrap:wrap;max-width:100%}.ct-seg button{white-space:nowrap;padding-left:10px;padding-right:10px}.ct-week{grid-template-rows:22px repeat(4,18px) 1fr;min-height:110px}.ct-bar{font-size:10px;padding:0 4px}.ct-form{grid-template-columns:1fr 1fr}}
 .cal-set{justify-self:start;align-self:flex-start;padding:4px 2px;border:0;background:none;font-size:12px;color:var(--t3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .cal-set:hover{color:var(--t1)}
@@ -681,17 +689,18 @@
     if (dl.childElementCount !== S.sugg.list.length) dl.replaceChildren(...S.sugg.list.slice(0, 3000).map((v) => el('option', { value: v })));
   }
   // add(text): 업체명이면 그 업체 일정으로 등록 + 상세 열기 → true, 아니면 false(메모로 남김) · onDbl: 두 번 클릭을 직접 처리(콘텐츠 등록 창)
-  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, onFill }) {
+  // noFill: 한 번 클릭으로 색칠하지 않음(캘린더 메뉴) — 예전에 칠한 색은 보이기만
+  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, noFill }) {
     const key = `${cat}|${day}`; let cur = marks.get(key);
     cell.classList.add('mk'); cell.style.setProperty('--mk', color);
     const notes = el('div', { className: 'mk-notes' });
     const paint = () => {
       cell.classList.toggle('mk-on', !!cur?.filled);
       const dbl = onDbl ? '두 번 클릭 = 등록' : add ? '두 번 클릭 = 일정 추가(업체명) · 메모' : '두 번 클릭 = 메모';
-      cell.title = cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
+      cell.title = noFill ? dbl : cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
       notes.replaceChildren(...(cur?.notes || []).map((t, i) => el('button', { type: 'button', className: 'mk-note', text: t, title: '직접 적은 메모 — 누르면 수정·삭제', onclick: (x) => { x.stopPropagation(); editNote(i); } })));
     };
-    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); if (onFill && 'filled' in patch) onFill(!!cur?.filled); }; // onFill: 콘텐츠 탭 — 색 = 완료 체크
+    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); };
     const editNote = (i) => { const v = prompt('메모 수정 (비우면 삭제)', cur.notes[i]); if (v === null) return; const n = [...cur.notes]; if (v.trim()) n[i] = v.trim(); else n.splice(i, 1); put({ notes: n }); };
     const input = () => {
       if (notes.querySelector('.mk-in')) return;
@@ -711,7 +720,7 @@
     };
     let t = null;
     const empty = (x) => !x.target.closest('button, a, input, select, .cc');
-    cell.addEventListener('click', (x) => { if (!empty(x)) return; clearTimeout(t); t = setTimeout(() => put({ filled: !cur?.filled }), 240); });
+    cell.addEventListener('click', (x) => { if (noFill || !empty(x)) return; clearTimeout(t); t = setTimeout(() => put({ filled: !cur?.filled }), 240); });
     cell.addEventListener('dblclick', (x) => { if (!empty(x)) return; clearTimeout(t); if (onDbl) onDbl(); else input(); });
     cell.append(notes); paint();
   }
@@ -1015,7 +1024,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=14', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=15', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
