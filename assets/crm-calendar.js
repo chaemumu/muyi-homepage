@@ -127,18 +127,34 @@
 .ct-bar .st{flex:none;font-size:10px;font-weight:800;opacity:.85}
 .ct-bar .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-bar.list{width:100%;height:34px;margin:0 0 6px;font-size:13px;cursor:pointer}
-.ct-stat{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px 14px;border-bottom:1px solid var(--line-2)}
-.ct-stat div{display:grid;justify-items:center}
-.ct-stat b{font-size:18px}
-.ct-stat small{font-size:10.5px;color:var(--t3)}
-.ct-stat .ok b{color:var(--green)}
+.ck-side{display:flex;flex-direction:column;max-height:calc(var(--vh,100vh) - 190px);min-height:420px}.ck-side>*{flex:none}.ck-side>.ck-card{flex:0 1 auto;min-height:150px;display:flex;flex-direction:column}
+.ck-list{flex:1 1 auto;min-height:0;overflow-y:auto}
+.mm-card{user-select:none}.mm-list{min-height:64px;max-height:210px;overflow-y:auto}.mm-row{grid-template-columns:24px minmax(0,1fr) auto!important;align-items:start!important;padding:6px 10px 6px 14px!important}
+.mm-t,.mm-in{display:block;width:100%;min-width:0;margin:0;padding:2px 0;border:0;background:none;color:var(--t1);font:inherit;font-size:13px;line-height:20px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.mm-t{cursor:text}.mm-in{resize:none;overflow:hidden;outline:0}.mm-row.done .mm-t{color:var(--t3);text-decoration:line-through}
+.mm-row:focus-within{background:var(--surface-2)}.mm-new{padding:8px 14px 10px;border-top:1px solid var(--line-2)}.mm-new:focus-within{box-shadow:inset 0 -2px 0 var(--accent)}.mm-in::placeholder{color:var(--t4)}
+.mm-es{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px 0;margin:6px -4px 0}.mm-e{width:100%;min-width:0;height:26px;padding:0;border:0;border-radius:6px;background:none;font-size:15px;line-height:26px;text-align:center;cursor:pointer}.mm-e:hover{background:var(--surface-2)}
+.em-ph{display:inline-block;text-decoration:inherit;filter:brightness(0) invert(36%) sepia(93%) saturate(2600%) hue-rotate(212deg)}
+.mm-bs{display:flex}.mm-b{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:none;color:var(--t3);font-size:13px;cursor:pointer}.mm-b:hover{background:var(--surface-2);color:var(--t1)}.mm-go{font-size:17px}
+.ck-d{padding:10px 14px 4px;font-size:12px}.ck-d.today{color:var(--accent)}
+.ck-row{grid-template-columns:24px minmax(0,1fr)!important;padding:0 14px!important;border-left:3px solid var(--c)}
+.ck-row .ck:disabled{opacity:.5}.ck-t{display:block;width:100%;min-width:0;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ck-t .nm{display:block}.ck-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-t:hover .nm{color:var(--accent)}
+.ct-tl{padding:16px 16px 24px}.tl-day{display:grid;grid-template-columns:92px minmax(0,1fr)}
+.tl-d{padding-top:10px;font-size:13px;font-weight:700;color:var(--t2)}.tl-day.today .tl-d{color:var(--accent)}
+.tl-i{position:relative;display:grid;gap:8px;padding:0 0 16px 20px;border-left:2px solid var(--line)}
+.tl-i::before{content:'';position:absolute;left:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--t4)}.tl-day.today .tl-i::before{background:var(--accent)}
+.tl-c{display:grid;gap:2px;width:100%;min-width:0;padding:9px 12px;border:0;border-left:3px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 10%,var(--surface));text-align:left;cursor:pointer;font:inherit;color:var(--t1)}
+.tl-c:hover{background:color-mix(in srgb,var(--c) 18%,var(--surface))}.tl-c b{font-size:13.5px;overflow-wrap:anywhere}.tl-c small{font-size:12px;color:var(--t3)}.tl-c small:empty{display:none}.tl-c small.late{color:var(--red)}.tl-c.done b{text-decoration:line-through;color:var(--t3)}
+@media (max-width:1100px){.ck-side{max-height:none;min-height:0}.mm-list{max-height:none}}
+@media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
 .ct-pm{width:min(560px,100%)!important}
 .ct-pm .pm-f .sp{flex:1}
 .ct-pm .fs-btns .chip.on{border-color:var(--c,var(--accent));color:var(--c,var(--accent));background:color-mix(in srgb,var(--c,var(--accent)) 10%,var(--surface))}
 .ct-rep{display:flex;flex-direction:column;gap:8px}.ct-rep-d{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}.ct-rep-d .chip{padding:0;justify-content:center;text-align:center;min-width:0}.ct-pm .ct-rep .chip.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}.ct-rep-e{max-width:200px}.ct-rep-n{font-size:12px;color:var(--t3)}
-.ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.ct-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.ct-bar .st:empty{display:none}.ct-tm{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.ct-tm-r{display:flex;align-items:center;gap:6px}.ct-tm-r .fi{width:auto;min-width:0}.ct-pm [hidden]{display:none!important}.ct-pm .ct-nd .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}.ct-pm .ct-tm .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
 @media (max-width:720px){.ct-seg{flex-wrap:wrap;max-width:100%}.ct-seg button{white-space:nowrap;padding-left:10px;padding-right:10px}.ct-week{grid-template-rows:22px repeat(4,18px) 1fr;min-height:110px}.ct-bar{font-size:10px;padding:0 4px}.ct-form{grid-template-columns:1fr 1fr}}
 .cal-set{justify-self:start;align-self:flex-start;padding:4px 2px;border:0;background:none;font-size:12px;color:var(--t3);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .cal-set:hover{color:var(--t1)}
@@ -147,6 +163,7 @@
 .cg-tbl td.ok{color:var(--green)}
 .cg-seg button{display:inline-flex;align-items:center;gap:6px}
 .cg-seg button i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.ct-seg button i{width:14px;height:14px}
 .cg-seg button .n{font-size:11px;font-weight:700;color:var(--t3)}
 .cg-wrap{max-height:520px;overflow:auto}
 .cg-tbl td{font-size:13px}
@@ -545,7 +562,6 @@
   // 마감 연장 → 마감일을 +14일로 옮김 (2026-11-24~, 예전엔 2차마감을 따로 만들었음). 리뷰노트가 참여자 전원에게 연장 연락을 보내므로,
   // 이미 글을 올린(해당 없는) 블로거에게 보낼 안내 문자를 바로 연다 (문자는 알리고 연동 후 발송)
   const CH = [['유튜브', '#E11D48'], ['인스타', '#C026D3'], ['숏폼·릴스', '#EA580C'], ['영상', '#2563EB'], ['블로그', '#16A34A'], ['기타', '#71717A']];
-  const CST = ['기획', '촬영', '편집', '업로드 완료', '보류'];
   const EXTEND_DAYS = 14;
   async function extendClose(e) {
     const due = addDays(e.due, EXTEND_DAYS);
@@ -681,17 +697,18 @@
     if (dl.childElementCount !== S.sugg.list.length) dl.replaceChildren(...S.sugg.list.slice(0, 3000).map((v) => el('option', { value: v })));
   }
   // add(text): 업체명이면 그 업체 일정으로 등록 + 상세 열기 → true, 아니면 false(메모로 남김) · onDbl: 두 번 클릭을 직접 처리(콘텐츠 등록 창)
-  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, onFill }) {
+  // noFill: 한 번 클릭으로 색칠하지 않음(캘린더 메뉴) — 예전에 칠한 색은 보이기만
+  function markCell(cell, { cal, cat, day, color, marks, add, onDbl, noFill }) {
     const key = `${cat}|${day}`; let cur = marks.get(key);
     cell.classList.add('mk'); cell.style.setProperty('--mk', color);
     const notes = el('div', { className: 'mk-notes' });
     const paint = () => {
       cell.classList.toggle('mk-on', !!cur?.filled);
       const dbl = onDbl ? '두 번 클릭 = 등록' : add ? '두 번 클릭 = 일정 추가(업체명) · 메모' : '두 번 클릭 = 메모';
-      cell.title = cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
+      cell.title = noFill ? dbl : cur?.filled ? `완료 표시됨 · 빈 곳 클릭 = 해제 · ${dbl}` : `빈 곳 클릭 = 완료 표시 · ${dbl}`;
       notes.replaceChildren(...(cur?.notes || []).map((t, i) => el('button', { type: 'button', className: 'mk-note', text: t, title: '직접 적은 메모 — 누르면 수정·삭제', onclick: (x) => { x.stopPropagation(); editNote(i); } })));
     };
-    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); if (onFill && 'filled' in patch) onFill(!!cur?.filled); }; // onFill: 콘텐츠 탭 — 색 = 완료 체크
+    const put = async (patch) => { const r = await saveMark(cal, cat, day, cur, patch); if (r === undefined) return; cur = r || null; if (r) marks.set(key, r); else marks.delete(key); paint(); };
     const editNote = (i) => { const v = prompt('메모 수정 (비우면 삭제)', cur.notes[i]); if (v === null) return; const n = [...cur.notes]; if (v.trim()) n[i] = v.trim(); else n.splice(i, 1); put({ notes: n }); };
     const input = () => {
       if (notes.querySelector('.mk-in')) return;
@@ -711,7 +728,7 @@
     };
     let t = null;
     const empty = (x) => !x.target.closest('button, a, input, select, .cc');
-    cell.addEventListener('click', (x) => { if (!empty(x)) return; clearTimeout(t); t = setTimeout(() => put({ filled: !cur?.filled }), 240); });
+    cell.addEventListener('click', (x) => { if (noFill || !empty(x)) return; clearTimeout(t); t = setTimeout(() => put({ filled: !cur?.filled }), 240); });
     cell.addEventListener('dblclick', (x) => { if (!empty(x)) return; clearTimeout(t); if (onDbl) onDbl(); else input(); });
     cell.append(notes); paint();
   }
@@ -1015,7 +1032,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=13', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=15', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
@@ -1091,6 +1108,6 @@
   }
 
   // 분리된 탭 파일(crm-cal-*.js)이 쓰는 공통 헬퍼·상태
-  const CRM_CAL = { CH, CST, DOW, S, dayNum, dowRow, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
+  const CRM_CAL = { CH, DOW, S, dayNum, dowRow, addDays, addMemo, addRenew, applyPreRenew, campLib, clearLater, dayDiff, draw, dropZone, editDays, endDrag, execAlerts, findCo, flash, gridDays, loadMarks, markCell, md, mdw, monthBar, monthOf, openDetail, popup, preQ, renewNear, renewRed, saveDays, startDrag, suggestList, toggle };
   window.CRM_CALENDAR = { mount, todayCamp, execAlerts, clearLater, refresh: () => { if (S.box?.isConnected && S.tab === 'camp') draw({ quiet: true }); } };
 })();
