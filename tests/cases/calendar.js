@@ -826,6 +826,23 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 메모 나만 보기: 적을 때 · 적은 뒤 켜고 끄기 · 남의 것은 안 보이고 남의 메모는 못 숨김 · 입력칸을 닫으면 꺼짐',
+    async run({ browser, base }) {
+      const it = (id, title, owner) => ({ id, title, owner, status: '기획', starts_on: '2000-01-01', ends_on: '2000-01-01' });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { content_items: [it('n1', '내 메모', 'u1'), it('n2', '동료 메모', 'u2'), it('n3', '남의 비밀', 'u2'), it('n4', '공유 메모', 'u1')],
+        crm_settings: [['content_private', { n3: 'u2' }], ['content_share', { n4: ['동환'] }]].map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); const row = (t) => p.locator('.mm-row', { hasText: t }), set = async () => (await writes(p, 'crm_settings')).filter((w) => (w.filt?.key || w.payload?.key) === 'content_private').pop()?.payload.value;
+      assert.deepEqual(await p.$$eval('.mm-t', (b) => b.map((x) => x.innerText)), ['내 메모', '동료 메모', '👥 공유 메모']); assert.equal(await row('동료 메모').locator('.mm-pv').count() + await row('공유 메모').locator('.mm-pv').count(), 0);
+      await row('내 메모').locator('.mm-pv').click(); await p.waitForTimeout(700); assert.deepEqual(await set(), { n1: 'u1', n3: 'u2' }); assert.ok(await row('내 메모').locator('.mm-pv.on').count());
+      await row('내 메모').locator('.mm-pv').click(); await p.waitForTimeout(700); assert.deepEqual(await set(), { n3: 'u2' });
+      const inp = p.locator('.mm-new textarea'), pv = p.locator('.mm-pvn'), on = () => pv.evaluate((b) => b.classList.contains('on'));
+      await p.locator('.mm-card .cs-h').dblclick(); await pv.click(); assert.ok(await on()); assert.ok(await inp.evaluate((e) => e === document.activeElement)); await inp.fill('비밀'); await inp.press('Enter'); await p.waitForTimeout(800);
+      let v = await set(); assert.equal(Object.keys(v).filter((k) => /^new/.test(k) && v[k] === 'u1').length, 1); assert.ok(await on(), '이어 적는 동안 유지');
+      await inp.press('Escape'); await p.locator('.mm-card .cs-h').dblclick(); assert.ok(!(await on())); await inp.fill('보통'); await inp.press('Enter'); await p.waitForTimeout(800); v = await set(); assert.equal(Object.keys(v).filter((k) => /^new/.test(k)).length, 1);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });

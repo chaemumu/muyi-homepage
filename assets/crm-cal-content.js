@@ -291,18 +291,26 @@
       return el('div', { className: 'mm-es', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [...ICONS, ...HEARTS].map(btn)); // 눌러도 입력칸 초점이 안 빠지게
     };
     const drafts = (S.memoDraft = S.memoDraft || {}); // 적다가 화면이 다시 그려져도 남게
+    const hides = (S.memoHide = S.memoHide || {}); // 새 메모 [나만 보기]: 이어 적는 동안 유지, 입력칸을 닫으면 꺼짐
     let adding = false;
     const memoIn = area(drafts[cal] || '', async (t) => {
       const list = lines(t.value); if (!list.length || adding) return; adding = true; t.readOnly = true;
       const { data: nw, error } = await sb.from('content_items').insert(list.map((title) => ({ title, channel: null, status: '기획', starts_on: NO_DAY, ends_on: NO_DAY, owner: me, owner_name: admins[me] || null, link: null, memo: null }))).select('id');
-      const ok = !error && (await tagNew((nw || []).map((r) => r.id), null, null, cal, null, null));
+      const ok = !error && (await tagNew((nw || []).map((r) => r.id), null, hides[cal] ? me : null, cal, null, null));
       adding = false; t.readOnly = false;
       if (!ok) { toast('메모를 저장하지 못했습니다. 다시 눌러 주세요'); return; }
       drafts[cal] = ''; t.value = ''; S.memoFocus = true; draw({ quiet: true });
     });
     memoIn.placeholder = '메모 입력'; memoIn.setAttribute('aria-label', '메모 입력'); memoIn.addEventListener('input', () => { drafts[cal] = memoIn.value; });
     const memoLine = (x) => {
-      const show = () => rich((icon(x) ? icon(x) + ' ' : '') + x.title);
+      // 나만 보기: 내 메모(또는 담당 없는 이 캘린더 메모)만. 공유·모두에게 메모는 › 창에서
+      const canLock = !isAll(x) && !sharedTo(x).length && (isMine(x) || (calName(x) === cal && (!x.owner || x.owner === me)));
+      const lock = !canLock ? null : el('button', { type: 'button', className: 'mm-b mm-pv' + (isMine(x) ? ' on' : ''), text: '🔒', title: isMine(x) ? '나만 보기 켜짐 · 누르면 해제' : '나만 보기', onclick: async () => {
+        const on = !isMine(x); lock.disabled = true;
+        if (await editMap(PRIV_KEY, (c) => { if (on) c[x.id] = me; else delete c[x.id]; })) draw({ quiet: true }); else { lock.disabled = false; toast('나만 보기를 바꾸지 못했습니다. 다시 눌러 주세요'); }
+      } });
+      lock?.setAttribute('aria-label', '나만 보기'); lock?.setAttribute('aria-pressed', String(isMine(x)));
+      const show = () => rich((icon(x) && !lock ? icon(x) + ' ' : '') + x.title);
       const txt = el('button', { type: 'button', className: 'mm-t', title: ICONS.find(([k]) => x.title.startsWith(k))?.[1] || '', onclick: () => {
         let fin = false;
         const end = async (save) => {
@@ -320,12 +328,15 @@
       const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: async () => { if (!confirm(`'${x.title}' 메모를 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); return; } draw({ quiet: true }); } });
       del?.setAttribute('aria-label', '메모 삭제');
       const more = el('button', { type: 'button', className: 'mm-b mm-go', text: '›', title: '날짜 설정 · 자세히', onclick: () => itemModal(x) }); more.setAttribute('aria-label', '날짜 설정 · 자세히');
-      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, el('div', { className: 'mm-bs' }, [del, more].filter(Boolean))]);
+      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, el('div', { className: 'mm-bs' }, [lock, del, more].filter(Boolean))]);
     };
     const focus = S.memoFocus; S.memoFocus = false;
-    const newRow = el('div', { className: 'mm-new', hidden: !focus && !drafts[cal] }, [memoIn, picker(memoIn)]); // 적다 만 글이 있으면 열린 채로
-    memoIn.addEventListener('blur', () => { if (!document.hasFocus()) return; /* 이모지 창(윈도우+.)·다른 창으로 갔을 때는 열어 둠 */ if (!memoIn.value.trim() && !adding) newRow.hidden = true; });
-    memoIn.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { memoIn.value = drafts[cal] = ''; memoIn.blur(); newRow.hidden = true; } });
+    const newHide = !focus && !drafts[cal]; if (newHide) hides[cal] = false;
+    const pvBtn = el('button', { type: 'button', className: 'chip mm-pvn', text: '🔒 나만 보기', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { hides[cal] = !hides[cal]; paintPv(); memoIn.focus(); } });
+    const paintPv = () => { pvBtn.classList.toggle('on', !!hides[cal]); pvBtn.setAttribute('aria-pressed', String(!!hides[cal])); }; paintPv();
+    const newRow = el('div', { className: 'mm-new', hidden: newHide }, [memoIn, picker(memoIn), pvBtn]); // 적다 만 글이 있으면 열린 채로
+    memoIn.addEventListener('blur', () => { if (!document.hasFocus()) return; /* 이모지 창(윈도우+.)·다른 창으로 갔을 때는 열어 둠 */ if (!memoIn.value.trim() && !adding) { newRow.hidden = true; hides[cal] = false; paintPv(); } });
+    memoIn.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { memoIn.value = drafts[cal] = ''; memoIn.blur(); newRow.hidden = true; hides[cal] = false; paintPv(); } });
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
     const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, memos.map(memoLine));
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null].filter(Boolean)), mmList, newRow]);
