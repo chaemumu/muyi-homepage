@@ -29,6 +29,11 @@
 .cal-mbar b{min-width:100px;text-align:center;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .cal-mbar .icon-btn{width:32px;height:32px;font-size:18px}
 .cal-mbar .btn{position:absolute;right:10px}
+.ct-two-r{position:absolute;right:8px;display:flex;align-items:center;gap:8px}.cal-mbar .ct-two-r .btn{position:static}.ct-two button{height:26px;padding:0 10px;font-size:12px;white-space:nowrap}
+.li-box{display:grid}.li-row{display:grid;grid-template-columns:24px minmax(0,1fr) 24px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--line-2)}.li-in{width:100%;min-width:0;height:30px;padding:0;border:0;outline:0;background:none;color:var(--t1);font:inherit;font-size:14px}.li-in::placeholder{color:var(--t4)}.li-row:focus-within{border-bottom-color:var(--accent)}.li-row.done .li-in{color:var(--t3);text-decoration:line-through}
+.li-row .ck{width:24px;height:24px;border:1.5px solid var(--line);border-radius:7px;background:var(--surface);color:#fff;font-size:13px;font-weight:800;line-height:1;cursor:pointer}.li-row.done .ck{background:var(--green);border-color:var(--green)}
+.ct-pm .ct-sub.on{border-color:var(--accent);color:var(--accent);background:var(--accent-50)}
+@media (max-width:720px){.cal-mbar.two{justify-content:flex-start;gap:0}.cal-mbar.two b{min-width:76px;font-size:14px}.ct-two-r{right:6px;gap:4px}.ct-two button{padding:0 7px;font-size:11.5px}}
 .cal-month b{min-width:96px;text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
 .cal-month .icon-btn{width:30px;height:30px}
 .cal-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--t3);align-items:center}
@@ -1033,7 +1038,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=17', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=18', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
