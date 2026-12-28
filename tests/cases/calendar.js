@@ -789,6 +789,33 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
+    async run({ browser, base }) {
+      const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: {
+        content_items: [it('k1', '저녁'), it('k2', '아침'), it('k3', '종일')],
+        crm_settings: [['content_time', { k1: { s: '18:00', e: '19:30' }, k2: { s: '09:00', e: '' } }], ['content_share', { k1: ['동환'] }]].map(([key, value]) => ({ key, value, updated_at: key })),
+      } });
+      await p.waitForSelector('.ct-grid');
+      const pm = p.locator('.ct-pm').first(), tm = pm.locator('.ct-tm input'), chip = (t) => pm.locator('.ct-tm .chip', { hasText: t }), bars = () => p.$$eval('.ct-grid .ct-bar .tt', (b) => b.map((x) => x.innerText));
+      const time = async () => (await writes(p, 'crm_settings')).filter((x) => x.filt?.key === 'content_time').pop()?.payload.value;
+      const open = async (t) => { await p.locator('.ct-bar', { hasText: t }).first().click(); await p.waitForTimeout(400); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(800); };
+      assert.deepEqual(await bars(), ['종일', '9시 아침', '18시 저녁']);
+      await open('종일'); assert.equal(await tm.count(), 0); await save(); assert.equal(await time(), undefined, '시간 없으면 저장 안 함');
+      await open('종일'); await chip('시간 설정').click(); await tm.nth(0).fill('14:00'); await tm.nth(1).fill('13:00'); await save(); assert.match(await pm.locator('.err').innerText(), /늦어야/);
+      await tm.nth(1).fill('15:30'); await save(); assert.deepEqual((await time()).k3, { s: '14:00', e: '15:30' }); assert.deepEqual(await bars(), ['9시 아침', '14시 종일', '18시 저녁']);
+      await open('아침'); await chip('없음').click(); await save(); assert.ok(!('k2' in (await time())));
+      // 공유받은 캘린더에서 바꾸면 같이 바뀜 · 복사 · 반복
+      await p.locator('.ct-cals button', { hasText: '동환' }).click(); await p.waitForTimeout(700); assert.deepEqual(await bars(), ['18시 저녁']);
+      await open('저녁'); assert.equal(await tm.nth(1).inputValue(), '19:30'); await tm.nth(0).fill('17:00'); await save();
+      await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(700); assert.ok((await bars()).includes('17시 저녁'));
+      await open('저녁'); await pm.locator('.ct-copy').click(); await p.waitForTimeout(400); assert.equal(await tm.nth(0).inputValue(), '17:00');
+      await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await save();
+      const n = (await writes(p, 'content_items')).filter((x) => x.op === 'insert').pop().payload.length, v = await time(); assert.ok(n > 3); assert.equal(Object.entries(v).filter(([k, t]) => /^new/.test(k) && t.s === '17:00' && t.e === '19:30').length, n);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 진행 상태는 기림만: 채원·동환·지호는 등록 창·위 탭·목록에 없음 · ✓완료는 됨 · 캘린더를 옮기면 전체 탭부터',
     async run({ browser, base }) {
       const it = (id, title, status, d) => ({ id, title, status, starts_on: d, ends_on: d });
