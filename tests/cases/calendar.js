@@ -820,6 +820,12 @@ module.exports = [
       await inp.fill('적는 중'); await p.locator('.ck-row .ck').first().click(); await p.waitForTimeout(800); assert.equal(await inp.inputValue(), '적는 중', '다시 그려도 남음'); await inp.fill(''); await p.locator('.ck-card h3').click(); assert.ok(!(await inp.isVisible()), '비우고 벗어나면 닫힘');
       await p.locator('.mm-t', { hasText: '언젠가' }).click(); const ed = p.locator('.mm-row textarea'); await ed.fill('언젠가 꼭'); await ed.press('Enter'); await p.waitForTimeout(500);
       w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '언젠가 꼭' }, 'n1']);
+      // 아이콘: 앞에 붙고 · 바뀌고 · 같은 것을 누르면 빠짐 · 고칠 때도
+      await p.locator('.mm-card .cs-h').dblclick(); const pick = (w, n) => w.locator(`.mm-e[title="${n}"]`).first().click(), nw = p.locator('.mm-new'); assert.equal(await nw.locator('.mm-e').count(), 22);
+      await inp.fill('세무서 가기'); await pick(nw, '관공서'); assert.equal(await inp.inputValue(), '🏛️ 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '💙 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '세무서 가기');
+      await pick(nw, '전화'); assert.ok(await inp.evaluate((e) => e === document.activeElement)); await inp.press('Enter'); await p.waitForTimeout(800); assert.equal((await items()).pop().payload[0].title, '📞 세무서 가기'); await inp.press('Escape');
+      await p.locator('.mm-t', { hasText: '언젠가' }).click(); await pick(p.locator('.mm-row'), '급한 일'); await ed.press('Enter'); await p.waitForTimeout(500); assert.match((await items()).pop().payload.title, /^🚨 언젠가/);
+      await p.locator('.ct-cals button.on').click(); await p.waitForTimeout(700); assert.equal(await p.locator('.mm-t', { hasText: '언젠가' }).getAttribute('title'), '급한 일', '커서를 대면 설명');
       const go = () => p.locator('.mm-row', { hasText: '언젠가' }).locator('.mm-go').click();
       // 날짜 없음 → 날짜 설정
       await go(); await p.waitForTimeout(500); assert.equal(await pm.locator('input[type=date]:visible, input[type=time]:visible, .ct-rep:visible').count(), 0); await pm.locator('.ct-nd .chip', { hasText: '날짜 설정' }).click();

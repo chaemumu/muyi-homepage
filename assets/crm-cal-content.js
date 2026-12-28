@@ -54,6 +54,11 @@
   // 날짜 없는 일정 (2026-12-28~): starts_on = ends_on = NO_DAY 로 저장(표의 날짜 칸을 비우지 않음 — DB 변경 없이). 달력·체크리스트·상태 탭엔 안 나오고 오른쪽 [메모] 박스에만
   const NO_DAY = '2000-01-01';
   const noDay = (x) => !!x && x.starts_on === NO_DAY;
+  // 메모 아이콘 (2026-12-28~): 제목 맨 앞에 이모지로 붙음(따로 저장하는 값 없음) → 직접 친 이모지(윈도우+.)와 같음
+  const ICONS = [['🚨', '급한 일'], ['⚠️', '급한 일'], ['⭐', '별'], ['📞', '전화'], ['⌛', '모래시계'], ['💸', '비용'], ['💡', '아이디어'], ['🏛️', '관공서'], ['⚜️', 'AI 작업'], ['📖', '스터디']];
+  const HEARTS = [['❤️', '빨강'], ['🧡', '주황'], ['💛', '노랑'], ['💚', '초록'], ['🩵', '하늘'], ['💙', '파랑'], ['💜', '보라'], ['🩷', '분홍'], ['🤎', '갈색'], ['🖤', '검정'], ['🩶', '회색'], ['🤍', '하양']].map(([e, n]) => [e, n + ' 하트']);
+  const PHONE = '📞', phone = () => el('span', { className: 'em-ph', text: PHONE }); // 전화기는 화면에서만 파란색으로 칠함
+  const rich = (t) => (t.includes(PHONE) ? t.split(PHONE).flatMap((s, i) => (i ? [phone(), s] : [s])).filter(Boolean) : [t]);
   const dayTxt = (x) => (noDay(x) ? '날짜 없음' : md(x.starts_on));
   // 반복 일정 (2026-12-22~): 등록할 때 반복 날짜마다 일정을 하나씩 만듦(각각 옮기기·완료 가능). 묶음 = crm_settings 'content_repeat' { 묶음 id: [콘텐츠 id…] } — '이후 반복 모두 삭제'용
   const REP_KEY = 'content_repeat', REP_MAX = 200;
@@ -191,7 +196,7 @@
       segs.filter((g) => g.l < MAXL).forEach((g) => {
         const x = g.x, ok = isDone(x);
         const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : isAll(x) ? ' · 모두에게' : sharedTo(x).length ? ` · 공유 ${[calName(x), ...sharedTo(x)].join('·')}` : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${tmTxt(x) ? ' ' + tmTxt(x) : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
-          [el('span', { className: 'st', text: icon(x) + (ok ? '✓' : '') }), el('span', { className: 'tt', text: (timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title })]);
+          [el('span', { className: 'st', text: icon(x) + (ok ? '✓' : '') }), el('span', { className: 'tt' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title))]);
         bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x));
         bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
         bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
@@ -231,7 +236,7 @@
     const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
     function dayList(d) {
       const list = items.filter((x) => x.starts_on <= d && x.ends_on >= d).sort((p, q) => bySt(p).localeCompare(bySt(q)));
-      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: icon(x) + (isDone(x) ? '✓' : '') }), el('span', { className: 'tt', text: (timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title })]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
+      const P = popup(`${md(d)} 콘텐츠 ${list.length}개`, list.map((x) => { const b = el('button', { type: 'button', className: 'ct-bar list', onclick: () => { P.close(); itemModal(x); } }, [el('span', { className: 'st', text: icon(x) + (isDone(x) ? '✓' : '') }), el('span', { className: 'tt' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title))]); if (isDone(x)) b.classList.add('done'); b.style.setProperty('--c', barColor(x)); return b; }));
     }
     // 색 탭 = 타임라인: 날짜 순서로 위에서 아래로
     const dayName = (d) => `${md(d)} (${DOW[dowOf(d)]})`;
@@ -239,7 +244,7 @@
       const g = groups(inMonth.filter((x) => inTab(x, S.ccol)));
       return el('div', { className: 'ct-tl' }, !g.length ? [el('div', { className: 'cs-empty', text: '일정이 없습니다' })] : g.map(([d, list]) => el('div', { className: 'tl-day' + (d === today ? ' today' : '') }, [
         el('div', { className: 'tl-d', text: dayName(d) }),
-        el('div', { className: 'tl-i' }, list.map((x) => { const b = el('button', { type: 'button', className: 'tl-c' + (isDone(x) ? ' done' : ''), onclick: () => itemModal(x) }, [el('b', { text: x.title }), el('small', { className: isLate(x) ? 'late' : '', text: [info(x), x.owner_name].filter(Boolean).join(' · ') })]); b.style.setProperty('--c', barColor(x)); return b; })),
+        el('div', { className: 'tl-i' }, list.map((x) => { const b = el('button', { type: 'button', className: 'tl-c' + (isDone(x) ? ' done' : ''), onclick: () => itemModal(x) }, [el('b', {}, rich(x.title)), el('small', { className: isLate(x) ? 'late' : '', text: [info(x), x.owner_name].filter(Boolean).join(' · ') })]); b.style.setProperty('--c', barColor(x)); return b; })),
       ])));
     };
     // 오른쪽: 이번 달 체크리스트 (날짜 → 시간 순, 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
@@ -250,7 +255,7 @@
       return ck;
     };
     const line = (x) => {
-      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm', text: x.title }), info(x) ? el('small', { className: isLate(x) ? 'late' : '', text: info(x) }) : null].filter(Boolean))]);
+      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, rich(x.title)), info(x) ? el('small', { className: isLate(x) ? 'late' : '', text: info(x) }) : null].filter(Boolean))]);
       row.style.setProperty('--c', barColor(x)); return row;
     };
     const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, groups(mine).flatMap(([d, xs]) => [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : ''), text: dayName(d) }), ...xs.map(line)]));
@@ -260,6 +265,14 @@
     const lines = (v) => v.split(/\r?\n/).map((t) => t.trim()).filter(Boolean);
     const fit = (t) => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; };
     const area = (value, onEnter) => { const t = el('textarea', { className: 'mm-in', rows: 1, value }); t.addEventListener('input', () => fit(t)); t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) { e.preventDefault(); onEnter(t); } }); return t; };
+    // 아이콘 고르기: 누르면 글 맨 앞에 붙음 · 다른 것을 누르면 바뀜 · 같은 것을 누르면 빠짐
+    const picker = (t) => {
+      const btn = ([e, n]) => { const b = el('button', { type: 'button', className: 'mm-e', title: n, onclick: () => {
+        const cur = [...ICONS, ...HEARTS].find(([k]) => t.value.startsWith(k))?.[0], body = cur ? t.value.slice(cur.length).trimStart() : t.value;
+        t.value = cur === e ? body : `${e} ${body}`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event('input'));
+      } }, rich(e)); b.setAttribute('aria-label', n); return b; };
+      return el('div', { className: 'mm-es', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [el('div', {}, ICONS.map(btn)), el('div', {}, HEARTS.map(btn))]); // 눌러도 입력칸 초점이 안 빠지게
+    };
     const drafts = (S.memoDraft = S.memoDraft || {}); // 적다가 화면이 다시 그려져도 남게
     let adding = false;
     const memoIn = area(drafts[cal] || '', async (t) => {
@@ -272,19 +285,20 @@
     });
     memoIn.placeholder = '메모 입력'; memoIn.setAttribute('aria-label', '메모 입력'); memoIn.addEventListener('input', () => { drafts[cal] = memoIn.value; });
     const memoLine = (x) => {
-      const txt = el('button', { type: 'button', className: 'mm-t', text: (icon(x) ? icon(x) + ' ' : '') + x.title, onclick: () => {
+      const show = () => rich((icon(x) ? icon(x) + ' ' : '') + x.title);
+      const txt = el('button', { type: 'button', className: 'mm-t', title: ICONS.find(([k]) => x.title.startsWith(k))?.[1] || '', onclick: () => {
         let fin = false;
         const end = async (save) => {
           if (fin) return; fin = true; const v = lines(t.value).join(' ');
-          if (!save || !v || v === x.title) { t.replaceWith(txt); return; }
+          if (!save || !v || v === x.title) { box.replaceWith(txt); return; }
           const { error } = await sb.from('content_items').update({ title: v }).eq('id', x.id);
           if (error) { toast('저장 실패: ' + error.message); fin = false; return; }
-          x.title = v; txt.textContent = (icon(x) ? icon(x) + ' ' : '') + v; t.replaceWith(txt);
+          x.title = v; txt.replaceChildren(...show()); box.replaceWith(txt);
         };
         const t = area(x.title, () => end(true)); t.setAttribute('aria-label', '메모 수정');
         t.addEventListener('blur', () => { if (document.hasFocus()) end(true); }); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
-        txt.replaceWith(t); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
-      } });
+        const box = el('div', {}, [t, picker(t)]); txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+      } }, show());
       // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
       const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: async () => { if (!confirm(`'${x.title}' 메모를 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); return; } draw({ quiet: true }); } });
       del?.setAttribute('aria-label', '메모 삭제');
@@ -292,7 +306,7 @@
       return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, el('div', { className: 'mm-bs' }, [del, more].filter(Boolean))]);
     };
     const focus = S.memoFocus; S.memoFocus = false;
-    const newRow = el('div', { className: 'mm-new', hidden: !focus && !drafts[cal] }, [memoIn]); // 적다 만 글이 있으면 열린 채로
+    const newRow = el('div', { className: 'mm-new', hidden: !focus && !drafts[cal] }, [memoIn, picker(memoIn)]); // 적다 만 글이 있으면 열린 채로
     memoIn.addEventListener('blur', () => { if (!document.hasFocus()) return; /* 이모지 창(윈도우+.)·다른 창으로 갔을 때는 열어 둠 */ if (!memoIn.value.trim() && !adding) newRow.hidden = true; });
     memoIn.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { memoIn.value = drafts[cal] = ''; memoIn.blur(); newRow.hidden = true; } });
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
