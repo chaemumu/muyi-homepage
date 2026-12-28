@@ -793,6 +793,25 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 윈도우 알림: 마감 1시간 전 · 16시에 남은 일 · 처음 볼 때 오늘 할 일 · 한 번씩만 · 내 것·공유받은 것만 · X 누를 때까지 유지 · 켜기 버튼',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title, s = D, e = s) => ({ id, title, status: '기획', starts_on: s, ends_on: e });
+      const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }],
+        content_items: [it('a', '종일'), it('b', '편집 마감'), it('c', '시작만'), it('d', '동환 것'), it('e', '공유받음', '2026-12-20', '2026-12-23'), it('f', '끝냄'), it('g', '남의 비밀'), it('h', '메모', '2000-01-01'), it('i', '내일', '2026-12-22'), it('j', '모두 일정')],
+        crm_settings: Object.entries({ content_cal: { d: '동환', e: '채원', j: '모두' }, content_share: { e: ['기림'] }, content_time: { b: { s: '09:00', e: '15:00' }, c: { s: '18:00', e: '' }, f: { s: '15:00', e: '' } }, content_done: { f: D }, content_private: { g: 'u9' } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); await p.waitForFunction(() => window.CRM_ALARM);
+      await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'default'; static async requestPermission() { return (window.Notification.permission = 'granted'); } }; localStorage.removeItem('crm-alarm'); });
+      const got = async () => p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body, n.requireInteraction])), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return got(); };
+      await p.evaluate(() => window.CRM_ALARM.tick(true)); assert.deepEqual(await got(), [], '허용 전엔 안 뜸');
+      await p.locator('.ct-cals button.on').click(); await p.waitForTimeout(700); await p.locator('.ct-al').click(); await p.waitForTimeout(500); assert.ok(!(await p.locator('.ct-al').isVisible()));
+      const on = await got(); assert.equal(on.length, 2); assert.equal(on[1][0], '오늘 할 일 3개'); for (const t of ['종일', '공유받음', '모두 일정']) assert.ok(on[1][1].includes(t), t); assert.ok(on.every((n) => n[2] === true), 'X 누를 때까지');
+      assert.deepEqual(await at('13:59'), []); assert.deepEqual(await at('14:00'), [['마감 1시간 전 · 편집 마감', '오늘 15:00 마감', true]]); assert.deepEqual(await at('14:20'), [], '한 번만');
+      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_done').value.a = '2026-12-21'; }); const ev = await at('16:00'); assert.equal(ev.length, 1); assert.equal(ev[0][0], '오늘 남은 일 4개', '방금 완료한 것은 빠짐'); assert.ok(!/종일|끝냄|비밀|동환 것|내일|메모/.test(ev[0][1])); assert.deepEqual(await at('16:30'), []);
+      assert.equal((await at('17:10'))[0][0], '마감 50분 전 · 시작만');
+      assert.equal((await writes(p)).length, 0, 'DB에 아무 것도 안 씀'); assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });

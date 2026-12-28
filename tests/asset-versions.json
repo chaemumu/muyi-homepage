@@ -7,9 +7,13 @@
     "v": 3,
     "hash": "dd91ae5c16d14d73"
   },
+  "assets/crm-alarm.js": {
+    "v": 1,
+    "hash": "2ce9c3a7dd762db7"
+  },
   "assets/crm-cal-content.js": {
     "v": 16,
-    "hash": "b2b3b0d44d3e43e5"
+    "hash": "114010a26dfd6cbc"
   },
   "assets/crm-cal-contract.js": {
     "v": 6,

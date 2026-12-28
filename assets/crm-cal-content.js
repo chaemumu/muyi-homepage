@@ -321,7 +321,11 @@
     const side = el('div', { className: 'cal-side ck-side' }, [memoCard, card,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
-    return [el('div', { className: 'cal-top' }, [calSeg]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), S.ccol ? timeline() : grid]), side])];
+    // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임
+    const alBtn = el('button', { type: 'button', className: 'btn ghost sm ct-al', hidden: true, onclick: async () => { await window.CRM_ALARM.ask(); paintAl(); } });
+    const paintAl = () => { const s = window.CRM_ALARM ? window.CRM_ALARM.state() : 'none'; alBtn.hidden = !['default', 'denied'].includes(s); alBtn.textContent = s === 'denied' ? '🔕 알림 차단됨' : '🔔 알림 켜기'; };
+    paintAl(); if (!window.CRM_ALARM) setTimeout(paintAl, 2500); // 첫 화면에선 알림 파일이 조금 늦게 옴
+    return [el('div', { className: 'cal-top' }, [calSeg, alBtn]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), S.ccol ? timeline() : grid]), side])];
   }
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정

@@ -791,11 +791,11 @@ async function start() {
     return;
   }
   me = session.user.id;
-  sb.rpc('is_master').then(({ data }) => { isMaster = !!data; $('navImport').hidden = !data; $('navSettle').hidden = !data; $('navAccounts').hidden = !data; if (data) { refreshSettleBadge(); const h = location.hash.slice(1); if (MASTER_PAGES.includes(h) && page !== h) showPage(h, { push: false }); } });
+  const master = sb.rpc('is_master').then(({ data }) => { isMaster = !!data; $('navImport').hidden = !data; $('navSettle').hidden = !data; $('navAccounts').hidden = !data; if (data) { refreshSettleBadge(); const h = location.hash.slice(1); if (MASTER_PAGES.includes(h) && page !== h) showPage(h, { push: false }); } });
   $('meEmail').textContent = session.user.email;
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
-  load();
+  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=1')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
   if (!hadLead) routeFromHash();
 }
 
