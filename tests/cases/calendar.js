@@ -765,15 +765,15 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 공유하기 본인 제외: 어느 캘린더를 보고 있든 내 이름은 안 뜸(대표 = 채원 · 직원 = 계정 이름) · 이미 공유된 내 캘린더는 안 풀림',
+    name: '캘린더 공유하기 이름: 누가 보든 보는 캘린더만 빼고 늘 세 명 · 이미 공유된 것은 안 풀림',
     async run({ browser, base }) {
-      await Promise.all([[true, '대표', '채원'], [false, '김동환', '동환']].map(async ([master, name, self]) => {
+      await Promise.all([[true, '대표', '채원'], [false, '김동환', '동환'], [false, '유기림', '채원']].map(async ([master, name, self]) => {
         const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { __rpc: { is_master: master }, admins: [{ user_id: 'u1', name }], content_items: [{ id: 'k1', title: '촬영', status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' }],
           crm_settings: [{ key: 'content_share', value: { k1: [self] }, updated_at: 's' }] } });
         await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm').first(), CALS = ['채원', '동환', '기림', '지호'];
         for (const k of CALS) {
           await p.locator('.ct-cals button', { hasText: k }).click(); await p.waitForTimeout(500); if (k === '지호') { await p.locator('.ct-two button', { hasText: '캘린더' }).click(); await p.waitForTimeout(500); } await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300);
-          assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k && c !== self), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+          assert.deepEqual(await pm.locator('.ct-to').allTextContents(), CALS.filter((c) => c !== k), `${name} · ${k}`); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
         }
         await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500); await p.locator('.ct-bar', { hasText: '촬영' }).click(); await p.waitForTimeout(300);
         await pm.locator('.ct-to', { hasText: '지호' }).click(); await pm.locator('.btn.primary').click(); await p.waitForTimeout(800);
