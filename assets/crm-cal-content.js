@@ -165,7 +165,7 @@
     const inMonth = data.filter((x) => !noDay(x) && x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`)
       .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
     // 메모 = 날짜 없는 일정: 완료 전에는 늘 보이고, 완료하면 완료한 달에만. 적은 순서대로
-    const memos = data.filter((x) => noDay(x) && (!isDone(x) || monthOf(done[x.id]) === S.month)).sort((p, q) => String(p.created_at || '').localeCompare(String(q.created_at || '')));
+    const memos = data.filter((x) => noDay(x) && (!isDone(x) || monthOf(done[x.id]) === S.month)).sort((p, q) => isDone(p) - isDone(q) || String(p.created_at || '').localeCompare(String(q.created_at || ''))); // 완료한 메모는 아래로
     const groups = (list) => { const g = new Map(); list.forEach((x) => { if (!g.has(x.starts_on)) g.set(x.starts_on, []); g.get(x.starts_on).push(x); }); return [...g]; };
     const isLate = (x) => !noDay(x) && x.ends_on < today && !isDone(x);
     const info = (x) => [icon(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
@@ -247,7 +247,7 @@
         el('div', { className: 'tl-i' }, list.map((x) => { const b = el('button', { type: 'button', className: 'tl-c' + (isDone(x) ? ' done' : ''), onclick: () => itemModal(x) }, [el('b', {}, rich(x.title)), el('small', { className: isLate(x) ? 'late' : '', text: [info(x), x.owner_name].filter(Boolean).join(' · ') })]); b.style.setProperty('--c', barColor(x)); return b; })),
       ])));
     };
-    // 오른쪽: 이번 달 체크리스트 (날짜 → 시간 순, 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
+    // 오른쪽: 이번 달 체크리스트 (할 일 = 날짜 → 시간 순, 완료한 것은 맨 아래 '완료' 묶음 · 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
     const mine = inMonth;
     const ckBtn = (x) => {
       const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; if (await setDone([x.id], !ok, today)) draw({ quiet: true }); else ck.disabled = false; } });
@@ -255,10 +255,13 @@
       return ck;
     };
     const line = (x) => {
-      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, rich(x.title)), info(x) ? el('small', { className: isLate(x) ? 'late' : '', text: info(x) }) : null].filter(Boolean))]);
+      const sub = [isDone(x) && x.starts_on === x.ends_on ? md(x.starts_on) : '', info(x)].filter(Boolean).join(' · '); // 완료 묶음엔 날짜 머리가 없어 줄에 적음
+      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, rich(x.title)), sub ? el('small', { className: isLate(x) ? 'late' : '', text: sub }) : null].filter(Boolean))]);
       row.style.setProperty('--c', barColor(x)); return row;
     };
-    const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, groups(mine).flatMap(([d, xs]) => [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : ''), text: dayName(d) }), ...xs.map(line)]));
+    const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, [
+      ...groups(mine.filter((x) => !isDone(x))).flatMap(([d, xs]) => [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : ''), text: dayName(d) }), ...xs.map(line)]),
+      ...(mine.some(isDone) ? [el('div', { className: 'cs-g ck-d ck-end', text: '완료' }), ...groups(mine.filter(isDone)).flatMap(([, xs]) => xs.map(line))] : [])]);
     const ckKey = cal + S.month; if (S.ckKey !== ckKey) { S.ckKey = ckKey; S.ckTop = 0; }
     const top = S.ckTop || 0; if (top) requestAnimationFrame(() => { list.scrollTop = top; }); // 체크해서 다시 그려도 보던 자리 그대로
     // 메모 박스: 두 번 클릭 → 입력칸 → Enter = 추가(이어서 계속), 비운 채 벗어나거나 Esc = 닫힘(여러 줄 붙여넣기 = 줄마다 하나) · 글을 누르면 그 자리에서 고침 · › = 날짜·공유 등 자세히
@@ -312,13 +315,17 @@
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
     const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, memos.map(memoLine));
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null].filter(Boolean)), mmList, newRow]);
-    requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); mmList.scrollTop = mmList.scrollHeight; } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
+    requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); [...mmList.querySelectorAll('.mm-row:not(.done)')].pop()?.scrollIntoView({ block: 'nearest' }); } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
       el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` })]), list]);
     const side = el('div', { className: 'cal-side ck-side' }, [memoCard, card,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
-    return [el('div', { className: 'cal-top' }, [calSeg]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), S.ccol ? timeline() : grid]), side])];
+    // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임
+    const alBtn = el('button', { type: 'button', className: 'btn ghost sm ct-al', hidden: true, onclick: async () => { await window.CRM_ALARM.ask(); paintAl(); } });
+    const paintAl = () => { const s = window.CRM_ALARM ? window.CRM_ALARM.state() : 'none'; alBtn.hidden = !['default', 'denied'].includes(s); alBtn.textContent = s === 'denied' ? '🔕 알림 차단됨' : '🔔 알림 켜기'; };
+    paintAl(); if (!window.CRM_ALARM) setTimeout(paintAl, 2500); // 첫 화면에선 알림 파일이 조금 늦게 옴
+    return [el('div', { className: 'cal-top' }, [calSeg, alBtn]), el('div', { className: 'cal-tools' }, [chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [monthBar(), S.ccol ? timeline() : grid]), side])];
   }
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
