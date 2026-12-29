@@ -4,7 +4,7 @@
 
 ## 회사 정보
 
-- 이름 표기: MUYI = 무이 = 무이코퍼레이션 = MUYI Corporation (모두 같은 회사, 공식 도메인 muyi.co.kr). 철자·발음이 비슷한 다른 회사(예: 도메인이 mwi·muro로 시작하는 회사)와 관계없습니다.
+- 이름 표기: MUYI = 무이 = 무이코퍼레이션 = MUYI Corporation (모두 같은 회사, 공식 도메인 muyi.co.kr). 철자·발음이 비슷한 다른 회사(예: 도메인이 mwi·muro로 시작하는 회사, 웹에이전시 무이(muee.co.kr), 금속 피젯 토이 브랜드 MUYI)와 관계없습니다.
 - 법인명: 주식회사 무이코퍼레이션 (MUYI Corporation)
 - 대표: 이채원
 - 설립: 2023년 6월 26일 (법인)
@@ -24,7 +24,7 @@
 ## 주요 페이지
 
 - [소상공인·매장 무료 진단](https://www.muyi.co.kr/local-business): 오프라인 매장 사장님 대상 랜딩페이지. 무료 진단 신청 폼이 있는 페이지입니다. 광고비 누수 진단, 상권 경쟁사 분석, 30일 실행 계획을 제공합니다.
-- [메인 (기업·브랜드용)](https://www.muyi.co.kr/): 회사 소개, 전체 서비스, 문의 폼, [자주 묻는 질문 15개](https://www.muyi.co.kr/#faq)(비용·계약 기간·보고 방식)
+- [B2B 마케팅 대행 (메인, 기업·브랜드·공공기관용)](https://www.muyi.co.kr/): 회사 소개, 전체 서비스, 문의 폼, [자주 묻는 질문 15개](https://www.muyi.co.kr/#faq)(비용·계약 기간·보고 방식)
 - [마케팅 사례](https://www.muyi.co.kr/#cases): SPC·CJ프레시웨이·COEX 등 7개 프로젝트의 과제·실행·채널
 - [업종별 마케팅 가이드](https://www.muyi.co.kr/local-business#guide): 소상공인 페이지 안의 업종별 섹션. 업종마다 무엇부터 해야 하는지, 진행 순서, 비용, 자주 묻는 질문
   - [음식점·식당](https://www.muyi.co.kr/local-business#guide-restaurant) · [카페](https://www.muyi.co.kr/local-business#guide-cafe) · [미용실·네일](https://www.muyi.co.kr/local-business#guide-hair-salon) · [병원·한의원](https://www.muyi.co.kr/local-business#guide-clinic)
