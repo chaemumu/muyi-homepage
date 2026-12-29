@@ -133,7 +133,7 @@
 .ct-bar .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-bar.list{width:100%;height:34px;margin:0 0 6px;font-size:13px;cursor:pointer}
 .ck-side{display:flex;flex-direction:column;max-height:calc(var(--vh,100vh) - 190px);min-height:420px}.ck-side>*{flex:none}.ck-side>.ck-card{flex:0 1 auto;min-height:150px;display:flex;flex-direction:column}
-.ck-list{flex:1 1 auto;min-height:0;overflow-y:auto}
+.ck-list{flex:1 1 auto;min-height:0;overflow-y:auto}.ck-list[hidden]{display:none}.ck-side>.ck-card.fold{min-height:0}.ck-card.fold .cs-h{border-bottom:0}.ck-card .cs-h .ck-fold{flex:none;margin-left:10px}
 .mm-card{user-select:none}.mm-list{min-height:64px;max-height:210px;overflow-y:auto}.mm-row{grid-template-columns:24px minmax(0,1fr) auto!important;align-items:start!important;padding:6px 10px 6px 14px!important}
 .mm-t,.mm-in{display:block;width:100%;min-width:0;margin:0;padding:2px 0;border:0;background:none;color:var(--t1);font:inherit;font-size:13px;line-height:20px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 .mm-t{cursor:text}.mm-in{resize:none;overflow:hidden;outline:0}.mm-row.done .mm-t{color:var(--t3);text-decoration:line-through}
@@ -1037,7 +1037,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=22', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=23', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
