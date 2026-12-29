@@ -18,6 +18,10 @@
   const rawCal = (x) => { const v = calOf[x.id] || BASE_CAL; return v === TWO_CAL ? TWO_KEYS[1] : v; }, keyOf = (k, sub) => (k === TWO_CAL ? TWO_KEYS[sub ? 1 : 0] : k);
   const calName = (x) => (isAll(x) ? ALL_CAL : TWO_KEYS.includes(rawCal(x)) ? TWO_CAL : rawCal(x));
   const curSub = () => { if (S.csub == null) { let v = null; try { v = localStorage.getItem(SUB_LS); } catch {} S.csub = v === '0' ? 0 : 1; } return S.csub; };
+  // [전체] (2026-12-29~): 사람 탭 맨 왼쪽 — 네 캘린더 일정을 한 달력에 같이 봄(보기 전용: 새 일정은 사람 탭에서). 이 브라우저에 기억
+  const ALL_LS = 'crm-content-all';
+  const viewAll = () => { if (S.all == null) { try { S.all = localStorage.getItem(ALL_LS) === '1'; } catch { S.all = false; } } return S.all; };
+  const setAll = (v) => { S.all = v; S.ccol = ''; try { localStorage.setItem(ALL_LS, v ? '1' : '0'); } catch {} };
   const curKey = () => keyOf(curCal(), curSub()); // 지금 보는 달력의 저장값
   const curCal = () => { if (!S.ccal) { let v = null; try { v = localStorage.getItem(CAL_LS); } catch {} S.ccal = CALS.includes(v) ? v : BASE_CAL; } return S.ccal; };
   // 공유하기 (2026-12-24~): crm_settings 'content_share' { 콘텐츠 id: [캘린더 이름…] } — 일정은 하나이고 여러 캘린더에 같이 보임 → 제목·날짜·담당·상태·완료·링크·메모가 저절로 동기화
@@ -165,9 +169,9 @@
     if (error) throw error;
     done = dn; colors = cm.v; priv = pm.v; calOf = km.v; shr = sm.v; times = tm.v;
     const cal = curCal(), key = curKey();
-    const calSeg = el('div', { className: 'cal-seg ct-cals' }, CALS.map((k) => el('button', { type: 'button', className: k === cal ? 'on' : '', text: k, onclick: () => { S.ccal = k; S.ccol = ''; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } })));
+    const calSeg = el('div', { className: 'cal-seg ct-cals' }, [el('button', { type: 'button', className: viewAll() ? 'on' : '', text: '전체', onclick: () => { setAll(true); draw(); } }), ...CALS.map((k) => el('button', { type: 'button', className: !viewAll() && k === cal ? 'on' : '', text: k, onclick: () => { setAll(false); S.ccal = k; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } }))]);
     const rawData = (data || []).filter(canSee); // 메모는 어느 사람 탭에서든 '내 것'만 (2026-12-29~)
-    data = (data || []).filter((x) => canSee(x) && (isAll(x) || inCal(x, cal)) && (cal !== TWO_CAL || (calName(x) === cal ? rawCal(x) === key : curSub() === 1)));
+    data = (data || []).filter((x) => canSee(x) && (viewAll() || isAll(x) || inCal(x, cal)) && (viewAll() || cal !== TWO_CAL || (calName(x) === cal ? rawCal(x) === key : curSub() === 1)));
     const items = data.filter((x) => inTab(x, S.ccol) && !noDay(x));
     const inMonth = data.filter((x) => !noDay(x) && x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`)
       .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
@@ -178,7 +182,7 @@
     const liTxt = (x) => { const v = isList(x) && listOf(x); return v ? `${v.filter((i) => i.ok).length}/${v.length}` : ''; };
     const info = (x, full) => [icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
     const used = [...new Set([...COLORS.map(([c]) => c), ...inMonth.map(barColor)])].filter((c) => c === S.ccol || inMonth.some((x) => barColor(x) === c)); // 이 달에 쓴 색만, 색 고르기와 같은 순서
-    const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg' }, ['', ...used].map((c) => {
+    const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg' }, used.map((c) => {
       const nm = COL_NAMES[cal]?.[c], n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
       if (c) { b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', n); } return b;
     }));
@@ -335,17 +339,17 @@
     const tdPri = (x) => (x.ends_on === today && x.starts_on < today ? 0 : x.starts_on === x.ends_on ? 1 : 2);
     const tdList = data.filter((x) => !noDay(x) && x.starts_on <= today && x.ends_on >= today && !isDone(x)).sort((p, q) => tdPri(p) - tdPri(q) || bySt(p).localeCompare(bySt(q)));
     const TD = [['높음', '오늘까지'], ['보통', ''], ['낮음', '걸쳐 있음']];
-    const todayBar = el('div', { className: 'card td-bar' }, [el('div', { className: 'td-h' }, el('b', { text: `오늘 할 일 ${tdList.length}개` })),
+    const todayBar = el('div', { className: 'card cs-card td-bar' }, [el('div', { className: 'cs-h' }, el('h3', { text: `오늘 할 일 ${tdList.length}개` })),
       tdList.length ? el('div', { className: 'td-l' }, tdList.map((x) => { const [, tx] = TD[tdPri(x)]; return el('button', { type: 'button', className: 'td-i p' + tdPri(x), title: info(x, true), onclick: () => itemModal(x) }, [el('span', { className: 'td-dot', text: '·' }), el('span', { className: 'td-t' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title)), tx ? el('small', { text: tx }) : null].filter(Boolean)); })) : el('div', { className: 'cs-empty', text: '오늘 일정이 없습니다' })]);
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '내 메모', title: '나만 볼 수 있습니다' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null].filter(Boolean)), mmList, newRow]);
     requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); [...mmList.querySelectorAll('.mm-row:not(.done)')].pop()?.scrollIntoView({ block: 'nearest' }); } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
     const folded = () => { try { return localStorage.getItem('crm-content-ck-fold') === '1'; } catch { return !!S.ckFold; } };
     const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
+      el('div', { className: 'cs-h' }, [el('h3', { text: `${viewAll() ? '전체' : cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
     const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '펼치기' : '접기'; foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
     const side = el('div', { className: 'cal-side ck-side' }, [todayBar, memoCard, card,
-      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
+      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : '', disabled: viewAll(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
     // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임
     const alBtn = el('button', { type: 'button', className: 'btn ghost sm ct-al', hidden: true, onclick: async () => { await window.CRM_ALARM.ask(); paintAl(); } });
@@ -353,7 +357,7 @@
     paintAl(); if (!window.CRM_ALARM) setTimeout(paintAl, 2500); // 첫 화면에선 알림 파일이 조금 늦게 옴
     // 지호: 월 이동 줄 오른쪽에 달력 전환
     const mbar = monthBar();
-    if (cal === TWO_CAL) {
+    if (cal === TWO_CAL && !viewAll()) {
       const seg = el('div', { className: 'cal-seg ct-two' }, TWO.map((n, i) => el('button', { type: 'button', className: i === curSub() ? 'on' : '', text: n, onclick: () => { S.csub = i; S.ccol = ''; S.mmTop = 0; try { localStorage.setItem(SUB_LS, String(i)); } catch {} draw(); } })));
       mbar.classList.add('two'); mbar.append(el('div', { className: 'ct-two-r' }, [mbar.querySelector('.btn'), seg].filter(Boolean)));
     }
@@ -416,7 +420,7 @@
   }
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
-  function itemModal(x, copy) {
+  function itemModal(x, copy) { if (viewAll() && !x.id && !copy) { toast('[전체]에서는 보기만 됩니다. 채원·동환·기림·지호 탭에서 등록해 주세요'); return; }
     if (!copy && (x.id ? isList(x) : curKey() === TWO_KEYS[0])) { listModal(x); return; }
     const isNew = !x.id, len = copy ? Math.max(0, dayDiff(x.ends_on || x.starts_on, x.starts_on)) : 0;
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);

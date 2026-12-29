@@ -154,13 +154,13 @@
 @media (max-width:1100px){.ck-side{max-height:none;min-height:0}.mm-list{max-height:none}}
 .ct-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ct-top .ct-seg{margin-left:auto;max-width:100%;overflow-x:auto}
 /* 콘텐츠 캘린더 (2026-12-29~): 오늘 할 일 띠 · 오늘 칸 강조 · 좁은 화면에서 메모를 달력 위로 */
-.td-bar{overflow:hidden;border-left:4px solid var(--accent);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.08)}.td-h{padding:14px 18px 6px;border:0!important}.td-h b{font-size:15px;font-weight:800}
-.td-l{display:flex;flex-direction:column;padding:2px 18px 14px}.td-i{display:flex;align-items:baseline;gap:6px;min-width:0;padding:4px 0;border:0;background:none;font:inherit;font-size:14px;line-height:1.5;color:var(--t2);text-align:left;cursor:pointer}.td-i:hover .td-t{color:var(--accent)}
-.td-dot{flex:none}.td-t{min-width:0;overflow-wrap:anywhere}.td-i small{flex:none;font-size:11px;font-weight:700;color:var(--t3)}.td-i.p0 .td-t{color:var(--t1);font-weight:700}.td-i.p0 small{color:var(--red)}.td-i.p2{opacity:.7}
-.td-bar .cs-empty{padding:4px 18px 14px;text-align:left}
-.ct-day.now{background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
-.ct-day.now .dn{font-size:14px;background:none!important;margin:0 0 2px!important;padding:0!important;gap:6px}.ct-day.now .dn b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff!important;font-size:13px;font-weight:900}
-.ct-day.now .dn::after{content:'오늘';padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;opacity:1;white-space:nowrap}
+.td-bar{overflow:hidden;border-left:3px solid var(--accent)}
+.td-l{display:flex;flex-direction:column;padding:4px 14px 8px}.td-i{display:flex;align-items:baseline;gap:6px;min-width:0;padding:5px 0;border:0;background:none;font:inherit;font-size:13px;line-height:20px;color:var(--t1);text-align:left;cursor:pointer}.td-i:hover .td-t{color:var(--accent)}
+.td-dot{flex:none;color:var(--t3)}.td-t{min-width:0;overflow-wrap:anywhere}.td-i small{flex:none;font-size:11px;font-weight:700;color:var(--t3)}.td-i.p0 .td-t{font-weight:700}.td-i.p0 small{color:var(--red)}.td-i.p2 .td-t{color:var(--t3)}
+.td-bar .cs-empty{padding:10px 14px;text-align:left}.ck-t .nm{font-weight:500}
+.ct-day.now .dn{margin:-6px -6px 2px!important;padding:4px 6px!important;background:var(--t1)!important;color:var(--surface)!important;gap:4px}
+.ct-day.now .dn b{color:var(--surface)!important;font-weight:900}
+.ct-day.now .dn::after{content:'오늘';font-size:10.5px;font-weight:700;opacity:.9}
 .cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:320px}
 @media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.td-bar{order:-2}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
 @media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
