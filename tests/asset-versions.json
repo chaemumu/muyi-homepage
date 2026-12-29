@@ -8,12 +8,12 @@
     "hash": "dd91ae5c16d14d73"
   },
   "assets/crm-alarm.js": {
-    "v": 7,
-    "hash": "ac1c8f4e1d6ce1f8"
+    "v": 8,
+    "hash": "aaed65bce4fea58a"
   },
   "assets/crm-cal-content.js": {
-    "v": 35,
-    "hash": "4656d9c7b8f38339"
+    "v": 38,
+    "hash": "4dc02a16f79b556c"
   },
   "assets/crm-cal-contract.js": {
     "v": 6,
@@ -28,8 +28,8 @@
     "hash": "485834bde26f776c"
   },
   "assets/crm-calendar.js": {
-    "v": 125,
-    "hash": "331fa93aa4853486"
+    "v": 130,
+    "hash": "16c400b6515962be"
   },
   "assets/crm-camp.js": {
     "v": 56,

@@ -744,15 +744,15 @@ module.exports = [
       await pm.locator('.ct-priv').click(); assert.equal(await pm.locator('.ct-to.on').count(), 0); await to('동환').click(); await to('지호').click(); await save();
       assert.deepEqual((await set('content_share')).k1, ['동환', '지호']); assert.equal((await items()).filter((w) => w.op === 'insert').length, 0, '복사본을 만들지 않음');
       await go('채원'); assert.equal(await p.locator('.ct-bar').count(), 0);
-      // 동환: 같은 일정 · 상태도 보임 · 색은 공유한 순간의 색에서 시작해 따로 바뀜
-      await go('동환'); assert.equal(await color(), '#2563EB'); await open();
+      // 동환: 같은 일정 · 상태도 보임 · 색은 처음엔 흰색(받은 사람이 고름)으로 따로 바뀜
+      await go('동환'); assert.equal(await color(), '#FFFFFF'); await open();
       assert.equal(await pm.locator('textarea').inputValue(), '메모1');
       assert.deepEqual(await pm.locator('.ct-to').evaluateAll((b) => b.map((x) => x.textContent + (x.classList.contains('on') ? '*' : '') + (x.disabled ? '-' : ''))), ['채원', '기림*-', '지호*']); assert.ok(await pm.locator('.ct-priv').isDisabled());
       await pm.locator('.ct-col').first().click(); await pm.locator('textarea').fill('메모2'); await pm.locator('input[type=date]').nth(1).fill('2026-12-12'); await pm.locator('.ct-ok').click(); await save();
       const u = (await items()).pop(); assert.equal(u.op, 'update'); assert.equal(u.filt.id, 'k1'); assert.equal(u.payload.memo, '메모2'); assert.equal(u.payload.ends_on, '2026-12-12'); assert.ok((await set('content_done')).k1);
-      assert.equal(await color(), '#E11D48'); for (const k of ['기림', '지호']) { await go(k); assert.equal(await color(), '#2563EB', k); }
+      assert.equal(await color(), '#E11D48'); for (const [k, v] of [['기림', '#2563EB'], ['지호', '#FFFFFF']]) { await go(k); assert.equal(await color(), v, k); }
       await go('기림'); await open(); await pm.locator('.ct-col').nth(3).click(); await save(); assert.equal(await color(), '#16A34A');
-      await go('동환'); assert.equal(await color(), '#E11D48'); await go('지호'); assert.equal(await color(), '#2563EB');
+      await go('동환'); assert.equal(await color(), '#E11D48'); await go('지호'); assert.equal(await color(), '#FFFFFF');
       // 공유받은 캘린더에서만 빼기
       await open(); await pm.locator('.btn', { hasText: '삭제' }).click(); await p.waitForTimeout(300); await p.locator('.ct-un').click(); await p.waitForTimeout(800);
       assert.deepEqual((await set('content_share')).k1, ['동환']); assert.equal(await p.locator('.ct-bar').count(), 0); assert.equal((await items()).filter((w) => w.op === 'delete').length, 0);
@@ -760,7 +760,7 @@ module.exports = [
       await p.locator('.ct-two button', { hasText: '캘린더' }).click(); await p.waitForTimeout(700); await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(400); await pm.locator('input').first().fill('주간 회의'); await to('채원').click();
       await pm.locator('.ct-rep .chip', { hasText: '매주' }).click(); await save();
       const ins = (await items()).filter((w) => w.op === 'insert'), sh = await set('content_share'), ids = Object.keys(sh).filter((k) => k !== 'k1');
-      assert.equal(ins.length, 1); assert.equal(ids.length, ins[0].payload.length); assert.ok(ids.length > 5 && ids.every((k) => sh[k].join() === '채원')); const col = await set('content_color'); assert.ok(ids.every((k) => col[k + '@채원']));
+      assert.equal(ins.length, 1); assert.equal(ids.length, ins[0].payload.length); assert.ok(ids.length > 5 && ids.every((k) => sh[k].join() === '채원')); const col = (await set('content_color')) || {}; assert.ok(ids.every((k) => !col[k + '@채원']), '받는 캘린더 색은 적지 않음(처음 흰색)');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -806,7 +806,7 @@ module.exports = [
       await p.locator('.ct-cals button.on').click(); await p.waitForTimeout(700); await p.locator('.ct-al').click(); await p.waitForTimeout(500); assert.ok(!(await p.locator('.ct-al').isVisible()));
       const on = await got(); assert.equal(on.length, 2); assert.equal(on[1][0], '오늘 할 일 3개'); for (const t of ['종일', '공유받음', '모두 일정']) assert.ok(on[1][1].includes(t), t); assert.ok(on.every((n) => n[2] === true), 'X 누를 때까지');
       assert.deepEqual(await at('13:59'), []); assert.deepEqual(await at('14:00'), [['마감 1시간 전 · 편집 마감', '오늘 15:00 마감', true]]); assert.deepEqual(await at('14:20'), [], '한 번만');
-      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_done').value.a = '2026-12-21'; }); const ev = await at('16:00'); assert.equal(ev.length, 1); assert.equal(ev[0][0], '오늘 남은 일 4개', '방금 완료한 것은 빠짐'); assert.ok(!/종일|끝냄|비밀|동환 것|내일|메모/.test(ev[0][1])); assert.deepEqual(await at('16:30'), []);
+      await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_done').value.a = '2026-12-21'; }); const ev = (await at('16:00')).filter((n) => !n[0].startsWith('체크리스트')); assert.equal(ev.length, 1); /* 끝 시간이 지난 일은 체크리스트 카드로 따로 뜸 */ assert.equal(ev[0][0], '오늘 남은 일 4개', '방금 완료한 것은 빠짐'); assert.ok(!/종일|끝냄|비밀|동환 것|내일|메모/.test(ev[0][1])); assert.deepEqual(await at('16:30'), []);
       assert.equal((await at('17:10'))[0][0], '마감 50분 전 · 시작만'); assert.deepEqual(await at('18:00'), [['시작 · 시작만', '오늘 18:00 시작', true]]);
       assert.equal((await writes(p)).length, 0, 'DB에 아무 것도 안 씀'); assert.deepEqual(p.errors, []); await p.context().close();
     },
@@ -826,7 +826,7 @@ module.exports = [
       const again = () => p.evaluate(() => { localStorage.removeItem('crm-alarm-sent'); return window.CRM_ALARM.tick(true); });
       await again(); await c.filter({ hasText: '남은 일' }).locator('.al-t').click(); await p.waitForSelector('.ct-grid'); assert.equal(await c.count(), 1);
       await p.locator('.cal-side .btn.primary').click(); await p.waitForTimeout(300); assert.ok(await p.evaluate(() => { const b = document.querySelector('.al-c').getBoundingClientRect(); return !document.elementFromPoint(b.left + 30, b.top + 20).closest('.al-c'); }), '일정 창이 열리면 카드는 뒤로'); await p.keyboard.press('Escape');
-      await p.clock.setFixedTime(new Date('2026-12-22T09:00:00+09:00')); await p.evaluate(() => window.CRM_ALARM.tick()); assert.equal(await c.count(), 0, '다음 날엔 사라짐');
+      await p.clock.setFixedTime(new Date('2026-12-22T09:00:00+09:00')); await p.evaluate(() => window.CRM_ALARM.tick()); assert.equal(await c.filter({ hasNotText: '체크리스트' }).count(), 0, '다음 날엔 사라짐 (전날 못 한 일은 체크리스트 카드로 남음)');
       await p.clock.setFixedTime(new Date(D + 'T16:05:00+09:00')); await again(); assert.ok(await c.count()); await p.evaluate(() => { me = null; return window.CRM_ALARM.tick(); }); assert.equal(await c.count(), 0, '로그아웃하면 사라짐');
       assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
     },
@@ -875,6 +875,37 @@ module.exports = [
       await p.reload(); await p.waitForSelector('.ct-grid'); assert.equal(await p.locator('.ck-hd').getAttribute('aria-expanded'), 'false', '접힘 기억');
       await p.locator('.ck-hd').click(); const off = await p.evaluate(() => { const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], txt = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }; const done = document.querySelector('.mm-row.done'), ck = done.querySelector('.ck'), a = mid(ck.getBoundingClientRect()), b = mid(txt(ck)); return [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[1] - mid(txt(done.querySelector('.mm-t')))[1])]; }); assert.ok(off.every((v) => v < 1), '체크가 네모 가운데·글자와 같은 높이 ' + off);
       assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '캘린더 공유받은 일정: 받은 사람 캘린더에선 처음엔 흰색(색 고르기에 없는 색) · 받은 사람이 고른 색만 따로 · 보낸 사람 색은 그대로',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title) => ({ id, title, owner: 'u1', status: '기획', starts_on: D, ends_on: D });
+      const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: true }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [it('c', '공유 일정'), it('d', '고른 일정'), it('e', '내 일정')],
+        crm_settings: Object.entries({ content_share: { c: ['동환'], d: ['동환'] }, content_color: { c: '#2563EB', d: '#2563EB', 'd@동환': '#16A34A', e: '#E11D48' } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid');
+      const col = (t) => p.locator('.ct-bar', { hasText: t }).first().evaluate((b) => [b.style.getPropertyValue('--c').toUpperCase(), b.dataset.sh || '']);
+      await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(600);
+      assert.deepEqual(await col('공유 일정'), ['#2563EB', ''], '보낸 사람 캘린더는 자기 색'); assert.deepEqual(await col('내 일정'), ['#E11D48', '']);
+      await p.locator('.ct-cals button', { hasText: '동환' }).click(); await p.waitForTimeout(600);
+      assert.deepEqual(await col('공유 일정'), ['#FFFFFF', '1'], '받은 사람은 처음엔 흰색(9가지 색에 없음)'); assert.deepEqual(await col('고른 일정'), ['#16A34A', ''], '받은 사람이 고른 색');
+      await p.close();
+    },
+  },
+  {
+    name: '캘린더 알림: 체크리스트 미완료(지난 일정·끝 시간 지난 것)는 🔔에서 [체크리스트] 카드로 따로 나옴',
+    async run({ browser, base }) {
+      const D = '2026-12-21', ND = '2000-01-01', it = (id, title, x = {}) => ({ id, title, owner: 'u1', status: '기획', starts_on: D, ends_on: D, ...x });
+      const p = await adminPage(browser, base, { hash: '#inbox', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [it('a', '정기 회의'), it('p1', '지난 보고서', { starts_on: '2026-12-18', ends_on: '2026-12-18' }), it('p2', '끝난 일정', { starts_on: '2026-12-10', ends_on: '2026-12-11' }), it('p3', '이미 한 일', { starts_on: '2026-12-15', ends_on: '2026-12-15' }), it('m1', '메모 하나', { starts_on: ND, ends_on: ND })],
+        crm_settings: [{ key: 'content_done', value: { p3: { by: 'u1' } }, updated_at: 'x' }] } });
+      const c = p.locator('.al-c'); await c.first().waitFor();
+      const ck = c.filter({ hasText: '체크리스트' }); assert.equal(await ck.count(), 1, '처음 볼 때 체크리스트 카드가 함께 뜸');
+      assert.match(await ck.locator('b').innerText(), /미완료 2개/); const body = await ck.locator('span').innerText();
+      assert.ok(body.includes('지난 보고서') && body.includes('끝난 일정'), body); assert.ok(!body.includes('이미 한 일') && !body.includes('메모 하나'), '완료·메모는 빠짐');
+      await c.locator('.al-x').first().click(); await c.locator('.al-x').first().click(); await p.locator('#al-fab').waitFor(); assert.equal(await c.count(), 0);
+      await p.locator('#al-fab').click(); await c.first().waitFor(); assert.equal(await c.count(), 2, '🔔: 오늘 할 일 + 체크리스트');
+      assert.deepEqual(await c.locator('b').allInnerTexts(), ['오늘 할 일 1개', '체크리스트 · 미완료 2개']);
+      await p.close();
     },
   },
   {
@@ -1042,11 +1073,11 @@ module.exports = [
         crm_settings: Object.entries({ content_cal: { d: '동환' }, content_time: time, content_done: { c: D } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
       await p.waitForSelector('.ct-grid'); await p.waitForFunction(() => window.CRM_ALARM);
       await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'granted'; close() {} }; });
-      const c = p.locator('.al-c'), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body])); };
+      const c = p.locator('.al-c'), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return (await p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body])).then((r) => r)).filter((n) => !n[0].startsWith('체크리스트')); }; /* 끝 시간 지난 일은 체크리스트 카드로 따로 뜸 */
       assert.deepEqual(await at('10:59'), []);
       assert.deepEqual((await at('11:00')).slice(1), [['시작 · 회의', '오늘 11:00 ~ 12:00'], ['시작 · 어제부터', '오늘 11:00 ~ 20:00']], '이틀째에도'); assert.deepEqual(await c.locator('b').allTextContents(), ['시작 · 회의', '시작 · 어제부터'], '한 일정에 카드 하나');
       assert.deepEqual(await at('11:05'), [], '한 번만'); await c.first().locator('.al-x').click(); await c.first().locator('.al-x').click(); assert.deepEqual(await at('11:08'), [], '닫은 것은 다시 안 뜸');
-      assert.deepEqual(await at('12:00'), [['마감 1시간 전 · 촬영', '오늘 13:00 마감']]); assert.deepEqual(await at('13:10'), [['시작 · 촬영', '오늘 13:00 시작']], '10분까지는 늦게라도'); assert.equal(await c.count(), 1);
+      assert.deepEqual(await at('12:00'), [['마감 1시간 전 · 촬영', '오늘 13:00 마감']]); assert.deepEqual(await at('13:10'), [['시작 · 촬영', '오늘 13:00 시작']], '10분까지는 늦게라도'); assert.equal(await c.filter({ hasNotText: '체크리스트' }).count(), 1);
       assert.deepEqual(await at('14:11'), [], '10분 넘으면 안 뜸'); assert.deepEqual(await at('14:30'), [['시작 · 출장', '오늘 14:30 시작']]);
       assert.deepEqual((await at('19:00')).filter((n) => /어제부터/.test(n[0])), [['오늘 종료 1시간 전 · 어제부터', '오늘 20:00까지 · 12/22 마감']]);
       // 다음 날(마지막 날) · 매 분 정각 신호(Worker)로 뜸

@@ -5,7 +5,7 @@
   // ── 무이 콘텐츠 (자체 마케팅 제작 일정): 구글 캘린더처럼 날짜를 끌어 등록 · 막대를 끌어 옮기기 · 눌러서 수정 ──
   const CH_C = Object.fromEntries(CH);
   // 막대 색 (2026-12-23~): 등록 창에서 고른 색(crm_settings 'content_color' { 콘텐츠 id: 색 }) → 없으면 예전 채널 색 → 회색
-  const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A';
+  const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A', SHARED_DEF = '#FFFFFF'; // SHARED_DEF = 공유받은 일정의 처음 색(흰 바탕+테두리, 색 고르기 9가지에 없는 색)
   const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': 'MUDI', '#16A34A': '외부일정', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': '인스타그램' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
   let colors = {}, priv = {}, calOf = {}, shr = {}, times = {};
   // 담당자별 캘린더 (2026-12-24~): crm_settings 'content_cal' { 콘텐츠 id: 캘린더 이름 } — 적힌 게 없으면 기림(예전 '무이 콘텐츠' 일정 전부)
@@ -38,7 +38,7 @@
   const shortT = (t) => (/:00$/.test(t) ? +t.slice(0, 2) + '시' : t); // 좁은 막대에서 제목이 덜 가리게: 14:00 → 14시
   const bySt = (x) => timeOf(x)?.s || ''; // 같은 날은 시간 없는 일정 먼저, 그다음 이른 시간부터
   const markCat = () => (curCal() === BASE_CAL ? '' : (curKey() === TWO_KEYS[1] ? TWO_CAL : curKey()) + '/') + '전체'; // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
-  const barColor = (x) => (x.id && (colors[colKey(x)] || colors[x.id])) || CH_C[x.channel] || GRAY;
+  const barColor = (x) => { if (!x.id) return CH_C[x.channel] || GRAY; const k = colKey(x); return k !== x.id ? colors[k] || SHARED_DEF : colors[x.id] || CH_C[x.channel] || GRAY; }; // 공유받은 일정(내 캘린더에서 본 것)은 처음엔 흰색 — 받은 사람이 자기 캘린더에서만 색을 골라 바꿈, 보낸 사람 색을 따라가지 않음
   // 나만 보기 (2026-12-23~): crm_settings 'content_private' { 콘텐츠 id: 만든 사람 id } — 화면에서만 숨김(DB 권한으로 막는 것은 아님)
   const COLOR_KEY = 'content_color', PRIV_KEY = 'content_private', NAME_KEY = 'content_color_names';
   // 색 이름 (2026-12-29~, 구글 캘린더처럼): crm_settings 'content_color_names' { 캘린더 이름: { '#색': 이름 } } — 달력 위 [✎ 색 이름]에서 직접 붙임. 적은 게 없으면 예전 이름(COL_NAMES) → 기본 색 이름
@@ -109,7 +109,7 @@
   // 새로 만든 일정에 캘린더·색·나만 보기 붙이기. 나만 보기·캘린더 저장이 안 되면 엉뚱한 곳에 보이지 않게 방금 만든 일정을 지움 → false
   async function tagNew(ids, color, who, cal, sh, tm) { // sh = 공유 { to: [캘린더…], col: 공유하는 순간의 색 }
     const put = (key, v) => editMap(key, (c) => { ids.forEach((id) => { c[id] = v; }); });
-    const share = async () => !(sh && sh.to && sh.to.length) || ((await editMap(COLOR_KEY, (c) => { ids.forEach((id) => sh.to.forEach((k) => { c[`${id}@${k}`] = sh.col; })); })) && put(SHARE_KEY, sh.to));
+    const share = async () => !(sh && sh.to && sh.to.length) || put(SHARE_KEY, sh.to); // 받는 캘린더 색은 적지 않음 = 받은 사람에겐 기본 흰색
     if ((who && !(await put(PRIV_KEY, who))) || (cal && cal !== BASE_CAL && !(await put(CAL_KEY, cal))) || !(await share()) || (tm && !(await put(TIME_KEY, tm)))) { for (const part of chunk(ids)) await sb.from('content_items').delete().in('id', part); return false; }
     if (color && !(await put(COLOR_KEY, color))) toast('색은 저장하지 못했습니다. 일정을 눌러 다시 골라 주세요');
     return true;
@@ -188,7 +188,7 @@
       const nm = cname(cal, c), n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
       if (c) { b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', n); } return b;
     })]);
-    const nameBtn = el('button', { type: 'button', className: 'cg-edit', text: '✎ 색 이름', title: '색마다 이름 붙이기 (예: 빨강 = 공식 일정)', onclick: () => {
+    const nameBtn = el('button', { type: 'button', className: 'cg-edit', text: '✎', title: '색마다 이름 붙이기 (예: 빨강 = 공식 일정)', onclick: () => {
       const rows = COLORS.map(([c, n]) => { const i = el('input', { type: 'text', className: 'fi cn-in', maxLength: 12, placeholder: n, value: cname(cal, c) }); i.dataset.c = c; const r = el('label', { className: 'cn-row' }, [el('i'), i]); r.firstChild.style.setProperty('--c', c); return r; });
       const err = el('div', { className: 'err' });
       const P = popup(`색 이름 · ${cal}`, [el('div', { className: 'ct-rep-n', text: '색마다 이름을 붙이면 달력 위 색상별 보기에 이름이 나옵니다. 비워 두면 이름 없이 색만 보입니다.' }), ...rows, err], [el('button', { className: 'btn ghost', type: 'button', text: '취소', onclick: () => P.close() }), el('span', { className: 'sp' }), el('button', { className: 'btn primary cn-save', type: 'button', text: '저장', onclick: async (e) => {
@@ -199,6 +199,7 @@
       } })]);
       P.layer.firstChild.classList.add('ct-pm', 'cn-pm'); rows[0].querySelector('input').focus();
     } });
+    nameBtn.setAttribute('aria-label', '색 이름 붙이기');
     const chWrap = el('div', { className: 'ct-chw' }, used.length ? [chSeg, nameBtn] : [nameBtn]);
     // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
     let sel = null; // 끌어서 고르는 중인 범위 {a, b}
@@ -221,7 +222,7 @@
         const x = g.x, ok = isDone(x);
         const bar = el('button', { type: 'button', className: 'ct-bar' + (ok ? ' done' : '') + (x.starts_on < wd[0] ? ' cont-l' : '') + (x.ends_on > wd[6] ? ' cont-r' : ''), title: `${x.title}${x.channel ? ' · ' + x.channel : ''}${ok ? ' · 완료' : ''}${isMine(x) ? ' · 나만 보기' : isAll(x) ? ' · 모두에게' : sharedTo(x).length ? ` · 공유 ${[calName(x), ...sharedTo(x)].join('·')}` : ''}\n${x.starts_on}${x.ends_on !== x.starts_on ? ' ~ ' + x.ends_on : ''}${tmTxt(x) ? ' ' + tmTxt(x) : ''}${x.owner_name ? ' · ' + x.owner_name : ''}\n끌어서 옮기기 · 눌러서 수정` },
           [el('span', { className: 'st', text: icon(x) + (ok ? '✓' : '') }), el('span', { className: 'tt' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title))]);
-        bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x));
+        bar.style.gridColumn = `${g.a + 1} / ${g.b + 2}`; bar.style.gridRow = `${g.l + 2}`; bar.style.setProperty('--c', barColor(x)); if (barColor(x) === SHARED_DEF) bar.dataset.sh = '1';
         bar.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); mv = { bar, x0: e.clientX, y0: e.clientY, x, from: wd[Math.max(g.a, 0)], grab: null, to: null, moved: false }; mv.grab = (() => { const r = bar.getBoundingClientRect(); const i = Math.min(6, Math.max(0, g.a + Math.floor((e.clientX - r.left) / (r.width / (g.b - g.a + 1))))); return wd[i]; })(); mv.to = mv.grab; });
         bar.addEventListener('click', (e) => { e.stopPropagation(); if (!mvJustMoved) itemModal(x); });
         row.append(bar);
@@ -560,9 +561,8 @@
       if (!isNew && chg.priv && !(await editMap(PRIV_KEY, (c) => { same.forEach(({ id }) => { if (hide) c[id] = me; else delete c[id]; }); }))) { err.textContent = '나만 보기를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
       if (!isNew && chg.all && !(await editMap(CAL_KEY, (c) => { same.forEach(({ id }) => { c[id] = calVal(); }); }))) { err.textContent = '공개 범위를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
       const colKeys = same.map((r) => colKey(r)); // 공유를 바꾸기 전 기준
-      if (!isNew && (add.length || off.length)) { // 새로 공유한 캘린더엔 지금 색을 적어 둠 · 다른 사람이 그사이 바꾼 공유는 그대로
-        const okSh = (!add.length || (await editMap(COLOR_KEY, (c) => { same.forEach(({ id }) => add.forEach((k) => { c[`${id}@${k}`] = col; })); })))
-          && (await editMap(SHARE_KEY, (c) => { same.forEach(({ id }) => { const v = (Array.isArray(c[id]) ? c[id] : []).filter((k) => !off.includes(k)), n = CALS.filter((k) => v.includes(k) || add.includes(k)); if (n.length) c[id] = n; else delete c[id]; }); }));
+      if (!isNew && (add.length || off.length)) { // 새로 공유한 캘린더의 색은 적지 않음(받은 사람이 직접 고름, 처음엔 흰색) · 다른 사람이 그사이 바꾼 공유는 그대로
+        const okSh = (await editMap(SHARE_KEY, (c) => { same.forEach(({ id }) => { const v = (Array.isArray(c[id]) ? c[id] : []).filter((k) => !off.includes(k)), n = CALS.filter((k) => v.includes(k) || add.includes(k)); if (n.length) c[id] = n; else delete c[id]; }); }));
         if (!okSh) { err.textContent = '공유를 바꾸지 못했습니다. 다시 눌러 주세요'; return; }
       }
       const { data: nw, error } = await (isNew ? sb.from('content_items').insert(row).select('id') : sb.from('content_items').update(row).eq('id', x.id));
