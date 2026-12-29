@@ -807,7 +807,7 @@ module.exports = [
       const on = await got(); assert.equal(on.length, 2); assert.equal(on[1][0], '오늘 할 일 3개'); for (const t of ['종일', '공유받음', '모두 일정']) assert.ok(on[1][1].includes(t), t); assert.ok(on.every((n) => n[2] === true), 'X 누를 때까지');
       assert.deepEqual(await at('13:59'), []); assert.deepEqual(await at('14:00'), [['마감 1시간 전 · 편집 마감', '오늘 15:00 마감', true]]); assert.deepEqual(await at('14:20'), [], '한 번만');
       await p.evaluate(() => { window.__SB_DATA.crm_settings.find((r) => r.key === 'content_done').value.a = '2026-12-21'; }); const ev = await at('16:00'); assert.equal(ev.length, 1); assert.equal(ev[0][0], '오늘 남은 일 4개', '방금 완료한 것은 빠짐'); assert.ok(!/종일|끝냄|비밀|동환 것|내일|메모/.test(ev[0][1])); assert.deepEqual(await at('16:30'), []);
-      assert.equal((await at('17:10'))[0][0], '마감 50분 전 · 시작만');
+      assert.equal((await at('17:10'))[0][0], '마감 50분 전 · 시작만'); assert.deepEqual(await at('18:00'), [['시작 · 시작만', '오늘 18:00 시작', true]]);
       assert.equal((await writes(p)).length, 0, 'DB에 아무 것도 안 씀'); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -1029,6 +1029,25 @@ module.exports = [
       const sub = (t) => p.locator('.ck-row', { has: p.locator('.nm', { hasText: new RegExp('^' + t + '$') }) }).locator('.ck-t small');
       assert.equal(await sub('긴 일정').innerText(), '12/21~12/31'); assert.equal(await sub('끝낸 긴 일정').innerText(), '11/30~12/2'); assert.equal(await sub('하루').count(), 0);
       assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '캘린더 시작 알림: 시작 시간에 한 번 · 10분 넘게 늦으면 안 뜸 · 마감 알림과 겹치면 시작 하나만 · 완료·남의 것·둘째 날은 안 뜸',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title, s = D, e = s) => ({ id, title, status: '기획', starts_on: s, ends_on: e });
+      const time = { a: { s: '11:00', e: '12:00' }, b: { s: '13:00', e: '' }, c: { s: '11:00', e: '' }, d: { s: '11:00', e: '' }, e: { s: '11:00', e: '20:00' }, f: { s: '14:00', e: '18:00' }, g: { s: '14:30', e: '09:00' } };
+      const p = await adminPage(browser, base, { hash: '#content', now: D + 'T09:30:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }],
+        content_items: [it('a', '회의'), it('b', '촬영'), it('c', '끝냄'), it('d', '동환 것'), it('e', '어제부터', '2026-12-20', '2026-12-22'), it('f', '편집'), it('g', '출장', D, '2026-12-23')],
+        crm_settings: Object.entries({ content_cal: { d: '동환' }, content_time: time, content_done: { c: D } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
+      await p.waitForSelector('.ct-grid'); await p.waitForFunction(() => window.CRM_ALARM);
+      await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'granted'; close() {} }; });
+      const c = p.locator('.al-c'), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body])); };
+      assert.deepEqual(await at('10:59'), []);
+      assert.deepEqual((await at('11:00')).pop(), ['시작 · 회의', '오늘 11:00 ~ 12:00']); assert.equal(await c.count(), 1, '한 일정에 카드 하나'); assert.equal(await c.locator('b').innerText(), '시작 · 회의');
+      assert.deepEqual(await at('11:05'), [], '한 번만'); await c.locator('.al-x').click(); assert.deepEqual(await at('11:08'), [], '닫은 것은 다시 안 뜸');
+      assert.deepEqual(await at('12:00'), [['마감 1시간 전 · 촬영', '오늘 13:00 마감']]); assert.deepEqual(await at('13:10'), [['시작 · 촬영', '오늘 13:00 시작']], '10분까지는 늦게라도'); assert.equal(await c.count(), 1);
+      assert.deepEqual(await at('14:11'), [], '10분 넘으면 안 뜸'); assert.deepEqual(await at('14:30'), [['시작 · 출장', '오늘 14:30 시작']]);
+      assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
