@@ -1032,7 +1032,7 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 시작 알림: 시작 시간에 한 번 · 10분 넘게 늦으면 안 뜸 · 마감 알림과 겹치면 시작 하나만 · 완료·남의 것·둘째 날은 안 뜸',
+    name: '캘린더 시작 알림: 시작 시간에 한 번 · 10분 넘게 늦으면 안 뜸 · 마감 알림과 겹치면 시작 하나만 · 완료·남의 것은 안 뜸 · 여러 날은 날마다 · 뒤에 있어도 정각에',
     async run({ browser, base }) {
       const D = '2026-12-21', it = (id, title, s = D, e = s) => ({ id, title, status: '기획', starts_on: s, ends_on: e });
       const time = { a: { s: '11:00', e: '12:00' }, b: { s: '13:00', e: '' }, c: { s: '11:00', e: '' }, d: { s: '11:00', e: '' }, e: { s: '11:00', e: '20:00' }, f: { s: '14:00', e: '18:00' }, g: { s: '14:30', e: '09:00' } };
@@ -1043,10 +1043,15 @@ module.exports = [
       await p.evaluate(() => { window.__n = []; window.Notification = class { constructor(title, o) { window.__n.push({ title, ...o }); } static permission = 'granted'; close() {} }; });
       const c = p.locator('.al-c'), at = async (t) => { await p.clock.setFixedTime(new Date(`${D}T${t}:00+09:00`)); await p.evaluate(() => window.CRM_ALARM.tick()); return p.evaluate(() => window.__n.splice(0).map((n) => [n.title, n.body])); };
       assert.deepEqual(await at('10:59'), []);
-      assert.deepEqual((await at('11:00')).pop(), ['시작 · 회의', '오늘 11:00 ~ 12:00']); assert.equal(await c.count(), 1, '한 일정에 카드 하나'); assert.equal(await c.locator('b').innerText(), '시작 · 회의');
-      assert.deepEqual(await at('11:05'), [], '한 번만'); await c.locator('.al-x').click(); assert.deepEqual(await at('11:08'), [], '닫은 것은 다시 안 뜸');
+      assert.deepEqual((await at('11:00')).slice(1), [['시작 · 회의', '오늘 11:00 ~ 12:00'], ['시작 · 어제부터', '오늘 11:00 ~ 20:00']], '이틀째에도'); assert.deepEqual(await c.locator('b').allTextContents(), ['시작 · 회의', '시작 · 어제부터'], '한 일정에 카드 하나');
+      assert.deepEqual(await at('11:05'), [], '한 번만'); await c.first().locator('.al-x').click(); await c.first().locator('.al-x').click(); assert.deepEqual(await at('11:08'), [], '닫은 것은 다시 안 뜸');
       assert.deepEqual(await at('12:00'), [['마감 1시간 전 · 촬영', '오늘 13:00 마감']]); assert.deepEqual(await at('13:10'), [['시작 · 촬영', '오늘 13:00 시작']], '10분까지는 늦게라도'); assert.equal(await c.count(), 1);
       assert.deepEqual(await at('14:11'), [], '10분 넘으면 안 뜸'); assert.deepEqual(await at('14:30'), [['시작 · 출장', '오늘 14:30 시작']]);
+      assert.deepEqual((await at('19:00')).filter((n) => /어제부터/.test(n[0])), [['오늘 종료 1시간 전 · 어제부터', '오늘 20:00까지 · 12/22 마감']]);
+      // 다음 날(마지막 날) · 매 분 정각 신호(Worker)로 뜸
+      await p.addInitScript(() => { window.Worker = class { constructor() { window.__w = this; } }; }); await p.clock.setFixedTime(new Date('2026-12-22T10:59:00+09:00')); await p.reload(); await p.waitForFunction(() => window.__w?.onmessage); await p.waitForTimeout(500);
+      assert.ok(!/어제부터/.test((await c.allInnerTexts()).join())); await p.clock.setFixedTime(new Date('2026-12-22T11:00:00+09:00')); await p.evaluate(() => window.__w.onmessage()); await c.filter({ hasText: '시작 · 어제부터' }).waitFor({ timeout: 3000 });
+      await p.clock.setFixedTime(new Date('2026-12-22T19:00:00+09:00')); await p.evaluate(() => window.__w.onmessage()); await c.filter({ hasText: '마감 1시간 전 · 어제부터' }).waitFor({ timeout: 3000 });
       assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
