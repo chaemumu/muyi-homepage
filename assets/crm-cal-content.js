@@ -6,18 +6,18 @@
   const CH_C = Object.fromEntries(CH);
   // 막대 색 (2026-12-23~): 등록 창에서 고른 색(crm_settings 'content_color' { 콘텐츠 id: 색 }) → 없으면 예전 채널 색 → 회색
   const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A';
-  const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': '공동작업', '#16A34A': '미팅', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': 'MUDI' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
+  const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': '공동작업', '#16A34A': '외부일정', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': 'MUDI' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
   let colors = {}, priv = {}, calOf = {}, shr = {}, times = {};
   // 담당자별 캘린더 (2026-12-24~): crm_settings 'content_cal' { 콘텐츠 id: 캘린더 이름 } — 적힌 게 없으면 기림(예전 '무이 콘텐츠' 일정 전부)
   const CALS = ['채원', '동환', '기림', '지호'], BASE_CAL = '기림', CAL_KEY = 'content_cal', CAL_LS = 'crm-content-cal';
   // [모두에게] (채원 캘린더에서, 대표(마스터) 계정만 고름): 저장값 '모두' = 채원 일정이면서 네 캘린더 모두에 보임
   const ALL = '모두', ALL_CAL = '채원';
   const isAll = (x) => !!(x && x.id && calOf[x.id] === ALL);
-  // 지호 캘린더는 달력이 두 개 (2026-12-28~): 저장값 '지호' = 체크리스트(예전 일정 전부) · '지호2' = 캘린더. 일정·메모·체크리스트가 따로. 공유받은 것·모두에게는 양쪽에 다 보임
-  const TWO_CAL = '지호', TWO_KEY = '지호2', TWO = ['체크리스트', '캘린더'], SUB_LS = 'crm-content-sub';
-  const rawCal = (x) => calOf[x.id] || BASE_CAL, keyOf = (k, sub) => (k === TWO_CAL && sub ? TWO_KEY : k);
-  const calName = (x) => (isAll(x) ? ALL_CAL : rawCal(x) === TWO_KEY ? TWO_CAL : rawCal(x));
-  const curSub = () => { if (S.csub == null) { let v = null; try { v = localStorage.getItem(SUB_LS); } catch {} S.csub = v === '1' ? 1 : 0; } return S.csub; };
+  // 지호 캘린더는 달력이 두 개 (2026-12-28~): 저장값 '지호1' = 체크리스트 · '지호2'와 예전 '지호' = 캘린더(2026-12-29~). 일정·메모가 따로. 공유받은 것·모두에게는 캘린더에만
+  const TWO_CAL = '지호', TWO_KEYS = ['지호1', '지호2'], TWO = ['체크리스트', '캘린더'], SUB_LS = 'crm-content-sub';
+  const rawCal = (x) => { const v = calOf[x.id] || BASE_CAL; return v === TWO_CAL ? TWO_KEYS[1] : v; }, keyOf = (k, sub) => (k === TWO_CAL ? TWO_KEYS[sub ? 1 : 0] : k);
+  const calName = (x) => (isAll(x) ? ALL_CAL : TWO_KEYS.includes(rawCal(x)) ? TWO_CAL : rawCal(x));
+  const curSub = () => { if (S.csub == null) { let v = null; try { v = localStorage.getItem(SUB_LS); } catch {} S.csub = v === '0' ? 0 : 1; } return S.csub; };
   const curKey = () => keyOf(curCal(), curSub()); // 지금 보는 달력의 저장값
   const curCal = () => { if (!S.ccal) { let v = null; try { v = localStorage.getItem(CAL_LS); } catch {} S.ccal = CALS.includes(v) ? v : BASE_CAL; } return S.ccal; };
   // 공유하기 (2026-12-24~): crm_settings 'content_share' { 콘텐츠 id: [캘린더 이름…] } — 일정은 하나이고 여러 캘린더에 같이 보임 → 제목·날짜·담당·상태·완료·링크·메모가 저절로 동기화
@@ -33,7 +33,7 @@
   const tmTxt = (x) => { const v = timeOf(x); return v ? v.s + (v.e ? '~' + v.e : '') : ''; };
   const shortT = (t) => (/:00$/.test(t) ? +t.slice(0, 2) + '시' : t); // 좁은 막대에서 제목이 덜 가리게: 14:00 → 14시
   const bySt = (x) => timeOf(x)?.s || ''; // 같은 날은 시간 없는 일정 먼저, 그다음 이른 시간부터
-  const markCat = () => (curCal() === BASE_CAL ? '' : curKey() + '/') + '전체'; // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
+  const markCat = () => (curCal() === BASE_CAL ? '' : (curKey() === TWO_KEYS[1] ? TWO_CAL : curKey()) + '/') + '전체'; // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
   const barColor = (x) => (x.id && (colors[colKey(x)] || colors[x.id])) || CH_C[x.channel] || GRAY;
   // 나만 보기 (2026-12-23~): crm_settings 'content_private' { 콘텐츠 id: 만든 사람 id } — 화면에서만 숨김(DB 권한으로 막는 것은 아님)
   const COLOR_KEY = 'content_color', PRIV_KEY = 'content_private';
@@ -166,7 +166,7 @@
     done = dn; colors = cm.v; priv = pm.v; calOf = km.v; shr = sm.v; times = tm.v;
     const cal = curCal(), key = curKey();
     const calSeg = el('div', { className: 'cal-seg ct-cals' }, CALS.map((k) => el('button', { type: 'button', className: k === cal ? 'on' : '', text: k, onclick: () => { S.ccal = k; S.ccol = ''; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } })));
-    data = (data || []).filter((x) => canSee(x) && (isAll(x) || inCal(x, cal)) && (cal !== TWO_CAL || calName(x) !== cal || rawCal(x) === key));
+    data = (data || []).filter((x) => canSee(x) && (isAll(x) || inCal(x, cal)) && (cal !== TWO_CAL || (calName(x) === cal ? rawCal(x) === key : curSub() === 1)));
     const items = data.filter((x) => inTab(x, S.ccol) && !noDay(x));
     const inMonth = data.filter((x) => !noDay(x) && x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`)
       .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
@@ -263,7 +263,7 @@
       ])));
     };
     // 오른쪽: 이번 달 체크리스트 (할 일 = 날짜 → 시간 순, 완료한 것은 맨 아래 '완료' 묶음 · 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
-    const mine = inMonth;
+    const mine = inMonth.filter((x) => !isAll(x)); /* 모두에게(전체) 일정은 달력에만 */
     const ckBtn = (x) => {
       const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; if (await setDone([x.id], !ok, today)) draw({ quiet: true }); else ck.disabled = false; } });
       ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(ok)); ck.setAttribute('aria-label', `${x.title} 완료`);
@@ -342,8 +342,11 @@
     const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, memos.map(memoLine));
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null].filter(Boolean)), mmList, newRow]);
     requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); [...mmList.querySelectorAll('.mm-row:not(.done)')].pop()?.scrollIntoView({ block: 'nearest' }); } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
+    const folded = () => { try { return localStorage.getItem('crm-content-ck-fold') === '1'; } catch { return !!S.ckFold; } };
+    const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` })]), list]);
+      el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
+    const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '펼치기' : '접기'; foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
     const side = el('div', { className: 'cal-side ck-side' }, [memoCard, card,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
@@ -363,7 +366,7 @@
   //  이 형식이 아닌 예전 일정은 원래 창으로 열림(내용이 가려지거나 바뀌지 않게)
   const LI = /^\[( |x)\] (.+)$/;
   const listOf = (x) => { const ls = String(x.memo || '').split('\n').filter(Boolean); return ls.length && ls.every((l) => LI.test(l)) ? ls.map((l) => { const m = l.match(LI); return { ok: m[1] === 'x', t: m[2] }; }) : null; };
-  const isList = (x) => !!(x.id && !noDay(x) && !isAll(x) && rawCal(x) === TWO_CAL && listOf(x));
+  const isList = (x) => !!(x.id && !noDay(x) && calName(x) === TWO_CAL && listOf(x));
   function listModal(x) {
     const isNew = !x.id, start = isNew ? [] : listOf(x), allOk = (v) => v.length > 0 && v.every((i) => i.ok);
     let col = x.color || barColor(x);
@@ -399,7 +402,7 @@
         if (isNew) {
           const { data, error } = await sb.from('content_items').insert({ title, channel: null, status: '기획', starts_on: x.starts_on, ends_on: x.ends_on, owner: me, owner_name: admins[me] || null, link: null, memo }).select('id');
           if (error) { err.textContent = '저장 실패: ' + error.message; return; }
-          id = data?.[0]?.id; if (!(await tagNew([id], color, null, TWO_CAL, null, null))) { err.textContent = '저장하지 못했습니다. 다시 눌러 주세요'; return; }
+          id = data?.[0]?.id; if (!(await tagNew([id], color, null, TWO_KEYS[0], null, null))) { err.textContent = '저장하지 못했습니다. 다시 눌러 주세요'; return; }
         } else {
           if (memo !== x.memo || title !== x.title) { const { error } = await sb.from('content_items').update({ title, memo }).eq('id', id); if (error) { err.textContent = '저장 실패: ' + error.message; return; } }
           if (col !== barColor(x) && !(await editMap(COLOR_KEY, (c) => { c[id] = col; }))) { err.textContent = '색을 저장하지 못했습니다. 다시 눌러 주세요'; return; }
@@ -417,7 +420,7 @@
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
   function itemModal(x, copy) {
-    if (!copy && (x.id ? isList(x) : curKey() === TWO_CAL)) { listModal(x); return; }
+    if (!copy && (x.id ? isList(x) : curKey() === TWO_KEYS[0])) { listModal(x); return; }
     const isNew = !x.id, len = copy ? Math.max(0, dayDiff(x.ends_on || x.starts_on, x.starts_on)) : 0;
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
     const F = { title: f('input', { value: x.title || '', placeholder: '예: 체험단 브이로그 2편 · 릴스 3개' }), s: f('input', { type: 'date', value: noDay(x) ? '' : x.starts_on }), e: f('input', { type: 'date', value: noDay(x) ? '' : x.ends_on || x.starts_on }),
@@ -427,7 +430,7 @@
     const canAll = cal === ALL_CAL && isMaster; // 다른 직원은 모두에게 일정을 보기·수정만, 공개 범위는 못 바꿈
     let share = cal === ALL_CAL && (copy ? canAll && !!x.share : isAll(x));
     const view = curCal(), was = isNew ? [] : sharedTo(x);
-    let sub = isNew ? curSub() : rawCal(x) === TWO_KEY ? 1 : 0; // 지호: 두 달력 중 어디에 (고르면 옮겨짐)
+    let sub = isNew ? curSub() : rawCal(x) === TWO_KEYS[1] ? 1 : 0; // 지호: 두 달력 중 어디에 (고르면 옮겨짐)
     const calVal = () => (share ? ALL : keyOf(cal, sub));
     const twoBtns = cal !== TWO_CAL || view !== TWO_CAL ? [] : TWO.map((n, i) => el('button', { type: 'button', className: 'chip ct-sub', text: n, onclick: () => { sub = i; paintSub(); } }));
     const paintSub = () => twoBtns.forEach((b, i) => b.classList.toggle('on', i === sub)); paintSub();
