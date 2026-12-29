@@ -144,7 +144,7 @@
 .ck-d{padding:10px 14px 4px;font-size:12px}.ck-d.today{color:var(--accent)}.ck-end{margin-top:8px;border-top:1px solid var(--line)}
 .ck-row{grid-template-columns:24px minmax(0,1fr)!important;padding:0 14px!important;border-left:3px solid var(--c)}
 .ck-row .ck:disabled{opacity:.5}.ck-t{display:block;width:100%;min-width:0;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.ck-t .nm{display:block}.ck-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-t:hover .nm{color:var(--accent)}
+.ck-t{display:flex!important;align-items:baseline;gap:8px;padding:5px 0!important}.ck-t .nm{display:block;flex:1;min-width:0}.ck-t small{flex:none;max-width:45%}.ck-row .ck{width:20px;height:20px;font-size:12px}.ck-d{padding:6px 14px 2px!important}.ck-t small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ck-t:hover .nm{color:var(--accent)}
 .ct-tl{padding:16px 16px 24px}.tl-day{display:grid;grid-template-columns:92px minmax(0,1fr)}
 .tl-d{padding-top:10px;font-size:13px;font-weight:700;color:var(--t2)}.tl-day.today .tl-d{color:var(--accent)}
 .tl-i{position:relative;display:grid;gap:8px;padding:0 0 16px 20px;border-left:2px solid var(--line)}
@@ -152,17 +152,19 @@
 .tl-c{display:grid;gap:2px;width:100%;min-width:0;padding:9px 12px;border:0;border-left:3px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 10%,var(--surface));text-align:left;cursor:pointer;font:inherit;color:var(--t1)}
 .tl-c:hover{background:color-mix(in srgb,var(--c) 18%,var(--surface))}.tl-c b{font-size:13.5px;overflow-wrap:anywhere}.tl-c small{font-size:12px;color:var(--t3)}.tl-c small:empty{display:none}.tl-c small.late{color:var(--red)}.tl-c.done b{text-decoration:line-through;color:var(--t3)}
 @media (max-width:1100px){.ck-side{max-height:none;min-height:0}.mm-list{max-height:none}}
+.ct-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ct-top .ct-seg{margin-left:auto;max-width:100%;overflow-x:auto}
 /* 콘텐츠 캘린더 (2026-12-29~): 오늘 할 일 띠 · 오늘 칸 강조 · 좁은 화면에서 메모를 달력 위로 */
-.td-bar{margin-bottom:12px;overflow:hidden}.td-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.td-h b{font-size:14px}.td-h .n{font-size:12px;font-weight:700;color:var(--t3)}
-.td-l{display:flex;flex-direction:column;gap:6px;padding:8px 14px}.td-i{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:3px 10px 3px 4px;border-radius:8px;background:var(--surface-2);border-left:4px solid var(--line-strong)}
+.td-bar{overflow:hidden}.td-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.td-h b{font-size:14px}.td-h .n{font-size:12px;font-weight:700;color:var(--t3)}
+.td-l{display:flex;flex-direction:column;gap:4px;padding:6px 14px 8px}.td-i{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:1px 10px 1px 6px;border-radius:8px;background:var(--surface-2);border-left:4px solid var(--line-strong)}
 .td-i.p0{border-left-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--surface))}.td-i.p1{border-left-color:var(--accent)}.td-i.p2{opacity:.75}
-.td-i .ck{flex:none;width:22px;height:22px;padding:0;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer}
-.td-t{display:flex;align-items:center;gap:6px;min-width:0;border:0;background:none;font:inherit;font-size:13px;color:var(--t1);text-align:left;cursor:pointer;padding:4px 0}.td-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.td-t small{flex:none;font-size:11px;color:var(--t3)}
+.td-i .ck{flex:none;width:20px;height:20px;padding:0;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer}
+.td-t{display:flex;align-items:center;gap:6px;min-width:0;border:0;background:none;font:inherit;font-size:13px;color:var(--t1);text-align:left;cursor:pointer;padding:3px 0}.td-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.td-t small{flex:none;font-size:11px;color:var(--t3)}
 .td-p{flex:none;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:var(--line);color:var(--t2)}.td-i.p0 .td-p{background:var(--red);color:#fff}.td-i.p1 .td-p{background:var(--accent);color:#fff}
 .ct-day.now{background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
-.ct-day.now .dn{font-size:14px;background:none!important;margin:0 0 2px!important;padding:0!important;gap:6px}.ct-day.now .dn b{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff!important;font-size:14px;font-weight:900}
-.ct-day.now .dn::after{content:'오늘';padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:800;opacity:1}
-@media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
+.ct-day.now .dn{font-size:14px;background:none!important;margin:0 0 2px!important;padding:0!important;gap:6px}.ct-day.now .dn b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff!important;font-size:13px;font-weight:900}
+.ct-day.now .dn::after{content:'오늘';padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;opacity:1;white-space:nowrap}
+.cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:320px}
+@media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.td-bar{order:-2}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
 @media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}

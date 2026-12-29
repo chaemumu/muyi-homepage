@@ -6,6 +6,7 @@
   const CH_C = Object.fromEntries(CH);
   // 막대 색 (2026-12-23~): 등록 창에서 고른 색(crm_settings 'content_color' { 콘텐츠 id: 색 }) → 없으면 예전 채널 색 → 회색
   const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A';
+  const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': 'MUDI', '#16A34A': '외부일정', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': '인스타그램' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
   let colors = {}, priv = {}, calOf = {}, shr = {}, times = {};
   // 담당자별 캘린더 (2026-12-24~): crm_settings 'content_cal' { 콘텐츠 id: 캘린더 이름 } — 적힌 게 없으면 기림(예전 '무이 콘텐츠' 일정 전부)
   const CALS = ['채원', '동환', '기림', '지호'], BASE_CAL = '기림', CAL_KEY = 'content_cal', CAL_LS = 'crm-content-cal';
@@ -167,8 +168,7 @@
     const calSeg = el('div', { className: 'cal-seg ct-cals' }, CALS.map((k) => el('button', { type: 'button', className: k === cal ? 'on' : '', text: k, onclick: () => { S.ccal = k; S.ccol = ''; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } })));
     const rawData = (data || []).filter(canSee); // 메모는 어느 사람 탭에서든 '내 것'만 (2026-12-29~)
     data = (data || []).filter((x) => canSee(x) && (isAll(x) || inCal(x, cal)) && (cal !== TWO_CAL || (calName(x) === cal ? rawCal(x) === key : curSub() === 1)));
-    S.ccol = ''; // 색 필터 줄은 없앰 (2026-12-29~)
-    const items = data.filter((x) => !noDay(x));
+    const items = data.filter((x) => inTab(x, S.ccol) && !noDay(x));
     const inMonth = data.filter((x) => !noDay(x) && x.starts_on <= `${S.month}-31` && x.ends_on >= `${S.month}-01`)
       .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
     // 메모 = 날짜 없는 일정: 완료 전에는 늘 보이고, 완료하면 완료한 달에만. 적은 순서대로
@@ -177,6 +177,11 @@
     const isLate = (x) => !noDay(x) && x.ends_on < today && !isDone(x);
     const liTxt = (x) => { const v = isList(x) && listOf(x); return v ? `${v.filter((i) => i.ok).length}/${v.length}` : ''; };
     const info = (x, full) => [icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
+    const used = [...new Set([...COLORS.map(([c]) => c), ...inMonth.map(barColor)])].filter((c) => c === S.ccol || inMonth.some((x) => barColor(x) === c)); // 이 달에 쓴 색만, 색 고르기와 같은 순서
+    const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg' }, ['', ...used].map((c) => {
+      const nm = COL_NAMES[cal]?.[c], n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
+      if (c) { b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', n); } return b;
+    }));
     // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
     let sel = null; // 끌어서 고르는 중인 범위 {a, b}
     const weeks = [];
@@ -339,7 +344,7 @@
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
       el('div', { className: 'cs-h' }, [el('h3', { text: `${cal} · ${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
     const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '펼치기' : '접기'; foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
-    const side = el('div', { className: 'cal-side ck-side' }, [memoCard, card,
+    const side = el('div', { className: 'cal-side ck-side' }, [todayBar, memoCard, card,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
     // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임
@@ -352,7 +357,7 @@
       const seg = el('div', { className: 'cal-seg ct-two' }, TWO.map((n, i) => el('button', { type: 'button', className: i === curSub() ? 'on' : '', text: n, onclick: () => { S.csub = i; S.ccol = ''; S.mmTop = 0; try { localStorage.setItem(SUB_LS, String(i)); } catch {} draw(); } })));
       mbar.classList.add('two'); mbar.append(el('div', { className: 'ct-two-r' }, [mbar.querySelector('.btn'), seg].filter(Boolean)));
     }
-    return [el('div', { className: 'cal-top' }, [calSeg, alBtn]), todayBar, el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [mbar, S.ccol ? timeline() : grid]), side])];
+    return [el('div', { className: 'cal-top ct-top' }, [calSeg, alBtn, chSeg]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [mbar, S.ccol ? timeline() : grid]), side])];
   }
   // 지호 [체크리스트] 달력의 일정 = 색 + 체크리스트만 (2026-12-28~). 저장: 메모 칸에 줄마다 '[ ] 할 일' / '[x] 할 일', 제목 = 첫 줄(+ 외 N). 날짜는 누른 칸, 옮기기는 끌기
   //  이 형식이 아닌 예전 일정은 원래 창으로 열림(내용이 가려지거나 바뀌지 않게)
