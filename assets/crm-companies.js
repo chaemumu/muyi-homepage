@@ -593,6 +593,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       el('div', { className: 'dr-h' + (client ? '' : ' lead') }, [
         el('div', { className: 'dr-top' }, [el('h2', { text: co.name }),
           (co.phone || co.store_phone) && el('button', { className: 'btn sm', type: 'button', text: '문자', onclick: () => smsOpen({ title: co.name, load: async () => [{ company_id: co.id, name: co.name, phone: co.phone || co.store_phone }] }) }),
+          el('button', { className: 'btn', type: 'button', text: '견적서', onclick: () => quoteOpen(co) }),
           el('button', { className: 'btn brand', type: 'button', text: client && D.ct.length ? '재계약 등록' : '결제 등록', onclick: () => payModal(co, D) }),
           el('button', { className: 'icon-btn', type: 'button', title: '닫기 (Esc)', text: '✕', onclick: close })].filter(Boolean)),
         el('div', { className: 'dr-meta' }, [
@@ -612,11 +613,11 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       el('div', { className: 'dr-keys' }, [el('span', {}, [el('kbd', { text: 'J' }), ' ', el('kbd', { text: 'K' }), ' 다음·이전 업체']), el('span', {}, [el('kbd', { text: 'Ctrl S' }), ' 저장']), el('span', {}, [el('kbd', { text: 'Esc' }), ' 닫기']), el('span', {}, [el('kbd', { text: 'Ctrl K' }), ' 검색'])]),
     );
     const SECTIONS = client ? {
-      info: () => [checklistView(co, D), infoForm(co), eventsView(co, D.ev), historyView(D.ev)],
+      info: () => [checklistView(co, D), infoForm(co), quoteSection(co), eventsView(co, D.ev), historyView(D.ev)],
       contract: () => [contractsView(D.ct), deliverablesView(D), worksView(co, D, () => show('contract')), holdsView(D.hd)],
       camp: () => [roundsView(co, D)],
       docs: () => [guidesView(co, D), cardsView(co, D), docsView(co, D)],
-    } : { info: () => [infoForm(co), eventsView(co, D.ev), historyView(D.ev)] };
+    } : { info: () => [infoForm(co), quoteSection(co), eventsView(co, D.ev), historyView(D.ev)] };
     show(tab);
   }
 
@@ -732,6 +733,14 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
   }
   const blobB64 = (blob) => new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = ng; fr.readAsDataURL(blob); });
 
+  // 견적서: 작성 화면·목록은 crm-quote.js (처음 누를 때 불러옴)
+  const quoteLib = () => (window.CRM_QUOTE ? Promise.resolve() : new Promise((ok, ng) => { const s = document.createElement('script'); s.src = '/assets/crm-quote.js?v=1'; s.onload = ok; s.onerror = ng; document.head.append(s); }));
+  const quoteOpen = (co) => quoteLib().then(() => window.CRM_QUOTE.open({ co, onSaved: () => open(co.id, state.tabNow || 'info') })).catch(() => toast('견적서 화면을 불러오지 못했습니다'));
+  function quoteSection(co) {
+    const box = el('div', { className: 'dr-sec' });
+    quoteLib().then(() => box.replaceWith(window.CRM_QUOTE.section(co))).catch(() => box.append(el('div', { className: 'hint', text: '견적서 목록을 불러오지 못했습니다' })));
+    return box;
+  }
   function docsView(co, D, back = 'docs') {
     const box = el('div', { className: 'dr-sec' });
     const status = el('div', { className: 'hint', hidden: true });
@@ -825,7 +834,7 @@ tbody.busy{opacity:.45;transition:opacity .12s;pointer-events:none}
       await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `${d.kind} 삭제` });
       toast('삭제됨'); open(co.id, back);
     }
-    const list = D.dc.filter((d) => DOC_KINDS.includes(d.kind));
+    const list = D.dc.filter((d) => DOC_KINDS.includes(d.kind) && d.data?.mode !== 'quote'); // 작성한 견적서는 정보·기록 탭의 '견적서'에서
     box.append(el('div', { className: 'sec-t', text: '서류 (견적서·계약서는 PDF 글자만 저장 · 사업자등록증은 저용량 이미지)' }),
       ...(list.length ? list.map((d) => el('div', { className: 'dc-row' }, [el('b', { text: d.kind }), el('span', { className: 'sub', text: `${d.title || ''} · ${kst(d.created_at)}${d.data?.bytes ? ` · ${(d.data.bytes / 1024).toFixed(0)}KB` : ''}` }),
         el('button', { className: 'btn sm', type: 'button', text: '크게 보기', onclick: () => view(d) }), el('button', { className: 'btn sm ghost', type: 'button', text: '삭제', onclick: () => remove(d) })])) : [el('div', { className: 'dr-empty', text: '올린 서류가 없습니다.' })]),
