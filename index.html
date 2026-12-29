@@ -4027,8 +4027,9 @@ function showFormMsg(st,msg,type,autoClear){
     var cat=c.getAttribute('data-cat');
     c.addEventListener('mouseenter',function(){if(!touch)light(cat);});
     c.addEventListener('mouseleave',function(){if(!touch)light(null);});
-    c.addEventListener('focus',function(){light(cat);});
-    c.addEventListener('blur',function(){light(null);});
+    /* 터치는 focus가 click보다 먼저 와서 켜자마자 꺼짐 → click으로만 켜고 끈다 */
+    c.addEventListener('focus',function(){if(!touch)light(cat);});
+    c.addEventListener('blur',function(){if(!touch)light(null);});
     c.addEventListener('click',function(){if(touch)light(c.classList.contains('on')?null:cat);});
   });
   /* 광고 업종별 랜딩: ?cat=fnb|corp|gov|expo → 그 분야 로고를 켠 채로 시작 */
@@ -4190,6 +4191,16 @@ function showFormMsg(st,msg,type,autoClear){
     });
   }
 
+  /* 접수 후: 입력을 모두 비우고 첫 단계로 (같은 문의 재전송 방지, 새 문의는 바로 가능) */
+  function resetForm(){
+    form.reset();
+    selectedTypes=[];selectedDur='';selectedBud='';pickedFiles=[];renderFiles();
+    form.querySelectorAll('.ct-chip-b.sel').forEach(function(b){b.classList.remove('sel');});
+    form.querySelectorAll('.invalid').forEach(function(el){el.classList.remove('invalid');});
+    subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
+    showStep(1);
+  }
+
   form.addEventListener('submit',function(e){
     e.preventDefault();
     if(subBtn.disabled)return;
@@ -4227,12 +4238,8 @@ function showFormMsg(st,msg,type,autoClear){
         if(!r.ok)throw new Error('fail');
         try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
         try{trackEvent('generate_lead',{event_category:'form',method:'index-b2b-contact'});if(window.MUYI_GADS_B2B_LABEL)trackEvent('conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_B2B_LABEL});}catch(_){} /* GA4 리드 + 구글 광고 B2B 전환 */
-        form.style.transition='opacity .4s';
-        form.style.opacity='0';
-        setTimeout(function(){
-          form.style.display='none';
-          showSuccessPopup(name);
-        },400);
+        resetForm();
+        showSuccessPopup(name);
       })
       .catch(function(){
         subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
