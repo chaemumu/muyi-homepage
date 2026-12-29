@@ -867,7 +867,7 @@ module.exports = [
       const p = await adminPage(browser, base, { hash: '#content', now: T + 'T10:00:00+09:00', data: { content_items: [it('m1', '할 메모'), it('m2', '끝낸 메모'), it('e', '오늘 것', T)],
         crm_settings: [{ key: 'content_done', value: { m2: T }, updated_at: 'a' }] } });
       await p.waitForSelector('.ct-grid'); const mm = () => p.$$eval('.mm-t', (b) => b.map((x) => x.innerText));
-      assert.deepEqual(await p.$$eval('.cal-side .cs-h h3', (h) => h.map((x) => x.innerText)), ['12월 체크리스트', '메모']);
+      assert.deepEqual(await p.$$eval('.cal-side .cs-h h3', (h) => h.map((x) => x.innerText)), ['체크리스트', '메모']);
       assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
       await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['끝낸 메모']);
       await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
@@ -969,16 +969,19 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 색 이름: 기림 캘린더의 색 줄에만 공식 일정·MUDI·외부일정·MUYI·MILIK·인스타그램 · 다른 색과 다른 캘린더는 그대로 · 막대와 일정 창에는 안 보임',
+    name: '캘린더 색 이름: 기림 캘린더의 색 줄에만 공식 일정·MUDI·외부일정·MUYI·MILIK·인스타그램 · 다른 색과 다른 캘린더는 그대로 · 막대와 일정 창에는 안 보임 · 색 이름 직접 붙이기',
     async run({ browser, base }) {
       const D = '2026-12-21', cs = { a: '#D97706', b: '#2563EB', c: '#C026D3', d: '#E11D48', e: '#2563EB', f: '#16A34A', g: '#7C3AED', h: '#71717A' }, it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
       const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [...'abcdefgh'].map((k) => it(k, '일정' + k)), crm_settings: [['content_color', cs], ['content_cal', { e: '동환' }]].map(([key, value]) => ({ key, value, updated_at: key })) } });
-      await p.waitForSelector('.ct-grid'); const row = () => p.$$eval('.ct-seg button', (b) => b.map((x) => x.textContent)), go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); };
+      await p.waitForSelector('.ct-grid'); const row = () => p.$$eval('.ct-seg button:not(.cg-edit)', (b) => b.map((x) => x.textContent)), go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); };
       await go('기림'); assert.deepEqual(await row(), ['공식 일정1', 'MUDI1', '외부일정1', 'MUYI1', 'MILIK1', '인스타그램1', '1']);
       assert.ok(!/공식 일정|외부일정|MUYI|MILIK|MUDI|인스타그램/.test(await p.locator('.ct-grid').innerText()), '막대에는 없음');
       await p.locator('.ct-bar', { hasText: '일정b' }).click(); await p.waitForSelector('.ct-pm .ct-cols'); assert.equal(await p.locator('.ct-pm .ct-col[title="파랑"]').count(), 1, '일정 창은 그대로'); await p.keyboard.press('Escape');
       await go('동환'); assert.deepEqual(await row(), ['1']);
-      assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
+      assert.equal((await writes(p)).length, 0, '여기까지 쓰기 없음');
+      await p.locator('.cg-edit').click(); await p.waitForSelector('.cn-in'); assert.equal(await p.locator('.cn-in').first().getAttribute('placeholder'), '빨강'); await p.locator('.cn-in').nth(5).fill('회의'); await p.locator('.cn-save').click(); await p.waitForTimeout(800);
+      const w = (await writes(p)).filter((x) => x.table === 'crm_settings'); assert.ok(w.length >= 1, '색 이름 저장'); const last = w[w.length - 1], val = (last.payload || {}).value || {}; assert.equal(val['동환']['#2563EB'], '회의');
+      assert.equal(Object.keys(val).join(), '동환', '이 캘린더 것만 저장'); assert.ok(!p.errors.length, '오류 없음'); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
@@ -1062,7 +1065,7 @@ module.exports = [
       await p.locator('.mm-t', { hasText: '언젠가' }).click(); const ed = p.locator('.mm-row textarea'); await ed.fill('언젠가 꼭'); await ed.press('Enter'); await p.waitForTimeout(500);
       w = (await items()).pop(); assert.deepEqual([w.op, w.payload, w.filt.id], ['update', { title: '언젠가 꼭' }, 'n1']);
       // 아이콘: 앞에 붙고 · 바뀌고 · 같은 것을 누르면 빠짐 · 고칠 때도
-      await p.locator('.mm-card .cs-h').dblclick(); const pick = (w, n) => w.locator(`.mm-e[title="${n}"]`).first().click(), nw = p.locator('.mm-new'); assert.equal(await nw.locator('.mm-e').count(), 22);
+      await p.locator('.mm-card .cs-h').dblclick(); const pick = async (w, n) => { if (!(await w.locator('.mm-es').first().isVisible())) await w.locator('.mm-eb').first().click(); await w.locator(`.mm-e[title="${n}"]`).first().click(); }, nw = p.locator('.mm-new'); assert.equal(await nw.locator('.mm-e').count(), 22); assert.ok(!(await nw.locator('.mm-es').isVisible()), '☺ 누르기 전엔 아이콘 목록이 안 보임'); await nw.locator('.mm-eb').click();
       const rows = await nw.locator('.mm-e').evaluateAll((b) => Object.values(b.reduce((m, x) => { const y = Math.round(x.getBoundingClientRect().top); m[y] = (m[y] || 0) + 1; return m; }, {}))); assert.deepEqual(rows, [11, 11], '두 줄에 딱 맞게'); assert.equal(await nw.locator('.mm-e').nth(10).getAttribute('title'), '하양 하트', '하얀 하트는 윗줄 끝');
       await inp.fill('세무서 가기'); await pick(nw, '관공서'); assert.equal(await inp.inputValue(), '🏛️ 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '💙 세무서 가기'); await pick(nw, '파랑 하트'); assert.equal(await inp.inputValue(), '세무서 가기');
       await pick(nw, '전화'); assert.ok(await inp.evaluate((e) => e === document.activeElement)); await inp.press('Enter'); await p.waitForTimeout(800); assert.equal((await items()).pop().payload[0].title, '📞 세무서 가기'); await inp.press('Escape');
