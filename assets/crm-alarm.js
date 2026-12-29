@@ -23,7 +23,7 @@
 #al-box{position:fixed;right:0;bottom:0;z-index:55;width:364px;max-height:var(--vh,100vh);overflow-y:auto;display:grid;gap:12px;padding:32px 22px 22px;box-sizing:border-box;pointer-events:none}
 .al-c{position:relative;pointer-events:auto;background:var(--surface);color:var(--t1);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .al-t{display:block;width:100%;padding:14px 44px 14px 16px;border:0;background:none;text-align:left;cursor:pointer}.al-t b{display:block;font-size:14px}.al-t span{display:block;margin-top:6px;font-size:13px;line-height:1.6;color:var(--t2);white-space:pre-line;overflow-wrap:anywhere}
-.al-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--t2);cursor:pointer}.al-x:hover{background:var(--hover)}
+.al-t .al-s{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.al-t .al-s b{color:var(--red)}.al-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--t2);cursor:pointer}.al-x:hover{background:var(--hover)}
 @media (max-width:720px){#al-box{left:0;right:0;top:0;bottom:auto;width:auto;padding:10px 12px 24px}}` }));
   }
   // 닫은 뒤 다시 보기 (2026-12-29~): 카드가 하나도 없을 때만 오른쪽 아래에 🔔 버튼 → 누르면 오늘 할 일(완료 안 한 것 전부)을 카드로 다시 띄움
@@ -37,9 +37,10 @@
     const f = document.getElementById('al-fab'); if (f) f.disabled = true;
     try {
       await load(now().day);
-      const { day, min } = now(), ck = ckCard(day, min), cards = [items.length ? { tag: `${day}-recall`, title: `오늘 할 일 ${items.length}개`, body: names(items) } : null, ck].filter(Boolean);
-      if (!cards.length) toast('오늘 남은 일정이 없습니다');
-      else setBox(cards);
+      const { day, min } = now(), ck = ckCard(day, min), sec = ck && { title: ck.title, body: ck.body }; // 팝업은 하나: 오늘 할 일 + 아래에 '체크리스트' 구분
+      const card = items.length ? { tag: `${day}-recall`, title: `오늘 할 일 ${items.length}개`, body: names(items), ...(sec ? { ck: sec } : {}) } : ck;
+      if (!card) toast('오늘 남은 일정이 없습니다');
+      else setBox([card]);
     } catch { toast('오늘 할 일을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요'); } finally { if (f) f.disabled = false; }
   }
   function paint() {
@@ -53,7 +54,7 @@
     if (b.dataset.k === key) return; b.dataset.k = key;
     b.replaceChildren(...list.map((c) => {
       const x = el('button', { type: 'button', className: 'al-x', text: '✕', onclick: () => close(c.tag) }); x.setAttribute('aria-label', '알림 닫기');
-      return el('div', { className: 'al-c' }, [el('button', { type: 'button', className: 'al-t', onclick: () => go(c.tag) }, [el('b', { text: c.title }), el('span', { text: c.body })]), x]);
+      return el('div', { className: 'al-c' }, [el('button', { type: 'button', className: 'al-t', onclick: () => go(c.tag) }, [el('b', { text: c.title }), el('span', { text: c.body }), ...(c.ck ? [el('span', { className: 'al-s' }, [el('b', { text: c.ck.title }), el('span', { text: c.ck.body })])] : [])]), x]);
     }));
   }
   const drop = (tag) => { const n = open.get(tag); if (n) { open.delete(tag); n.onclose = null; n.close(); } };
@@ -100,7 +101,7 @@
     }
     if (min >= EVENING) out.push(['evening', () => { if (items.length) show(`${day}-evening`, `오늘 남은 일 ${items.length}개`, names(items)); }]);
     else if (document.visibilityState === 'visible') out.push(['morning', () => { const xs = items.filter((x) => !x.timed); if (xs.length) show(`${day}-morning`, `오늘 할 일 ${xs.length}개`, names(xs)); }]);
-    const ck = ckCard(day, min); if (ck && document.visibilityState === 'visible') out.push(['ck', () => show(ck.tag, ck.title, ck.body)]); // 체크리스트 미완료는 하루 한 번
+    const ck = ckCard(day, min); if (ck && document.visibilityState === 'visible') out.push(['ck', () => { const list = box(), base = list.find((c) => /-(recall|morning|evening)$/.test(c.tag)); if (base) { base.ck = { title: ck.title, body: ck.body }; setBox(list); } else show(ck.tag, ck.title, ck.body); }]); // 체크리스트 미완료는 하루 한 번
     return out.filter(([k]) => !done.has(k));
   }
   async function tick(force) {
