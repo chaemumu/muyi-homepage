@@ -966,6 +966,17 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 체크리스트 날짜: 여러 날 일정은 시작일~마감일 · 완료해도 그대로 · 하루짜리는 안 적음',
+    async run({ browser, base }) {
+      const it = (id, title, s, e = s) => ({ id, title, status: '기획', starts_on: s, ends_on: e });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-29T10:00:00+09:00', data: { content_items: [it('a', '긴 일정', '2026-12-21', '2026-12-31'), it('b', '하루', '2026-12-30'), it('c', '끝낸 긴 일정', '2026-11-30', '2026-12-02')], crm_settings: [{ key: 'content_done', value: { c: '2026-12-02' }, updated_at: 'x' }] } });
+      await p.waitForSelector('.ct-grid'); await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500);
+      const sub = (t) => p.locator('.ck-row', { has: p.locator('.nm', { hasText: new RegExp('^' + t + '$') }) }).locator('.ck-t small');
+      assert.equal(await sub('긴 일정').innerText(), '12/21~12/31'); assert.equal(await sub('끝낸 긴 일정').innerText(), '11/30~12/2'); assert.equal(await sub('하루').count(), 0);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 시간: 기본 없음(저장 안 함) · 넣으면 막대에 시작 시간 · 이른 순 · 끝은 비워도 됨 · 없음으로 되돌리기 · 공유·복사·반복에도 같이',
     async run({ browser, base }) {
       const it = (id, title) => ({ id, title, status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10' });
