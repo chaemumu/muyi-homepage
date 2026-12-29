@@ -339,23 +339,14 @@
     const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, mmShow.length ? mmShow.map(memoLine) : [el('div', { className: 'cs-empty', text: '메모가 없습니다' })]);
     const doneBtn = !nDone ? null : el('button', { type: 'button', className: 'btn ghost sm mm-done' + (S.mmDone ? ' on' : ''), text: `완료 ${nDone}`, title: '완료한 메모만 보기 · 다시 누르면 전체', onclick: (e) => { e.stopPropagation(); S.mmDone = !S.mmDone; S.mmTop = 0; draw({ quiet: true }); } });
     doneBtn?.setAttribute('aria-pressed', String(!!S.mmDone));
-    // 오늘 할 일 띠 (2026-12-29~): 이 캘린더에 적힌 오늘 일정만(체험단 제외). 오늘까지 = 높음 · 오늘 하루 = 보통 · 오늘을 걸친 긴 일정 = 낮음
-    const tdPri = (x) => (x.ends_on === today && x.starts_on < today ? 0 : x.starts_on === x.ends_on ? 1 : 2);
-    const tdList = data.filter((x) => !noDay(x) && x.starts_on <= today && x.ends_on >= today && !isDone(x)).sort((p, q) => tdPri(p) - tdPri(q) || bySt(p).localeCompare(bySt(q)));
-    const TD = [['높음', '오늘까지'], ['보통', ''], ['낮음', '걸쳐 있음']];
-    const tdBody = tdList.length ? el('div', { className: 'td-l' }, tdList.map((x) => { const [, tx] = TD[tdPri(x)]; return el('button', { type: 'button', className: 'td-i p' + tdPri(x), title: info(x, true), onclick: () => itemModal(x) }, [el('span', { className: 'td-dot', text: '·' }), el('span', { className: 'td-t' }, rich((timeOf(x) ? shortT(timeOf(x).s) + ' ' : '') + x.title)), tx ? el('small', { text: tx }) : null].filter(Boolean)); })) : el('div', { className: 'cs-empty', text: '오늘 일정이 없습니다' });
-    const tdFolded = () => { try { return localStorage.getItem('crm-content-td-fold') === '1'; } catch { return !!S.tdFold; } };
-    const tdBtn = el('button', { type: 'button', className: 'btn ghost sm', onclick: () => { const v = !tdFolded(); S.tdFold = v; try { localStorage.setItem('crm-content-td-fold', v ? '1' : '0'); } catch {} paintTd(); } });
-    const todayBar = el('div', { className: 'card cs-card td-bar' }, [el('div', { className: 'cs-h td-h' }, [el('h3', { text: `오늘 할 일 ${tdList.length}개` }), tdBtn]), tdBody]);
-    const paintTd = () => { const v = tdFolded(); todayBar.classList.toggle('fold', v); tdBody.hidden = v; tdBtn.textContent = v ? '펼치기' : '접기'; tdBtn.setAttribute('aria-expanded', String(!v)); }; paintTd();
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모', title: '나만 볼 수 있습니다' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null, doneBtn].filter(Boolean)), mmList, newRow]);
     requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); [...mmList.querySelectorAll('.mm-row:not(.done)')].pop()?.scrollIntoView({ block: 'nearest' }); } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
     const folded = () => { try { return localStorage.getItem('crm-content-ck-fold') === '1'; } catch { return !!S.ckFold; } };
-    const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
+    const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', title: '접기 · 펼치기', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: `${+S.month.slice(5)}월 업무` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
-    const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '펼치기' : '접기'; foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
-    const side = el('div', { className: 'cal-side ck-side' }, [todayBar, card, memoCard,
+      el('div', { className: 'cs-h' }, [el('h3', { text: `${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
+    const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '▸' : '▾'; foldBtn.setAttribute('aria-label', v ? '체크리스트 펼치기' : '체크리스트 접기'); foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
+    const side = el('div', { className: 'cal-side ck-side' }, [card, memoCard,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : '', disabled: viewAll(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
     // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임

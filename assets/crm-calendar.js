@@ -154,16 +154,13 @@
 @media (max-width:1100px){.ck-side{max-height:none;min-height:0}.mm-list{max-height:none}}
 .ct-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ct-top .ct-seg{margin-left:auto;max-width:100%;overflow-x:auto}
 /* 콘텐츠 캘린더 (2026-12-29~): 오늘 할 일 띠 · 오늘 칸 강조 · 좁은 화면에서 메모를 달력 위로 */
-.td-bar{overflow:hidden;border-left:4px solid var(--accent);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
-.td-l{display:flex;flex-direction:column;padding:4px 14px 8px}.td-i{display:flex;align-items:baseline;gap:6px;min-width:0;padding:5px 0;border:0;background:none;font:inherit;font-size:13px;line-height:20px;color:var(--t1);text-align:left;cursor:pointer}.td-i:hover .td-t{color:var(--accent)}
-.td-dot{flex:none;color:var(--t3)}.td-t{min-width:0;overflow-wrap:anywhere}.td-i small{flex:none;font-size:11px;font-weight:700;color:var(--t3)}.td-i.p0 .td-t{font-weight:700}.td-i.p0 small{color:var(--red)}.td-i.p2 .td-t{color:var(--t3)}
-.td-bar [hidden]{display:none!important}.cal-wrap>.ck-side .td-h{padding:14px 18px 4px;border:0}.td-h h3{font-size:15px;font-weight:800}.cal-wrap>.ck-side .td-l{padding:2px 18px 14px}.cal-wrap>.ck-side .td-i{padding:3px 0;font-size:14px}.td-bar.fold .td-h{padding-bottom:12px}.td-bar .cs-empty{padding:2px 18px 14px}.td-bar.fold .cs-h{border-bottom:0}.mm-done.on{background:var(--accent);border-color:var(--accent);color:#fff}.mm-card .cs-h .btn.sm,.td-bar .cs-h .btn.sm{height:26px;flex:none}
-.td-bar .cs-empty{padding:10px 14px;text-align:left}.ck-t .nm{font-weight:500}
+.ck-fold{width:30px;padding:0;font-size:14px;line-height:1}.mm-done.on{background:var(--accent);border-color:var(--accent);color:#fff}.mm-card .cs-h .btn.sm{height:26px;flex:none}
+.ck-t .nm{font-weight:500}
 .ct-day.now .dn{margin:0 0 2px!important;padding:0!important;background:none!important}
 .ct-day.now .dn b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#1A73E8;color:#fff!important;font-size:13px;font-weight:800}
 .ct-day.now .dn::after{content:none!important}
-.cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:220px}.cal-wrap>.ck-side{gap:8px}.cal-wrap>.ck-side .cs-h{padding:8px 14px}.cal-wrap>.ck-side .mm-row{padding-top:2px!important;padding-bottom:2px!important}.cal-wrap>.ck-side .mm-new{padding:6px 14px 8px}.cal-wrap>.ck-side .td-i{padding:2px 0}.cal-wrap>.ck-side .td-l{padding:2px 14px 6px}.cal-wrap>.ck-side .ck-t{padding:3px 0!important}.cal-wrap>.ck-side .ck-d{padding:4px 14px 1px!important}.cal-wrap>.ck-side .ck-card .btn.sm{height:26px}.cal-wrap>.ck-side .cs-row .ck{width:18px;height:18px;border-radius:5px;font-size:11px}.cal-wrap>.ck-side .ck-row .ck{width:18px;height:18px}.cal-wrap>.ck-side .mm-row .ck{margin-top:1px}.cal-wrap>.ck-side .mm-row{grid-template-columns:18px minmax(0,1fr) auto!important}.cal-wrap>.ck-side .ck-row{grid-template-columns:18px minmax(0,1fr)!important}
-@media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.td-bar{order:-2}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
+.cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:220px}.cal-wrap>.ck-side{gap:8px}.cal-wrap>.ck-side .cs-h{padding:8px 14px}.cal-wrap>.ck-side .mm-row{padding-top:2px!important;padding-bottom:2px!important}.cal-wrap>.ck-side .mm-new{padding:6px 14px 8px}.cal-wrap>.ck-side .ck-t{padding:3px 0!important}.cal-wrap>.ck-side .ck-d{padding:4px 14px 1px!important}.cal-wrap>.ck-side .ck-card .btn.sm{height:26px}.cal-wrap>.ck-side .cs-row .ck{width:18px;height:18px;border-radius:5px;font-size:11px}.cal-wrap>.ck-side .ck-row .ck{width:18px;height:18px}.cal-wrap>.ck-side .mm-row .ck{margin-top:1px}.cal-wrap>.ck-side .mm-row{grid-template-columns:18px minmax(0,1fr) auto!important}.cal-wrap>.ck-side .ck-row{grid-template-columns:18px minmax(0,1fr)!important}
+@media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
 @media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ct-pm .chip.ct-ok.on{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 10%,var(--surface))}
@@ -1049,7 +1046,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=26', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=27', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
