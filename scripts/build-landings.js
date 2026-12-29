@@ -19,11 +19,11 @@ const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke
 const KAKAO = 'https://pf.kakao.com/_VbxkKG/chat';
 
 const ORG = {
-  '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'MUYI', alternateName: ['무이', '무이코퍼레이션', 'MUYI Corporation'],
+  '@type': 'Organization', '@id': `${SITE}/#organization`, name: 'muyi', alternateName: ['무이', '무이코퍼레이션', 'MUYI', 'muyi corporation'],
   legalName: '주식회사 무이코퍼레이션', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/assets/logo/logo-blue.png`, width: 1512, height: 1512 },
   telephone: '+82-70-8833-8210', email: 'info@muyi.co.kr',
   address: { '@type': 'PostalAddress', streetAddress: '디지털로 178, 퍼블릭 가산 B동 1313호', addressLocality: '금천구', addressRegion: '서울특별시', postalCode: '08513', addressCountry: 'KR' },
-  sameAs: ['https://www.instagram.com/muyi_official_/', 'https://www.youtube.com/@muyicorp', 'https://pf.kakao.com/_VbxkKG', 'https://blog.naver.com/muyi93', 'https://blog.naver.com/muyicorp'],
+  sameAs: ['https://www.instagram.com/muyicorp_official/', 'https://www.instagram.com/muyi_official_/', 'https://www.youtube.com/@muyicorp', 'https://pf.kakao.com/_VbxkKG', 'https://blog.naver.com/muyi93', 'https://blog.naver.com/muyicorp'],
 };
 const AUTHOR = { '@type': 'Person', '@id': `${SITE}/#ceo`, name: '이채원', jobTitle: '대표', worksFor: { '@id': `${SITE}/#organization` } };
 const crumbs = (list) => ({ '@type': 'BreadcrumbList', itemListElement: list.map(([name, url], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + url })) });
@@ -43,7 +43,7 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}">\n` : ''}<meta na
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}${url}">
-<meta property="og:site_name" content="MUYI">
+<meta property="og:site_name" content="muyi">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="${SITE}/assets/og/${og}.png">
 <meta property="og:image:width" content="1200">
@@ -89,7 +89,7 @@ return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),
 `;
 }
 
-const logo = (light) => `<a href="/" class="hd-logo" aria-label="MUYI 홈"><img src="/assets/logo/${light ? 'muyi-logo' : 'muyi-logo-white'}.svg" width="494" height="214" alt="MUYI"></a>`;
+const logo = (light) => `<a href="/" class="hd-logo" aria-label="muyi 홈"><img src="/assets/logo/${light ? 'muyi-logo' : 'muyi-logo-white'}.svg" width="494" height="214" alt="muyi"></a>`;
 
 function footer(light) {
   const nav = [['/', '기업·브랜드 마케팅'], ['/local-business', '소상공인 무료 진단'], ...D.INDUSTRIES.map((p) => [D.bizUrl(p.slug), `${p.label} 마케팅`]),
@@ -268,14 +268,14 @@ function midBanner(html, a) {
 function articlePage(a) {
   const m = md(mdSrc(a.slug));
   const url = `/insights/${a.slug}`;
-  const title = `${m.title} — MUYI 칼럼`;
+  const title = `${m.title} — muyi 칼럼`;
   const graph = [
     ORG, AUTHOR,
     { '@type': 'BlogPosting', '@id': `${SITE + url}#article`, headline: m.title, alternativeHeadline: m.sub, description: a.desc, inLanguage: 'ko-KR',
       datePublished: a.date, dateModified: a.updated || a.date, author: { '@id': `${SITE}/#ceo` }, publisher: { '@id': `${SITE}/#organization` },
       image: `${SITE}/assets/og/${a.og}.png`, mainEntityOfPage: SITE + url, articleSection: a.cat, keywords: a.keywords, about: a.tags.map((t) => ({ '@type': 'Thing', name: D.TOPICS[t].label })), isPartOf: { '@id': `${SITE}/insights#blog` },
       ...(a.brunch ? { sameAs: a.brunch } : {}) },
-    crumbs([['MUYI', '/'], ['마케팅 칼럼', '/insights'], [m.title, url]]),
+    crumbs([['muyi', '/'], ['마케팅 칼럼', '/insights'], [m.title, url]]),
   ];
   const extra = `<meta property="article:published_time" content="${a.date}">\n<meta property="article:author" content="이채원">\n<meta property="article:section" content="${esc(a.cat)}">\n`;
   return head({ title, desc: a.desc, keywords: a.keywords, url, og: a.og, ogAlt: m.title, type: 'article', graph, wa: WA.main, light: true, extra }) + `<div id="prog" aria-hidden="true"></div>
@@ -287,7 +287,7 @@ function articlePage(a) {
 <article>
   <header class="art-hero">
     <div class="wrap">
-      <nav class="crumb" aria-label="현재 위치"><a href="/">MUYI</a><span>/</span><a href="/insights">마케팅 칼럼</a></nav>
+      <nav class="crumb" aria-label="현재 위치"><a href="/">muyi</a><span>/</span><a href="/insights">마케팅 칼럼</a></nav>
       <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue)">${esc(a.cat)}</span>
       <h1 class="rv in d1">${esc(m.title)}</h1>
       ${m.sub ? `<p class="art-sub rv in d2">${esc(m.sub)}</p>` : ''}
@@ -300,7 +300,7 @@ function articlePage(a) {
       <div class="prose">
 ${midBanner(m.html, a)}
       </div>
-      <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>MUYI(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 누적 클라이언트 2,800곳+. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
+      <aside class="author"><img src="/assets/logo/muyi-mark.svg" width="36" height="36" alt=""><div><b>muyi(무이코퍼레이션)</b>팀원 평균 마케팅 경력 10년 · 누적 클라이언트 2,800곳+. 네이버 플레이스·검색·숏폼·광고를 한 팀이 운영하고, 영상은 무이 스튜디오가 매장에 직접 방문해 촬영합니다(촬영 300건+). 서울 금천구 디지털로 178, 퍼블릭 가산 B동 1313호.${a.brunch ? ` <a href="${esc(a.brunch)}" target="_blank" rel="noopener">브런치에서도 읽기</a>` : ''}</div></aside>
       <section class="art-cta rv" aria-label="상담 신청">
         <h2>${esc(a.cta.h)}</h2>
         <p>${esc(a.cta.p)}</p>
@@ -319,7 +319,7 @@ ${midBanner(m.html, a)}
 
 // /insights 아래 '자주 묻는 질문' — 화면 글 + FAQPage JSON-LD (공개된 사실만)
 const HUB_FAQ = [
-  ['MUYI 마케팅 칼럼은 누가 쓰나요?', '무이코퍼레이션 대표 이채원이 씁니다. 누적 클라이언트 2,800곳+의 매장 진단과 기업·기관 프로젝트에서 실제로 쓴 순서와 체크리스트를 정리합니다. 팀원 평균 마케팅 경력은 10년입니다.'],
+  ['muyi 마케팅 칼럼은 누가 쓰나요?', '무이코퍼레이션 대표 이채원이 씁니다. 누적 클라이언트 2,800곳+의 매장 진단과 기업·기관 프로젝트에서 실제로 쓴 순서와 체크리스트를 정리합니다. 팀원 평균 마케팅 경력은 10년입니다.'],
   ['어떤 칼럼부터 읽으면 좋나요?', '매장 사장님은 「동네 가게 마케팅, 업종마다 첫 단추가 다릅니다」로 순서를 잡은 뒤 네이버 플레이스, 리뷰 답글, 매장 숏폼 칼럼을 차례로 읽으면 됩니다. 창업을 준비 중이라면 「창업 전에 끝내야 할 상권 마케팅 체크리스트」, 기업 마케팅 담당자라면 「광고 리포트에 클릭만 있다면, 매출은 아무도 안 보고 있는 겁니다」부터 보세요.'],
   ['우리 업종 칼럼만 골라 볼 수 있나요?', '네. 위의 업종 버튼(음식점·카페·미용실·병원·필라테스·학원·프랜차이즈·변호사·노무사·세무사·기업)을 누르면 그 업종에 맞는 칼럼만 보입니다. 업종 칼럼이 아직 없으면 소상공인 공통 칼럼을 보여 드립니다.'],
   ['칼럼대로 해 봤는데 효과가 없으면 어떻게 하나요?', '매장이라면 무료 매장 진단을 신청하세요. 광고비 누수 리포트, 같은 상권 경쟁사 3곳 비교, 30일 체크리스트를 드립니다. 기업·브랜드는 첫 30분 전략 미팅이 무료입니다.'],
@@ -328,24 +328,24 @@ function hubPage() {
   const url = '/insights';
   const items = byNew().map((a) => ({ a, m: md(mdSrc(a.slug)) }));
   const used = Object.keys(D.TOPICS).filter((k) => D.ARTICLES.some((a) => a.tags.includes(k)));
-  const title = '마케팅 칼럼 | 소상공인·기업 마케팅 실전 가이드 — MUYI';
+  const title = '마케팅 칼럼 | 소상공인·기업 마케팅 실전 가이드 — muyi';
   const desc = '무이코퍼레이션 대표 이채원이 쓰는 마케팅 칼럼. 동네 가게의 네이버 플레이스·숏폼·지역 광고 순서부터 기업의 광고 퍼널 설계까지, 현장에서 바로 쓰는 체크리스트.';
   const graph = [
     ORG, AUTHOR,
-    { '@type': 'Blog', '@id': `${SITE}/insights#blog`, url: SITE + url, name: 'MUYI 마케팅 칼럼', description: desc, inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#organization` },
+    { '@type': 'Blog', '@id': `${SITE}/insights#blog`, url: SITE + url, name: 'muyi 마케팅 칼럼', description: desc, inLanguage: 'ko-KR', publisher: { '@id': `${SITE}/#organization` },
       blogPost: items.map(({ a, m }) => ({ '@type': 'BlogPosting', headline: m.title, url: `${SITE}/insights/${a.slug}`, datePublished: a.date, author: { '@id': `${SITE}/#ceo` }, about: a.tags.map((t) => ({ '@type': 'Thing', name: D.TOPICS[t].label })) })) },
     { '@type': 'FAQPage', '@id': `${SITE + url}#faq`, mainEntity: HUB_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
-    crumbs([['MUYI', '/'], ['마케팅 칼럼', url]]),
+    crumbs([['muyi', '/'], ['마케팅 칼럼', url]]),
   ];
-  return head({ title, desc, keywords: '마케팅 칼럼,소상공인 마케팅,B2B 마케팅,네이버 플레이스,숏폼 마케팅,마케팅 퍼널', url, og: 'insights', ogAlt: 'MUYI 마케팅 칼럼', graph, wa: WA.main, light: true }) + `<header id="hd">
+  return head({ title, desc, keywords: '마케팅 칼럼,소상공인 마케팅,B2B 마케팅,네이버 플레이스,숏폼 마케팅,마케팅 퍼널', url, og: 'insights', ogAlt: 'muyi 마케팅 칼럼', graph, wa: WA.main, light: true }) + `<header id="hd">
   ${logo(true)}
   <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/local-business">소상공인</a><a class="hd-link opt" href="/">기업</a><a class="hd-cta" href="/local-business#cta">무료 진단</a></nav>
 </header>
 <main id="main">
 <section class="ins-hero">
   <div class="wrap">
-    <nav class="crumb" aria-label="현재 위치"><a href="/">MUYI</a><span>/</span><span>마케팅 칼럼</span></nav>
-    <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue)">MUYI Insights</span>
+    <nav class="crumb" aria-label="현재 위치"><a href="/">muyi</a><span>/</span><span>마케팅 칼럼</span></nav>
+    <span class="eyebrow rv in" style="margin-top:22px;color:var(--blue);text-transform:none">muyi Insights</span>
     <h1 class="h1 rv in d1">광고비를 쓰기 전에 읽는<br><em>마케팅 칼럼</em></h1>
     <p class="lead rv in d2">손님이 어디서 새는지부터 보는 마케팅. 누적 클라이언트 2,800곳+와 기업·기관 프로젝트에서 나온 순서와 체크리스트를 정리합니다.</p>
   </div>
@@ -356,7 +356,7 @@ function hubPage() {
     <div class="ins-list" id="insList">${items.map(({ a, m }, i) => `<a class="ins-card rv d${i % 3}" href="/insights/${a.slug}" data-tags="${a.tags.join(' ')}"><span class="ins-cat">${esc(a.cat)}<br><time datetime="${a.date}" style="color:var(--text-mute);font-weight:400">${kdate(a.date)}</time></span><div><h2>${esc(m.title)}</h2><p>${esc(m.sub)}</p><span class="ins-tg">${a.tags.map((t) => esc(D.TOPICS[t].label)).join(' · ')}</span></div><span class="go" aria-hidden="true">${ARROW}</span></a>`).join('')}</div>
     <p class="lead" id="insEmpty" hidden style="margin-top:24px">이 업종 칼럼은 준비 중입니다. 아래 소상공인 공통 칼럼부터 읽어 보세요.</p>
     <section class="ins-faq" id="faq" aria-labelledby="insFaqH">
-      <h2 id="insFaqH" class="rv">MUYI 마케팅 칼럼, 자주 묻는 질문</h2>
+      <h2 id="insFaqH" class="rv">muyi 마케팅 칼럼, 자주 묻는 질문</h2>
       ${HUB_FAQ.map(([q, a]) => `<div class="ins-faq-i rv"><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('')}
     </section>
     <div class="more" style="margin-top:56px">

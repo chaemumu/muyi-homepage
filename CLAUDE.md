@@ -9,6 +9,13 @@
 
 ---
 
+## 브랜드 표기 (2026-12-29 대표 결정)
+- 영문 표기는 **소문자 `muyi`** (문장 첫머리·제목·메타·JSON-LD·OG 이미지 모두). `MUYI`·`muyi corp`로 쓰지 않음. 한글 `무이`·`무이코퍼레이션`은 함께 사용, 영문 법인명은 `muyi corporation`
+- 예외로 `MUYI`를 남기는 곳: JSON-LD `alternateName`·llms.txt 이름 표기(예전 표기 인식용), 실제 기사 제목, 코드 식별자(`MUYI_…`), 로고 이미지. `tests/cases/brandname.js`가 확인
+- 공식 인스타그램 = `@muyicorp_official`(화면 링크) + `@muyi_official_`(sameAs에만)
+
+---
+
 ## PROJECT TYPE
 전환 중심 인터랙션 랜딩페이지 (단순 소개 사이트 금지)
 
