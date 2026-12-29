@@ -861,7 +861,7 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 메모 [완료 N] 버튼: 완료한 메모만 보기 · 다시 누르면 전체 · 체크리스트 접기 화살표·기억 · 카드 이름',
+    name: '캘린더 메모 [완료 N] 버튼: 완료한 메모만 보기 · 다시 누르면 전체 · 체크리스트 접기·기억 · 카드 이름',
     async run({ browser, base }) {
       const T = '2026-12-29', ND = '2000-01-01', it = (id, title, d = ND) => ({ id, title, owner: 'u1', status: '기획', starts_on: d, ends_on: d });
       const p = await adminPage(browser, base, { hash: '#content', now: T + 'T10:00:00+09:00', data: { content_items: [it('m1', '할 메모'), it('m2', '끝낸 메모'), it('e', '오늘 것', T)],
@@ -871,8 +871,9 @@ module.exports = [
       assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
       await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['끝낸 메모']);
       await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
-      const fb = p.locator('.ck-fold'); assert.equal(await fb.innerText(), '▾'); await fb.click(); await p.waitForTimeout(300); assert.equal(await fb.innerText(), '▸'); assert.ok(!(await p.locator('.ck-list').isVisible()));
-      await p.reload(); await p.waitForSelector('.ct-grid'); assert.equal(await p.locator('.ck-fold').innerText(), '▸', '접힘 기억');
+      const fb = p.locator('.ck-hd'); assert.equal(await p.locator('.ck-fold').count(), 0, '접기 버튼 없음'); assert.equal(await fb.getAttribute('aria-expanded'), 'true'); await fb.click(); await p.waitForTimeout(300); assert.equal(await fb.getAttribute('aria-expanded'), 'false'); assert.ok(!(await p.locator('.ck-list').isVisible()));
+      await p.reload(); await p.waitForSelector('.ct-grid'); assert.equal(await p.locator('.ck-hd').getAttribute('aria-expanded'), 'false', '접힘 기억');
+      await p.locator('.ck-hd').click(); const off = await p.evaluate(() => { const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], txt = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }; const done = document.querySelector('.mm-row.done'), ck = done.querySelector('.ck'), a = mid(ck.getBoundingClientRect()), b = mid(txt(ck)); return [Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[1] - mid(txt(done.querySelector('.mm-t')))[1])]; }); assert.ok(off.every((v) => v < 1), '체크가 네모 가운데·글자와 같은 높이 ' + off);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
@@ -1012,9 +1013,9 @@ module.exports = [
     async run({ browser, base }) {
       const D = '2026-12-21', it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
       const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [it('a', '내 일정'), it('b', '모두 일정'), it('c', '공유 일정')], crm_settings: [['content_cal', { b: '모두', c: '동환' }], ['content_share', { c: ['기림'] }]].map(([key, value]) => ({ key, value, updated_at: key })) } });
-      await p.waitForSelector('.ct-grid'); const go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); }, list = p.locator('.ck-list'), f = p.locator('.ck-fold');
+      await p.waitForSelector('.ct-grid'); const go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); }, list = p.locator('.ck-list'), f = p.locator('.ck-hd');
       await go('기림'); assert.equal(await p.locator('.ct-grid .ct-bar').count(), 3); assert.deepEqual((await p.$$eval('.ck-row .nm .nt', (b) => b.map((x) => x.innerText))).sort(), ['공유 일정', '내 일정']); assert.equal(await p.locator('.ck-card .cs-h .n').innerText(), '0/2');
-      assert.equal(await f.innerText(), '▾'); const h = (await p.locator('.ck-card').boundingBox()).height; await f.click(); assert.ok(!(await list.isVisible())); assert.equal(await f.innerText(), '▸'); assert.ok((await p.locator('.ck-card').boundingBox()).height < h - 60, '카드가 줄어듦');
+      assert.equal(await f.getAttribute('aria-expanded'), 'true'); const h = (await p.locator('.ck-card').boundingBox()).height; await f.click(); assert.ok(!(await list.isVisible())); assert.equal(await f.getAttribute('aria-expanded'), 'false'); assert.ok((await p.locator('.ck-card').boundingBox()).height < h - 60, '카드가 줄어듦');
       await go('동환'); assert.ok(!(await list.isVisible())); await p.reload(); await p.waitForSelector('.ct-grid'); assert.ok(!(await list.isVisible()), '새로고침해도'); await f.click(); assert.ok(await list.isVisible());
       await go('채원'); assert.equal(await p.locator('.ck-row').count(), 0); assert.equal(await p.locator('.ct-grid .ct-bar').count(), 1);
       assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
