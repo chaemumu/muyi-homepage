@@ -852,7 +852,7 @@ module.exports = [
       const p = await adminPage(browser, base, { hash: '#content', now: T + 'T10:00:00+09:00', data: { content_items: [it('a', '하루', T, T), it('b', '오늘까지', '2026-12-27', T), it('c', '걸침', '2026-12-22', '2026-12-31'), it('d', '내일', '2026-12-30', '2026-12-30'), it('e', '끝냄', T, T), it('m', '메모', '2000-01-01', '2000-01-01')],
         crm_settings: [{ key: 'content_done', value: { e: T }, updated_at: 'a' }] } });
       await p.waitForSelector('.ct-grid');
-      assert.deepEqual(await p.$$eval('.td-i', (r) => r.map((x) => x.className.replace('td-i ', '') + ':' + x.querySelector('.td-t b').innerText)), ['p0:오늘까지', 'p1:하루', 'p2:걸침']);
+      assert.deepEqual(await p.$$eval('.td-i', (r) => r.map((x) => x.className.replace('td-i ', '') + ':' + x.querySelector('.td-t').innerText)), ['p0:오늘까지', 'p1:하루', 'p2:걸침']);
       assert.equal(await p.locator('.ct-day.now').count(), 1);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
