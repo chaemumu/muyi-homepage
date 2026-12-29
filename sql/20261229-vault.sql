@@ -9,10 +9,8 @@ create table if not exists public.vault_accounts (
   url text,
   username text,        -- 저장 시 'enc:' 암호문으로 바뀜
   password text,        -- 저장 시 'enc:' 암호문으로 바뀜
-  extra text,           -- 추가 항목 JSON [{"label":"FTP 비밀번호","value":"…"}], 저장 시 암호화
   memo text,
   owner text,           -- 사용하는 담당자(표시용)
-  verified_at date,     -- 마지막으로 로그인되는 걸 확인한 날
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -33,8 +31,6 @@ begin
     new.username := 'enc:' || encode(extensions.pgp_sym_encrypt(new.username, k), 'base64'); end if;
   if new.password is not null and new.password <> '' and new.password not like 'enc:%' then
     new.password := 'enc:' || encode(extensions.pgp_sym_encrypt(new.password, k), 'base64'); end if;
-  if new.extra is not null and new.extra <> '' and new.extra not like 'enc:%' then
-    new.extra := 'enc:' || encode(extensions.pgp_sym_encrypt(new.extra, k), 'base64'); end if;
   new.updated_at := now();
   return new;
 end $$;
@@ -53,7 +49,7 @@ create policy "master read vault log" on public.vault_access_log for select usin
 
 -- 값 보기/복사: 마스터만, 호출할 때마다 기록
 create or replace function public.vault_reveal(p_id uuid)
-returns table(username text, password text, extra text)
+returns table(username text, password text)
 language plpgsql security definer set search_path = '' as $$
 declare k text; r public.vault_accounts;
 begin
@@ -64,8 +60,7 @@ begin
   insert into public.vault_access_log (vault_id) values (r.id);
   return query select
     case when r.username like 'enc:%' then extensions.pgp_sym_decrypt(decode(substr(r.username, 5), 'base64'), k) else r.username end,
-    case when r.password like 'enc:%' then extensions.pgp_sym_decrypt(decode(substr(r.password, 5), 'base64'), k) else r.password end,
-    case when r.extra like 'enc:%' then extensions.pgp_sym_decrypt(decode(substr(r.extra, 5), 'base64'), k) else r.extra end;
+    case when r.password like 'enc:%' then extensions.pgp_sym_decrypt(decode(substr(r.password, 5), 'base64'), k) else r.password end;
 end $$;
 revoke all on function public.vault_reveal(uuid) from public, anon;
 grant execute on function public.vault_reveal(uuid) to authenticated;
