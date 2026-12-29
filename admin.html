@@ -486,8 +486,8 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
     <img class="logo-l" src="/assets/logo/muyi-logo.svg" alt="MUYI"><img class="logo-d" src="/assets/logo/muyi-logo-white.svg" alt="MUYI">
     <h1 id="loginTitle">CRM 로그인</h1>
     <p class="sub" id="loginSub">무이 문의 관리 도구입니다.</p>
-    <label id="emailRow"><span class="lbl">이메일</span><input class="fi" id="email" type="email" placeholder="name@muyi.co.kr" autocomplete="username" required></label>
-    <label><span class="lbl" id="pwLabel">비밀번호</span><span class="pw-box"><input class="fi" id="password" type="password" placeholder="비밀번호" autocomplete="current-password" minlength="6" required><button class="pw-eye" type="button" data-for="password">보기</button></span></label>
+    <label id="emailRow"><span class="lbl">이메일</span><input class="fi" id="email" type="email" placeholder="name@muyi.co.kr" autocomplete="off" required></label>
+    <label><span class="lbl" id="pwLabel">비밀번호</span><span class="pw-box"><input class="fi" id="password" type="password" placeholder="비밀번호" autocomplete="new-password" minlength="6" required><button class="pw-eye" type="button" data-for="password">보기</button></span></label>
     <label id="pw2Row" hidden><span class="lbl">새 비밀번호 확인</span><span class="pw-box"><input class="fi" id="password2" type="password" placeholder="한 번 더 입력" autocomplete="new-password" minlength="6"><button class="pw-eye" type="button" data-for="password2">보기</button></span></label>
     <button class="btn primary lg" type="submit" id="loginBtn">로그인</button>
     <button class="linkish" type="button" id="forgot">비밀번호를 잊으셨나요?</button>
@@ -759,7 +759,7 @@ function showLogin(mode, msg = '', ok = false, email = '') {
   $('password').value = ''; document.querySelectorAll('.pw-eye').forEach((b) => { $(b.dataset.for).type = 'password'; b.textContent = '보기'; });
   $('forgot').hidden = false; $('forgot').textContent = set ? '취소하고 로그인 화면으로' : '비밀번호를 잊으셨나요?';
   $('pwLabel').textContent = set ? '새 비밀번호' : '비밀번호';
-  $('password').autocomplete = set ? 'new-password' : 'current-password';
+  $('password').autocomplete = 'new-password';
   $('loginBtn').textContent = set ? '비밀번호 저장' : '로그인';
   $('loginMsg').textContent = msg; $('loginMsg').classList.toggle('ok', ok);
 }
