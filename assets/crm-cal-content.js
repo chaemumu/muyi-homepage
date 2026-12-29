@@ -6,7 +6,7 @@
   const CH_C = Object.fromEntries(CH);
   // 막대 색 (2026-12-23~): 등록 창에서 고른 색(crm_settings 'content_color' { 콘텐츠 id: 색 }) → 없으면 예전 채널 색 → 회색
   const COLORS = [['#E11D48', '빨강'], ['#EA580C', '주황'], ['#D97706', '노랑'], ['#16A34A', '초록'], ['#0891B2', '청록'], ['#2563EB', '파랑'], ['#7C3AED', '보라'], ['#C026D3', '분홍'], ['#71717A', '회색']], GRAY = '#71717A';
-  const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': '공동작업', '#16A34A': '외부일정', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': 'MUDI' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
+  const COL_NAMES = { 기림: { '#E11D48': '공식 일정', '#D97706': 'MUDI', '#16A34A': '외부일정', '#2563EB': 'MUYI', '#7C3AED': 'MILIK', '#C026D3': '인스타그램' } }; // 캘린더별 색 이름 — 위쪽 색 줄에만 보임
   let colors = {}, priv = {}, calOf = {}, shr = {}, times = {};
   // 담당자별 캘린더 (2026-12-24~): crm_settings 'content_cal' { 콘텐츠 id: 캘린더 이름 } — 적힌 게 없으면 기림(예전 '무이 콘텐츠' 일정 전부)
   const CALS = ['채원', '동환', '기림', '지호'], BASE_CAL = '기림', CAL_KEY = 'content_cal', CAL_LS = 'crm-content-cal';
