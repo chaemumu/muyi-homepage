@@ -1,10 +1,10 @@
 // ── 캘린더 알림 (2026-12-28~): CRM 화면 카드(모두에게, 켤 것 없음) + 윈도우 알림(허용한 사람만) · 둘 다 X를 누를 때까지 안 사라짐 · 하나를 닫으면 같이 닫힘 · CRM 탭이 열려 있을 때만 ──
 // admin.html의 sb·me·admins·isMaster·toast·showPage 사용. window.CRM_ALARM = { start(), tick(force), state(), ask() }
 // 받는 일정: 내 캘린더 + 공유받은 것 + [모두에게] (완료·메모·남의 '나만 보기' 제외). 읽기만 하고 아무 것도 저장하지 않음(보낸 기록은 이 브라우저 localStorage)
-//  ① 오늘 처음 볼 때: 시간 없는 오늘 일정 모아서  ② 마감 1시간 전: 끝 시간(없으면 하루짜리 일정의 적어 둔 시간)  ③ 16시: 오늘 일정 중 완료 안 한 것
+//  ① 오늘 처음 볼 때: 시간 없는 오늘 일정 모아서  ② 마감 1시간 전: 끝 시간(없으면 하루짜리 일정의 적어 둔 시간)  ③ 16시: 오늘 일정 중 완료 안 한 것  ④ 시작 시간(2026-12-29~): 오늘 시작하는 일정의 시작 시간. CRM을 늦게 열었으면 10분 뒤까지만
 (function () {
   const CALS = ['채원', '동환', '기림', '지호'], BASE_CAL = '기림', ALL = '모두', ALL_CAL = '채원'; // crm-cal-content.js와 같은 규칙
-  const KEYS = ['content_cal', 'content_share', 'content_time', 'content_done', 'content_private'], LS = 'crm-alarm-sent', BOX = 'crm-alarm-box', BEFORE = 60, EVENING = 16 * 60, RELOAD = 3 * 60e3;
+  const KEYS = ['content_cal', 'content_share', 'content_time', 'content_done', 'content_private'], LS = 'crm-alarm-sent', BOX = 'crm-alarm-box', BEFORE = 60, LATE = 10, EVENING = 16 * 60, RELOAD = 3 * 60e3;
   const open = new Map(); // tag → 떠 있는 윈도우 알림 (안 붙잡으면 눌러도 반응이 없을 수 있음)
   let items = null, at = 0, who = null, timer = 0, busy = false;
   const myCal = () => (isMaster ? ALL_CAL : CALS.find((k) => String(admins[me] || '').trim().endsWith(k)));
@@ -60,7 +60,7 @@
   const go = (tag) => { close(tag); showPage('content'); };
   function win(tag, title, body) {
     if (state() !== 'granted') return;
-    const n = new Notification(title, { body, tag: 'muyi-' + tag, requireInteraction: true, icon: '/assets/icons/crm-favicon-192.png?v=1' }); // 같은 tag = CRM 탭이 여러 개여도 하나만
+    const n = new Notification(title, { body, tag: 'muyi-' + tag, requireInteraction: true, renotify: true, icon: '/assets/icons/crm-favicon-192.png?v=1' }); // 같은 tag = CRM 탭이 여러 개여도 하나만
     open.set(tag, n); n.onclose = () => { if (open.get(tag) === n) close(tag); };
     n.onclick = () => { window.focus(); go(tag); };
   }
@@ -75,7 +75,7 @@
       if (!(x.starts_on <= day && x.ends_on >= day) || g('content_done', x.id)) return false;
       const p = g('content_private', x.id), c = String(g('content_cal', x.id) || BASE_CAL).replace(/^지호[12]$/, '지호'), sh = g('content_share', x.id);
       return p ? p === user : c === ALL || c === cal || (Array.isArray(sh) && sh.includes(cal));
-    }).map((x) => { const t = g('content_time', x.id), s = (t && t.s) || '', e = (t && t.e) || ''; return { ...x, timed: !!s, end: x.ends_on !== day ? '' : e || (x.starts_on === x.ends_on ? s : '') }; })
+    }).map((x) => { const t = g('content_time', x.id), s = (t && t.s) || '', e = (t && t.e) || ''; return { ...x, timed: !!s, s, e, start: x.starts_on === day ? s : '', end: x.ends_on !== day ? '' : e || (x.starts_on === x.ends_on ? s : '') }; })
       .sort((p, q) => (p.end || '99').localeCompare(q.end || '99'));
     at = Date.now(); who = user + day;
   }
@@ -84,6 +84,8 @@
     for (const x of items) {
       const left = x.end ? toMin(x.end) - min : -1;
       if (left > 0 && left <= BEFORE) out.push([`end:${x.id}:${x.end}`, () => show(`${day}-${x.id}`, `마감 ${left === 60 ? '1시간' : left + '분'} 전 · ${x.title}`, `오늘 ${x.end} 마감`)]);
+      const late = x.start ? min - toMin(x.start) : -1; // 마감 알림과 같은 tag라 한 일정에 카드는 하나, 같은 때 겹치면 시작이 남음
+      if (late >= 0 && late <= LATE) out.push([`start:${x.id}:${x.start}`, () => show(`${day}-${x.id}`, `시작 · ${x.title}`, x.e && x.starts_on === x.ends_on ? `오늘 ${x.s} ~ ${x.e}` : `오늘 ${x.s} 시작`)]);
     }
     if (min >= EVENING) out.push(['evening', () => { if (items.length) show(`${day}-evening`, `오늘 남은 일 ${items.length}개`, names(items)); }]);
     else if (document.visibilityState === 'visible') out.push(['morning', () => { const xs = items.filter((x) => !x.timed); if (xs.length) show(`${day}-morning`, `오늘 할 일 ${xs.length}개`, names(xs)); }]);

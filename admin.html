@@ -801,7 +801,7 @@ async function start() {
   $('meEmail').textContent = session.user.email;
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
-  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=5')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
+  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=6')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
   if (!hadLead) routeFromHash();
 }
 
