@@ -171,7 +171,7 @@
     if (error) throw error;
     done = dn; colors = cm.v; priv = pm.v; calOf = km.v; shr = sm.v; times = tm.v;
     S.cn = cnm.v; const cal = curCal(), key = curKey();
-    const calSeg = el('div', { className: 'cal-seg ct-cals' }, [el('button', { type: 'button', className: viewAll() ? 'on' : '', text: '전체', onclick: () => { setAll(true); draw(); } }), ...CALS.map((k) => el('button', { type: 'button', className: !viewAll() && k === cal ? 'on' : '', text: k, onclick: () => { setAll(false); S.ccal = k; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } }))]);
+    const calSeg = el('div', { className: 'cal-seg ct-cals' }, [el('button', { type: 'button', className: 'cal-all' + (viewAll() ? ' on' : ''), text: '전체', onclick: () => { setAll(true); draw(); } }), ...CALS.map((k) => el('button', { type: 'button', className: !viewAll() && k === cal ? 'on' : '', text: k, onclick: () => { setAll(false); S.ccal = k; try { localStorage.setItem(CAL_LS, k); } catch {} draw(); } }))]);
     const rawData = (data || []).filter(canSee); // 메모는 어느 사람 탭에서든 '내 것'만 (2026-12-29~)
     data = (data || []).filter((x) => canSee(x) && (viewAll() || isAll(x) || inCal(x, cal)) && (viewAll() || cal !== TWO_CAL || (calName(x) === cal ? rawCal(x) === key : curSub() === 1)));
     const items = data.filter((x) => inTab(x, S.ccol) && !noDay(x));
@@ -182,7 +182,7 @@
     const groups = (list) => { const g = new Map(); list.forEach((x) => { if (!g.has(x.starts_on)) g.set(x.starts_on, []); g.get(x.starts_on).push(x); }); return [...g]; };
     const isLate = (x) => !noDay(x) && x.ends_on < today && !isDone(x);
     const liTxt = (x) => { const v = isList(x) && listOf(x); return v ? `${v.filter((i) => i.ok).length}/${v.length}` : ''; };
-    const info = (x, full) => [icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
+    const info = (x, full, noIcon) => [noIcon ? '' : icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
     const used = [...new Set([...COLORS.map(([c]) => c), ...inMonth.map(barColor)])].filter((c) => c === S.ccol || inMonth.some((x) => barColor(x) === c)); // 이 달에 쓴 색만, 색 고르기와 같은 순서
     const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg', title: '색상별로 모아 보기 (숫자 = 이번 달 일정 수)' }, [el('span', { className: 'cg-lbl', text: '색상별' }), ...used.map((c) => {
       const nm = cname(cal, c), n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
@@ -284,13 +284,14 @@
     // 오른쪽: 이번 달 체크리스트 (할 일 = 날짜 → 시간 순, 완료한 것은 맨 아래 '완료' 묶음 · 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
     const mine = inMonth.filter((x) => !isAll(x)); /* 모두에게(전체) 일정은 달력에만 */
     const ckBtn = (x) => {
-      const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; if (await setDone([x.id], !ok, today)) draw({ quiet: true }); else ck.disabled = false; } });
+      const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; const row = ck.closest('.cs-row'); ck.textContent = ok ? '' : '✓'; row?.classList.toggle('done', !ok); row?.classList.add('flip'); // 먼저 체크 + 줄긋기를 보여 준 뒤 옮김
+        if (await setDone([x.id], !ok, today)) setTimeout(() => draw({ quiet: true }), 550); else { ck.disabled = false; ck.textContent = ok ? '✓' : ''; row?.classList.toggle('done', ok); row?.classList.remove('flip'); } } });
       ck.setAttribute('role', 'checkbox'); ck.setAttribute('aria-checked', String(ok)); ck.setAttribute('aria-label', `${x.title} 완료`);
       return ck;
     };
     const line = (x) => {
-      const sub = [isDone(x) && x.starts_on === x.ends_on ? md(x.starts_on) : '', info(x, true)].filter(Boolean).join(' · '); // 완료 묶음엔 날짜 머리가 없어 줄에 적음
-      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, rich(x.title)), sub ? el('small', { className: isLate(x) ? 'late' : '', text: sub }) : null].filter(Boolean))]);
+      const sub = [isDone(x) && x.starts_on === x.ends_on ? md(x.starts_on) : '', info(x, true, true)].filter(Boolean).join(' · '); // 완료 묶음엔 날짜 머리가 없어 줄에 적음
+      const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, [el('span', { className: 'nt' }, rich(x.title)), icon(x) ? el('span', { className: 'ic', title: isMine(x) ? '나만 보기' : isAll(x) ? '모두에게' : '공유됨', text: icon(x) }) : null].filter(Boolean)), sub ? el('small', { className: isLate(x) ? 'late' : '', text: sub }) : null].filter(Boolean))]);
       row.style.setProperty('--c', barColor(x)); return row;
     };
     const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, [
@@ -339,10 +340,11 @@
         const box = picker(t); txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       } }, show());
       // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
-      const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: async () => { if (!confirm(`'${x.title}' 메모를 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); return; } draw({ quiet: true }); } });
+      const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: () => { bs.classList.add('ask'); bs.replaceChildren(el('span', { className: 'mm-q', text: '삭제할까요?' }), el('button', { type: 'button', className: 'mm-yes', text: '삭제', onclick: async (e) => { e.currentTarget.disabled = true; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); bs.classList.remove('ask'); bs.replaceChildren(...[del, more].filter(Boolean)); return; } draw({ quiet: true }); } }), el('button', { type: 'button', className: 'mm-no', text: '취소', onclick: () => { bs.classList.remove('ask'); bs.replaceChildren(...[del, more].filter(Boolean)); } })); bs.querySelector('.mm-no').focus(); } });
       del?.setAttribute('aria-label', '메모 삭제');
       const more = el('button', { type: 'button', className: 'mm-b mm-go', text: '›', title: '날짜 설정 · 자세히', onclick: () => itemModal(x) }); more.setAttribute('aria-label', '날짜 설정 · 자세히');
-      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, el('div', { className: 'mm-bs' }, [del, more].filter(Boolean))]);
+      const bs = el('div', { className: 'mm-bs' }, [del, more].filter(Boolean));
+      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, bs]);
     };
     const focus = S.memoFocus; S.memoFocus = false;
     const newHide = !focus && !drafts[key];
@@ -358,10 +360,11 @@
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모', title: '나만 볼 수 있습니다' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null, doneBtn].filter(Boolean)), mmList, newRow]);
     requestAnimationFrame(() => { fit(memoIn); if (focus) { memoIn.focus(); [...mmList.querySelectorAll('.mm-row:not(.done)')].pop()?.scrollIntoView({ block: 'nearest' }); } else if (S.mmTop) mmList.scrollTop = S.mmTop; });
     const folded = () => { try { return localStorage.getItem('crm-content-ck-fold') === '1'; } catch { return !!S.ckFold; } };
-    const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', title: '접기 · 펼치기', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
+    const foldBtn = el('span', { className: 'ck-fold' }); // 화살표는 마우스를 올렸을 때만 보임 — 줄 전체를 누르면 접고 펼침
+    const toggleFold = () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); }; // 이 브라우저에 기억, 네 캘린더 공통
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: '체크리스트' }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
-    const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '▸' : '▾'; foldBtn.setAttribute('aria-label', v ? '체크리스트 펼치기' : '체크리스트 접기'); foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
+      el('div', { className: 'cs-h ck-hd', role: 'button', tabIndex: 0, title: '눌러서 접기 · 펼치기', onclick: toggleFold, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(); } } }, [el('h3', { text: '체크리스트' }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
+    const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '▸' : '▾'; card.firstChild.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
     const side = el('div', { className: 'cal-side ck-side' }, [card, memoCard,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : '', disabled: viewAll(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
