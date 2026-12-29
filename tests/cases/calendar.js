@@ -873,6 +873,22 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 메모 [완료 N] 버튼: 완료한 메모만 보기 · 다시 누르면 전체 · 오늘 할 일 접기·기억 · 카드 이름',
+    async run({ browser, base }) {
+      const T = '2026-12-29', ND = '2000-01-01', it = (id, title, d = ND) => ({ id, title, owner: 'u1', status: '기획', starts_on: d, ends_on: d });
+      const p = await adminPage(browser, base, { hash: '#content', now: T + 'T10:00:00+09:00', data: { content_items: [it('m1', '할 메모'), it('m2', '끝낸 메모'), it('e', '오늘 것', T)],
+        crm_settings: [{ key: 'content_done', value: { m2: T }, updated_at: 'a' }] } });
+      await p.waitForSelector('.ct-grid'); const mm = () => p.$$eval('.mm-t', (b) => b.map((x) => x.innerText));
+      assert.deepEqual(await p.$$eval('.cal-side .cs-h h3', (h) => h.map((x) => x.innerText)), ['오늘 할 일 1개', '12월 업무', '메모']);
+      assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
+      await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['끝낸 메모']);
+      await p.locator('.mm-done').click(); await p.waitForTimeout(600); assert.deepEqual(await mm(), ['할 메모', '끝낸 메모']);
+      assert.ok(await p.locator('.td-l').isVisible()); await p.locator('.td-bar .btn.sm').click(); assert.ok(!(await p.locator('.td-l').isVisible()));
+      await p.reload(); await p.waitForSelector('.ct-grid'); assert.ok(!(await p.locator('.td-l').isVisible()), '접힘 기억');
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
     name: '캘린더 메모: 내 것만 보임(사람 탭과 상관없이) · 나만 보기 버튼 없음 · 새 메모는 만든 사람만 보게 저장',
     async run({ browser, base }) {
       const it = (id, title, owner) => ({ id, title, owner, status: '기획', starts_on: '2000-01-01', ends_on: '2000-01-01' });
