@@ -17,15 +17,36 @@
   // 화면 카드(팝업 z-index 60보다 뒤 — 저장 버튼을 가리지 않게): 안 닫은 것은 이 브라우저에 남겨 새로고침·다른 탭에서도 보임. 날짜가 바뀌면 지난 것은 사라짐('오늘 …'이라 헷갈림)
   const box = () => { let v = null; try { v = JSON.parse(localStorage.getItem(BOX)); } catch {} return ready() && v && v.day === now().day && v.me === me && Array.isArray(v.list) ? v.list : []; };
   const setBox = (list) => { try { localStorage.setItem(BOX, JSON.stringify({ day: now().day, me, list })); } catch {} paint(); };
-  function paint() {
-    const list = box(), key = JSON.stringify(list); let b = document.getElementById('al-box');
-    if (!list.length) { b?.remove(); return; }
-    if (!b) {
-      if (!document.getElementById('al-css')) document.head.append(el('style', { id: 'al-css', textContent: `#al-box{position:fixed;right:0;bottom:0;z-index:55;width:364px;max-height:var(--vh,100vh);overflow-y:auto;display:grid;gap:12px;padding:32px 22px 22px;box-sizing:border-box;pointer-events:none}
+  function css() {
+    if (document.getElementById('al-css')) return;
+    document.head.append(el('style', { id: 'al-css', textContent: `#al-fab{position:fixed;right:20px;bottom:20px;z-index:54;width:46px;height:46px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--t1);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:20px;line-height:1;cursor:pointer}#al-fab:hover{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.24)}#al-fab b{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;line-height:18px;font-weight:800;box-sizing:border-box}@media (max-width:720px){#al-fab{right:14px;bottom:14px}}
+#al-box{position:fixed;right:0;bottom:0;z-index:55;width:364px;max-height:var(--vh,100vh);overflow-y:auto;display:grid;gap:12px;padding:32px 22px 22px;box-sizing:border-box;pointer-events:none}
 .al-c{position:relative;pointer-events:auto;background:var(--surface);color:var(--t1);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .al-t{display:block;width:100%;padding:14px 44px 14px 16px;border:0;background:none;text-align:left;cursor:pointer}.al-t b{display:block;font-size:14px}.al-t span{display:block;margin-top:6px;font-size:13px;line-height:1.6;color:var(--t2);white-space:pre-line;overflow-wrap:anywhere}
 .al-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:8px;background:none;color:var(--t2);cursor:pointer}.al-x:hover{background:var(--hover)}
 @media (max-width:720px){#al-box{left:0;right:0;top:0;bottom:auto;width:auto;padding:10px 12px 24px}}` }));
+  }
+  // 닫은 뒤 다시 보기 (2026-12-29~): 카드가 하나도 없을 때만 오른쪽 아래에 🔔 버튼 → 누르면 오늘 할 일(완료 안 한 것 전부)을 카드로 다시 띄움
+  function fab(on) {
+    let f = document.getElementById('al-fab');
+    if (!on) { f?.remove(); return; }
+    if (f) return; css();
+    f = el('button', { id: 'al-fab', type: 'button', title: '오늘 할 일 다시 보기', onclick: recall }, '🔔'); f.setAttribute('aria-label', '오늘 할 일 다시 보기'); document.body.append(f);
+  }
+  async function recall() {
+    const f = document.getElementById('al-fab'); if (f) f.disabled = true;
+    try {
+      await load(now().day);
+      if (!items.length) toast('오늘 남은 일정이 없습니다');
+      else setBox([{ tag: `${now().day}-recall`, title: `오늘 할 일 ${items.length}개`, body: names(items) }]);
+    } catch { toast('오늘 할 일을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요'); } finally { if (f) f.disabled = false; }
+  }
+  function paint() {
+    const list = box(), key = JSON.stringify(list); let b = document.getElementById('al-box');
+    fab(!list.length && ready());
+    if (!list.length) { b?.remove(); return; }
+    if (!b) {
+      css();
       b = el('div', { id: 'al-box' }); b.setAttribute('role', 'alert'); document.body.append(b);
     }
     if (b.dataset.k === key) return; b.dataset.k = key;
