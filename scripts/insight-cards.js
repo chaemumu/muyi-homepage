@@ -34,7 +34,7 @@ li::before{content:counter(n);flex:none;width:26px;height:26px;border-radius:50%
 li b{font-weight:900}
 .ch{position:absolute;right:22px;top:18px;width:132px;height:132px}
 .ft{margin-top:16px;font-size:13px;font-weight:700;color:#1E10C7;opacity:.7}
-</style></head><body><figure class="card"><span class="tag">${esc(c.tag || 'MUYI 칼럼')}</span><h1>${esc(c.title)}</h1>
+</style></head><body><figure class="card"><span class="tag">${esc(c.tag || 'muyi 칼럼')}</span><h1>${esc(c.title)}</h1>
 <ol>${c.items.map((x) => `<li><span>${esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</span></li>`).join('')}</ol>
 <img class="ch" src="${ch}" alt=""><div class="ft">muyi.co.kr · 무이코퍼레이션</div></figure></body></html>`;
 }

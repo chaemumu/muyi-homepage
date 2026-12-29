@@ -1,4 +1,4 @@
-# MUYI — https://www.muyi.co.kr
+# muyi — https://www.muyi.co.kr
 # AI 크롤러 및 검색엔진 접근 정책 (전체 허용)
 
 User-agent: *

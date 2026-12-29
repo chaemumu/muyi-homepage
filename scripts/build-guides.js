@@ -105,7 +105,7 @@ const LB_SECTION = () => `<!-- ═══════════ S05-B. 업종�
     <div class="sec-head mid rise">
       <span class="eyebrow dsp">Guide</span>
       <h2 class="sec-h2 dsp">업종별로 무엇부터 해야 할까요?</h2>
-      <p class="sec-p">업종마다 손님이 가게를 고르는 경로가 다릅니다. 업종을 누르면 MUYI가 실제로 하는 순서와 비용을 보여드립니다.</p>
+      <p class="sec-p">업종마다 손님이 가게를 고르는 경로가 다릅니다. 업종을 누르면 muyi가 실제로 하는 순서와 비용을 보여드립니다.</p>
     </div>
     <div class="gd-tabs rise" role="tablist" aria-label="업종 선택">
 ${PAGES.map((p, i) => `      <button class="rf-b${i ? '' : ' sel'}" type="button" role="tab" id="gdt-${p.slug}" aria-controls="guide-${p.slug}" aria-selected="${i ? 'false' : 'true'}" data-g="${p.slug}">${esc(p.label)}</button>`).join('\n')}

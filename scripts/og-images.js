@@ -17,8 +17,8 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const logo = fs.readFileSync(path.join(ROOT, 'assets/logo/muyi-logo-white.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
 
 const CARDS = [
-  ...D.ARTICLES.map((a) => ({ og: a.og, tag: 'MUYI 칼럼 · ' + a.cat, h: md(fs.readFileSync(path.join(__dirname, 'insights', a.slug + '.md'), 'utf8')).title, foot: '이채원 · 무이코퍼레이션 대표', light: true })),
-  { og: 'insights', tag: 'MUYI Insights', h: '광고비를 쓰기 전에 읽는\n§마케팅 칼럼§', foot: '소상공인 · 기업 마케팅 실전 가이드', light: true },
+  ...D.ARTICLES.map((a) => ({ og: a.og, tag: 'muyi 칼럼 · ' + a.cat, h: md(fs.readFileSync(path.join(__dirname, 'insights', a.slug + '.md'), 'utf8')).title, foot: '이채원 · 무이코퍼레이션 대표', light: true })),
+  { og: 'insights', tag: 'muyi Insights', h: '광고비를 쓰기 전에 읽는\n§마케팅 칼럼§', foot: '소상공인 · 기업 마케팅 실전 가이드', light: true },
 ];
 
 function html(c) {
