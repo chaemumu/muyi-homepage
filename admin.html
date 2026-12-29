@@ -795,7 +795,7 @@ async function start() {
   $('meEmail').textContent = session.user.email;
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
-  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=4')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
+  Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=5')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
   if (!hadLead) routeFromHash();
 }
 
@@ -1335,7 +1335,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'leads' || p === 'clients') {
     loadScript('/assets/crm-companies.js?v=39').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=122').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
+  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=124').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=14'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
