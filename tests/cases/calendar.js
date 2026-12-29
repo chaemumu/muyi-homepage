@@ -969,16 +969,19 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 색 이름: 기림 캘린더의 색 줄에만 공식 일정·MUDI·외부일정·MUYI·MILIK·인스타그램 · 다른 색과 다른 캘린더는 그대로 · 막대와 일정 창에는 안 보임',
+    name: '캘린더 색 이름: 기림 캘린더의 색 줄에만 공식 일정·MUDI·외부일정·MUYI·MILIK·인스타그램 · 다른 색과 다른 캘린더는 그대로 · 막대와 일정 창에는 안 보임 · 색 이름 직접 붙이기',
     async run({ browser, base }) {
       const D = '2026-12-21', cs = { a: '#D97706', b: '#2563EB', c: '#C026D3', d: '#E11D48', e: '#2563EB', f: '#16A34A', g: '#7C3AED', h: '#71717A' }, it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
       const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [...'abcdefgh'].map((k) => it(k, '일정' + k)), crm_settings: [['content_color', cs], ['content_cal', { e: '동환' }]].map(([key, value]) => ({ key, value, updated_at: key })) } });
-      await p.waitForSelector('.ct-grid'); const row = () => p.$$eval('.ct-seg button', (b) => b.map((x) => x.textContent)), go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); };
+      await p.waitForSelector('.ct-grid'); const row = () => p.$$eval('.ct-seg button:not(.cg-edit)', (b) => b.map((x) => x.textContent)), go = async (n) => { await p.locator('.ct-cals button', { hasText: n }).click(); await p.waitForTimeout(500); };
       await go('기림'); assert.deepEqual(await row(), ['공식 일정1', 'MUDI1', '외부일정1', 'MUYI1', 'MILIK1', '인스타그램1', '1']);
       assert.ok(!/공식 일정|외부일정|MUYI|MILIK|MUDI|인스타그램/.test(await p.locator('.ct-grid').innerText()), '막대에는 없음');
       await p.locator('.ct-bar', { hasText: '일정b' }).click(); await p.waitForSelector('.ct-pm .ct-cols'); assert.equal(await p.locator('.ct-pm .ct-col[title="파랑"]').count(), 1, '일정 창은 그대로'); await p.keyboard.press('Escape');
       await go('동환'); assert.deepEqual(await row(), ['1']);
-      assert.equal((await writes(p)).length, 0); assert.deepEqual(p.errors, []); await p.context().close();
+      assert.equal((await writes(p)).length, 0, '여기까지 쓰기 없음');
+      await p.locator('.cg-edit').click(); await p.waitForSelector('.cn-in'); assert.equal(await p.locator('.cn-in').first().getAttribute('placeholder'), '빨강'); await p.locator('.cn-in').nth(5).fill('회의'); await p.locator('.cn-save').click(); await p.waitForTimeout(800);
+      const w = (await writes(p)).filter((x) => x.table === 'crm_settings'); assert.ok(w.length >= 1, '색 이름 저장'); const last = w[w.length - 1], val = (last.payload || {}).value || {}; assert.equal(val['동환']['#2563EB'], '회의');
+      assert.equal(Object.keys(val).join(), '동환', '이 캘린더 것만 저장'); assert.ok(!p.errors.length, '오류 없음'); assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
   {
