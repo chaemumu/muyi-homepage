@@ -898,13 +898,11 @@ module.exports = [
       const D = '2026-12-21', ND = '2000-01-01', it = (id, title, x = {}) => ({ id, title, owner: 'u1', status: '기획', starts_on: D, ends_on: D, ...x });
       const p = await adminPage(browser, base, { hash: '#inbox', now: D + 'T10:00:00+09:00', data: { __rpc: { is_master: false }, admins: [{ user_id: 'u1', name: '유기림' }], content_items: [it('a', '정기 회의'), it('p1', '지난 보고서', { starts_on: '2026-12-18', ends_on: '2026-12-18' }), it('p2', '끝난 일정', { starts_on: '2026-12-10', ends_on: '2026-12-11' }), it('p3', '이미 한 일', { starts_on: '2026-12-15', ends_on: '2026-12-15' }), it('m1', '메모 하나', { starts_on: ND, ends_on: ND })],
         crm_settings: [{ key: 'content_done', value: { p3: { by: 'u1' } }, updated_at: 'x' }] } });
-      const c = p.locator('.al-c'); await c.first().waitFor();
-      const ck = c.filter({ hasText: '체크리스트' }); assert.equal(await ck.count(), 1, '처음 볼 때 체크리스트 카드가 함께 뜸');
-      assert.match(await ck.locator('b').innerText(), /미완료 2개/); const body = await ck.locator('span').innerText();
+            const c = p.locator('.al-c'); await c.first().waitFor(); assert.equal(await c.count(), 1, '팝업은 하나');
+      const sec = c.locator('.al-s'); assert.equal(await sec.count(), 1, '체크리스트 구분이 그 안에 들어감'); assert.match(await sec.locator('b').innerText(), /체크리스트 · 미완료 2개/); const body = await sec.locator('span').innerText();
       assert.ok(body.includes('지난 보고서') && body.includes('끝난 일정'), body); assert.ok(!body.includes('이미 한 일') && !body.includes('메모 하나'), '완료·메모는 빠짐');
-      await c.locator('.al-x').first().click(); await c.locator('.al-x').first().click(); await p.locator('#al-fab').waitFor(); assert.equal(await c.count(), 0);
-      await p.locator('#al-fab').click(); await c.first().waitFor(); assert.equal(await c.count(), 2, '🔔: 오늘 할 일 + 체크리스트');
-      assert.deepEqual(await c.locator('b').allInnerTexts(), ['오늘 할 일 1개', '체크리스트 · 미완료 2개']);
+      await c.locator('.al-x').first().click(); await p.locator('#al-fab').waitFor(); assert.equal(await c.count(), 0);
+      await p.locator('#al-fab').click(); await c.first().waitFor(); assert.equal(await c.count(), 1, '🔔도 팝업 하나'); assert.equal(await c.locator('> button > b').first().innerText(), '오늘 할 일 1개'); assert.equal(await c.locator('.al-s b').innerText(), '체크리스트 · 미완료 2개');
       await p.close();
     },
   },
