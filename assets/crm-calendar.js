@@ -154,7 +154,7 @@
 @media (max-width:1100px){.ck-side{max-height:none;min-height:0}.mm-list{max-height:none}}
 /* 콘텐츠 캘린더 (2026-12-29~): 오늘 할 일 띠 · 오늘 칸 강조 · 좁은 화면에서 메모를 달력 위로 */
 .td-bar{margin-bottom:12px;overflow:hidden}.td-h{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.td-h b{font-size:14px}.td-h .n{font-size:12px;font-weight:700;color:var(--t3)}
-.td-l{display:flex;flex-wrap:wrap;gap:6px 10px;padding:8px 14px}.td-i{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:3px 10px 3px 4px;border-radius:8px;background:var(--surface-2);border-left:4px solid var(--line-strong)}
+.td-l{display:flex;flex-direction:column;gap:6px;padding:8px 14px}.td-i{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:3px 10px 3px 4px;border-radius:8px;background:var(--surface-2);border-left:4px solid var(--line-strong)}
 .td-i.p0{border-left-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--surface))}.td-i.p1{border-left-color:var(--accent)}.td-i.p2{opacity:.75}
 .td-i .ck{flex:none;width:22px;height:22px;padding:0;border-radius:7px;border:1.5px solid var(--line-strong);background:var(--surface);display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer}
 .td-t{display:flex;align-items:center;gap:6px;min-width:0;border:0;background:none;font:inherit;font-size:13px;color:var(--t1);text-align:left;cursor:pointer;padding:4px 0}.td-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.td-t small{flex:none;font-size:11px;color:var(--t3)}
