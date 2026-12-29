@@ -269,7 +269,7 @@ UX:
 | 예전 명단 텍스트 붙여넣기 | `crm-camp.js` `parseRosterText`·`saveTxtRounds`·`rosterText` |
 | 2차마감 수정 요청 · 링크 확인 | `crm-camp.js` `fixReq` · `closeCheck` |
 | 아침 요약 | `supabase/functions/daily-digest/` (달력 `campEvents`와 규칙 따로) |
-| 테스트 | `tests/cases/*.js` (calendar·camp·bookmark·merge·rounds·guides·sms·settle·master·versions), 가짜 DB `tests/sb-stub.js` |
+| 테스트 | `tests/cases/*.js` (leadform(메인·로컬 문의 흐름)·calendar·camp·bookmark·merge·rounds·guides·sms·settle·master·versions), 가짜 DB `tests/sb-stub.js` |
 
 ### 핵심 규칙 (어기면 사용자가 바로 알아챔)
 - **회차는 북마크 실행 시에만 +1.** 달마다 +1/−1 계산 금지 — 모집 칩 회차·모|완은 업체의 '지금 회차' 하나를 모든 달에서 같게 표시(`fillRounds`/`CRM_ROUNDS.roundNo`)

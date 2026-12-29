@@ -149,7 +149,7 @@ const LB_STUDIO = () => `<!-- ═══════════ S05-C. 무이 �
       <h2 class="st-band-q">조회수 터지는 <b>숏폼</b>이나 <b>브랜딩 필름</b>을 원한다면?</h2>
       <p class="st-band-p">무이 스튜디오가 매장에 직접 가서 찍고, 마케팅까지 이어 드립니다.</p>
     </div>
-    <a class="btn btn-primary" href="/studio">무이 스튜디오 보기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+    <a class="btn btn-ghost" href="/studio">무이 스튜디오 보기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
   </div>
 </section>`;
 
