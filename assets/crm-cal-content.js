@@ -188,7 +188,7 @@
       const nm = cname(cal, c), n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
       if (c) { b.style.setProperty('--c', c); b.dataset.c = c; b.setAttribute('aria-label', n); } return b;
     })]);
-    const nameBtn = el('button', { type: 'button', className: 'cg-edit', text: '✎ 색 이름', title: '색마다 이름 붙이기 (예: 빨강 = 공식 일정)', onclick: () => {
+    const nameBtn = el('button', { type: 'button', className: 'cg-edit', text: '✎', title: '색마다 이름 붙이기 (예: 빨강 = 공식 일정)', onclick: () => {
       const rows = COLORS.map(([c, n]) => { const i = el('input', { type: 'text', className: 'fi cn-in', maxLength: 12, placeholder: n, value: cname(cal, c) }); i.dataset.c = c; const r = el('label', { className: 'cn-row' }, [el('i'), i]); r.firstChild.style.setProperty('--c', c); return r; });
       const err = el('div', { className: 'err' });
       const P = popup(`색 이름 · ${cal}`, [el('div', { className: 'ct-rep-n', text: '색마다 이름을 붙이면 달력 위 색상별 보기에 이름이 나옵니다. 비워 두면 이름 없이 색만 보입니다.' }), ...rows, err], [el('button', { className: 'btn ghost', type: 'button', text: '취소', onclick: () => P.close() }), el('span', { className: 'sp' }), el('button', { className: 'btn primary cn-save', type: 'button', text: '저장', onclick: async (e) => {
@@ -199,6 +199,7 @@
       } })]);
       P.layer.firstChild.classList.add('ct-pm', 'cn-pm'); rows[0].querySelector('input').focus();
     } });
+    nameBtn.setAttribute('aria-label', '색 이름 붙이기');
     const chWrap = el('div', { className: 'ct-chw' }, [chSeg, nameBtn]);
     // 주 단위 줄: 막대가 여러 날에 걸쳐 이어짐 (겹치면 아래 줄로)
     let sel = null; // 끌어서 고르는 중인 범위 {a, b}
