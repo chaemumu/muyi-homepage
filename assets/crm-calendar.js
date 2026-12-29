@@ -161,7 +161,7 @@
 .ct-day.now .dn{margin:0 0 2px!important;padding:0!important;background:none!important}
 .ct-day.now .dn b{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#1A73E8;color:#fff!important;font-size:13px;font-weight:800}
 .ct-day.now .dn::after{content:none!important}
-.cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:320px}
+.cal-wrap>.ck-side{position:static;max-height:none;min-height:0}.cal-wrap>.ck-side .ck-list{max-height:220px}.cal-wrap>.ck-side{gap:8px}.cal-wrap>.ck-side .cs-h{padding:8px 14px}.cal-wrap>.ck-side .mm-row{padding-top:2px!important;padding-bottom:2px!important}.cal-wrap>.ck-side .mm-new{padding:6px 14px 8px}.cal-wrap>.ck-side .td-i{padding:2px 0}.cal-wrap>.ck-side .td-l{padding:2px 14px 6px}.cal-wrap>.ck-side .ck-t{padding:3px 0!important}.cal-wrap>.ck-side .ck-d{padding:4px 14px 1px!important}.cal-wrap>.ck-side .ck-card .btn.sm{height:26px}
 @media (max-width:1100px){.cal-wrap>.ck-side{display:contents}.cal-wrap>.ck-side>.td-bar{order:-2}.cal-wrap>.ck-side>.mm-card{order:-1}.cal-wrap>.ck-side>.ck-card{order:1}.cal-wrap>.ck-side>.btn{order:2}}
 @media (max-width:720px){.ct-tl{padding:12px 10px 16px}.tl-day{grid-template-columns:76px minmax(0,1fr)}.tl-d{font-size:12px}}
 .ct-st-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
