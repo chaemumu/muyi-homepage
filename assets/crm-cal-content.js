@@ -294,7 +294,9 @@
         const cur = [...ICONS, ...HEARTS].find(([k]) => t.value.startsWith(k))?.[0], body = cur ? t.value.slice(cur.length).trimStart() : t.value;
         t.value = cur === e ? body : `${e} ${body}`; t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event('input'));
       } }, rich(e)); b.setAttribute('aria-label', n); return b; };
-      return el('div', { className: 'mm-es', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [...ICONS, ...HEARTS].map(btn)); // 눌러도 입력칸 초점이 안 빠지게
+      const grid = el('div', { className: 'mm-es', hidden: true, onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault() }, [...ICONS, ...HEARTS].map(btn)); // 눌러도 입력칸 초점이 안 빠지게
+      const open = el('button', { type: 'button', className: 'mm-eb', text: '☺', title: '아이콘 넣기', onpointerdown: (e) => e.preventDefault(), onmousedown: (e) => e.preventDefault(), onclick: () => { grid.hidden = !grid.hidden; open.classList.toggle('on', !grid.hidden); t.focus(); } }); open.setAttribute('aria-label', '아이콘 넣기');
+      return el('div', {}, [el('div', { className: 'mm-ir' }, [t, open]), grid]); // 입력칸 오른쪽 ☺ 버튼을 눌러야 아이콘 목록이 열림
     };
     const drafts = (S.memoDraft = S.memoDraft || {}); // 적다가 화면이 다시 그려져도 남게
     let adding = false;
@@ -320,7 +322,7 @@
         };
         const t = area(x.title, () => end(true)); t.setAttribute('aria-label', '메모 수정');
         t.addEventListener('blur', () => { if (document.hasFocus()) end(true); }); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
-        const box = el('div', {}, [t, picker(t)]); txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+        const box = picker(t); txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       } }, show());
       // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
       const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: async () => { if (!confirm(`'${x.title}' 메모를 삭제할까요?`)) return; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); return; } draw({ quiet: true }); } });
@@ -330,7 +332,7 @@
     };
     const focus = S.memoFocus; S.memoFocus = false;
     const newHide = !focus && !drafts[key];
-    const newRow = el('div', { className: 'mm-new', hidden: newHide }, [memoIn, picker(memoIn)]); // 적다 만 글이 있으면 열린 채로
+    const newRow = el('div', { className: 'mm-new', hidden: newHide }, [picker(memoIn)]); // 적다 만 글이 있으면 열린 채로
     memoIn.addEventListener('blur', () => { if (!document.hasFocus()) return; /* 이모지 창(윈도우+.)·다른 창으로 갔을 때는 열어 둠 */ if (!memoIn.value.trim() && !adding) { newRow.hidden = true; } });
     memoIn.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing) { memoIn.value = drafts[key] = ''; memoIn.blur(); newRow.hidden = true; } });
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
@@ -344,7 +346,7 @@
     const folded = () => { try { return localStorage.getItem('crm-content-ck-fold') === '1'; } catch { return !!S.ckFold; } };
     const foldBtn = el('button', { type: 'button', className: 'btn ghost sm ck-fold', title: '접기 · 펼치기', onclick: () => { const v = !folded(); S.ckFold = v; try { localStorage.setItem('crm-content-ck-fold', v ? '1' : '0'); } catch {} paintFold(); } }); // 이 브라우저에 기억, 네 캘린더 공통
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
-      el('div', { className: 'cs-h' }, [el('h3', { text: `${+S.month.slice(5)}월 체크리스트` }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
+      el('div', { className: 'cs-h' }, [el('h3', { text: '체크리스트' }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` }), foldBtn]), list]);
     const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; foldBtn.textContent = v ? '▸' : '▾'; foldBtn.setAttribute('aria-label', v ? '체크리스트 펼치기' : '체크리스트 접기'); foldBtn.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
     const side = el('div', { className: 'cal-side ck-side' }, [card, memoCard,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : '', disabled: viewAll(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
