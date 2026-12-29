@@ -23,6 +23,8 @@
   const viewAll = () => { if (S.all == null) { try { S.all = localStorage.getItem(ALL_LS) === '1'; } catch { S.all = false; } } return S.all; };
   const setAll = (v) => { S.all = v; S.ccol = ''; try { localStorage.setItem(ALL_LS, v ? '1' : '0'); } catch {} };
   const curKey = () => keyOf(curCal(), curSub()); // 지금 보는 달력의 저장값
+  const myCal = () => (isMaster ? ALL_CAL : CALS.find((k) => String(admins[me] || '').trim().endsWith(k))); // 내 캘린더 탭 (대표 = 채원). 못 찾으면 막지 않음
+  const canAddHere = () => { const m = myCal(); return !m || curCal() === m; };
   const curCal = () => { if (!S.ccal) { let v = null; try { v = localStorage.getItem(CAL_LS); } catch {} S.ccal = CALS.includes(v) ? v : BASE_CAL; } return S.ccal; };
   // 공유하기 (2026-12-24~): crm_settings 'content_share' { 콘텐츠 id: [캘린더 이름…] } — 일정은 하나이고 여러 캘린더에 같이 보임 → 제목·날짜·담당·상태·완료·링크·메모가 저절로 동기화
   //  색만 캘린더마다 따로: 공유받은 캘린더의 색 = content_color['id@이름'] (공유하는 순간의 색을 적어 두고 그 뒤로는 서로 안 바뀜)
@@ -366,7 +368,7 @@
       el('div', { className: 'cs-h ck-hd', role: 'button', tabIndex: 0, title: '눌러서 접기 · 펼치기', onclick: toggleFold, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(); } } }, [el('h3', { text: '체크리스트' }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` })]), list]); // 접기 버튼 없음: 제목 줄 전체를 누르면 접고 펼침
     const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; card.firstChild.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
     const side = el('div', { className: 'cal-side ck-side' }, [card, memoCard,
-      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : '', disabled: viewAll(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
+      el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (사람 탭에서)' : !canAddHere() ? `다른 사람 캘린더에는 등록할 수 없습니다 (내 캘린더: ${myCal()})` : '', disabled: viewAll() || !canAddHere(), onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
     // 윈도우 알림 켜기 (crm-alarm.js): 아직 허용 안 한 사람에게만 보임
     const alBtn = el('button', { type: 'button', className: 'btn ghost sm ct-al', hidden: true, onclick: async () => { await window.CRM_ALARM.ask(); paintAl(); } });
@@ -438,6 +440,7 @@
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
   function itemModal(x, copy) { if (viewAll() && !x.id && !copy) { toast('[전체]에서는 보기만 됩니다. 채원·동환·기림·지호 탭에서 등록해 주세요'); return; }
+    if (!x.id && !canAddHere()) { toast(`${curCal()} 캘린더에는 일정을 등록할 수 없습니다. 내 캘린더(${myCal()})에서 등록한 뒤 공유해 주세요`); return; } // 다른 사람 캘린더 탭에는 등록 금지 — 보내려면 [공유]로
     if (!copy && (x.id ? isList(x) : curKey() === TWO_KEYS[0])) { listModal(x); return; }
     const isNew = !x.id, len = copy ? Math.max(0, dayDiff(x.ends_on || x.starts_on, x.starts_on)) : 0;
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
@@ -452,21 +455,22 @@
     const calVal = () => (share ? ALL : keyOf(cal, sub));
     const twoBtns = cal !== TWO_CAL || view !== TWO_CAL ? [] : TWO.map((n, i) => el('button', { type: 'button', className: 'chip ct-sub', text: n, onclick: () => { sub = i; paintSub(); } }));
     const paintSub = () => twoBtns.forEach((b, i) => b.classList.toggle('on', i === sub)); paintSub();
-    let hide = copy ? !!x.hide : isMine(x), col = (isNew && x.color) || barColor(x); // 색 탭에서 등록하면 그 색으로 시작
+    let hide = copy ? !!x.hide : isNew ? true : isMine(x), col = (isNew && x.color) || barColor(x); // 색 탭에서 등록하면 그 색으로 시작
     const ch = x.channel || ''; // 채널은 더 안 고름 (예전 일정의 값은 그대로 둠)
     const colBox = el('div', { className: 'ct-cols' });
     const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
     paintCol();
     // 나만 보기: 새 일정이거나 내가 담당(또는 담당 없음)인 일정만 — 다른 사람 일정을 숨기지 못하게
     const canHide = isNew || isMine(x) || (cal === view && (!x.owner || x.owner === me) && (!isAll(x) || isMaster));
-    const hideBtn = el('button', { type: 'button', className: 'chip ct-priv', text: '🔒 나만 보기', disabled: !canHide, onclick: () => { hide = !hide; if (hide) { share = false; to.clear(); } paintHide(); } });
-    const allBtn = canAll ? el('button', { type: 'button', className: 'chip ct-all', text: '📢 모두에게', onclick: () => { share = !share; if (share) { hide = false; to.clear(); } paintHide(); } }) : null;
-    // 공유하기: 지금 보는 캘린더만 빼고 늘 나머지 세 명 (2026-12-28~, 내 이름도 나옴). 원래 캘린더(주인)는 켜진 채로 못 끔. 나만 보기·모두에게와는 하나만
-    const to = new Set(was);
-    const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : '', onclick: () => { if (to.has(k)) to.delete(k); else { to.add(k); hide = share = false; } paintHide(); } }));
+    // 공유 (2026-12-29~, 공개 범위·공유하기를 하나로): 아무도 체크 안 함 = 나만 보기(🔒) · 일부 = 그 사람들과 공유(👥) · 전원 또는 [전체] = 모두에게(📢). 저장값은 그대로(나만 보기·공유·모두에게) — 예전 일정(공유 안 함·나만 보기 아님)은 건드리기 전까지 '이 캘린더에서만 보임'으로 읽힘
+    const to = new Set(was), everyone = CALS.filter((k) => k !== cal);
+    const pick = () => (share ? new Set(everyone) : new Set(to));
+    const setPick = (p) => { const full = everyone.length > 0 && everyone.every((k) => p.has(k)); share = canAll && full; to.clear(); if (!share) p.forEach((k) => to.add(k)); hide = !share && to.size === 0 && canHide; };
+    const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : '', onclick: () => { const p = pick(); if (p.has(k)) p.delete(k); else p.add(k); setPick(p); paintHide(); } }));
+    const allChip = toBtns.length ? el('button', { type: 'button', className: 'chip ct-all', text: '전체', title: '네 캘린더 모두에게', onclick: () => { const p = pick(), full = everyone.every((k) => p.has(k)); setPick(full ? new Set() : new Set(everyone)); paintHide(); } }) : null;
     const shOf = () => ({ to: CALS.filter((k) => to.has(k)), col });
     const hideTxt = el('div', { className: 'ct-rep-n' });
-    const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; hideTxt.textContent = to.size ? '' : share ? `${CALS.join('·')} 캘린더에 모두 보입니다` : !canHide ? '내가 담당인 일정만 숨길 수 있습니다' : hide ? '다른 직원 화면에는 보이지 않습니다' : `${cal} 캘린더에만 보입니다`; };
+    const paintHide = () => { const p = pick(); toBtns.forEach((b) => b.classList.toggle('on', p.has(b.textContent) || b.textContent === cal)); allChip?.classList.toggle('on', everyone.length > 0 && everyone.every((k) => p.has(k))); if (hide) F.owner.value = me; F.owner.disabled = hide; hideTxt.textContent = share ? `📢 모두에게 — ${CALS.join('·')} 캘린더에 모두 보입니다` : to.size ? `👥 공유 · ${CALS.filter((k) => to.has(k)).join('·')}` : hide ? '🔒 나만 보기 — 다른 직원 화면에는 보이지 않습니다' : !canHide ? '내가 담당인 일정만 숨길 수 있습니다' : `${cal} 캘린더에서만 보입니다`; };
     paintHide();
     let ok = isDone(x);
     const okBox = isNew ? null : el('button', { type: 'button', className: 'chip ct-ok' + (ok ? ' on' : ''), text: '✓ 완료', onclick: () => { ok = !ok; okBox.classList.toggle('on', ok); } });
@@ -628,9 +632,8 @@
       el('div', { className: 'ct-form' }, [dayRows[0], dayRows[1], dayRows[2]]),
       dayRows[4],
       L('메모', F.memo),
-      el('div', { className: 'ct-two-col' }, [el('div', {}, [el('span', { className: 'lbl', text: '공개 범위' }), el('div', { className: 'ct-priv-r' }, [allBtn, hideBtn, hideTxt].filter(Boolean))]),
+      el('div', { className: 'ct-two-col' }, [el('div', {}, [el('span', { className: 'lbl', text: '공유' }), el('div', { className: 'ct-priv-r ct-to-r' }, [allChip, ...toBtns].filter(Boolean)), hideTxt]),
         !okBox ? null : el('div', { className: 'ct-ok-c' }, [el('span', { className: 'lbl', text: '완료' }), okBox])].filter(Boolean)),
-      !toBtns.length ? null : el('div', {}, [el('span', { className: 'lbl', text: '공유하기' }), el('div', { className: 'ct-priv-r ct-to-r' }, toBtns)]),
       L('링크', F.link), err,
     ].filter(Boolean), [del, dup, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm');
