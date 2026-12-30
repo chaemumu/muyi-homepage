@@ -16,7 +16,7 @@ module.exports = [
   {
     name: '체험단 화면 탭: 체험단 · 계약 · 사이드 (콘텐츠는 캘린더 메뉴로) · 사이드바에 오늘 할 일 없음 · 처음엔 체험단',
     async run({ browser, base }) {
-      const p = await adminPage(browser, base, { data, hash: '' });
+      const p = await adminPage(browser, base, { data });
       await p.waitForSelector('#calBody .cal-seg button.on');
       assert.deepEqual(await p.$$eval('#calBody .cal-top .cal-seg button', (b) => b.map((x) => x.textContent)), ['체험단', '계약', '사이드']);
       assert.equal(await p.textContent('#calBody .cal-top .cal-seg button.on'), '체험단');
@@ -81,7 +81,7 @@ module.exports = [
       await p.waitForSelector('.sd-row');
       assert.equal(await p.textContent('#calBody .cal-seg button.on'), '사이드');
       await p.locator('#calBody .cal-seg button', { hasText: '계약' }).click(); await p.waitForTimeout(400);
-      await p.goto(base + '/admin.html'); await p.waitForSelector('#calBody .cal-seg button.on');
+      await p.goto(base + '/admin.html#calendar'); await p.reload(); await p.waitForSelector('#calBody .cal-seg button.on');
       assert.equal(await p.textContent('#calBody .cal-seg button.on'), '계약');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
