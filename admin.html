@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/crm-favicon-192.png?v=1">
 <link rel="apple-touch-icon" href="/assets/icons/crm-apple-touch-icon.png?v=1">
 <link rel="manifest" href="/site.webmanifest?v=4">
-<script>(function(){var t;try{t=localStorage.getItem("crm-theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+<script>(function(){var t;try{t=localStorage.getItem("crm-theme")}catch(e){}try{if(localStorage.getItem("crm-side-fold")==="1")document.documentElement.dataset.side="fold"}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -459,12 +459,44 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .mpw .mpw-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .mpw .fi{height:40px;font-size:15px}
 .mpw .btn{height:40px;padding:0 16px}
+/* 왼쪽 메뉴: 위 줄 = 로고 · 검색 · 접기 (접으면 아이콘만) */
+.logo-s{display:none!important}
+.sb-search em{font-style:normal}
+@media (min-width:901px){
+  .sidebar{transition:width .15s}
+  .sb-top{display:flex;align-items:center;gap:2px;padding:10px 10px 4px}
+  .sb-top .sb-logo{flex:1;min-width:0;margin:0;padding:8px 6px!important;gap:6px}
+  .sb-top .sb-logo img{height:19px}
+  .sb-top .sb-logo span{padding:1px 4px;font-size:10px}
+  .sb-top .sb-search,.sb-top .sb-fold{flex:none;display:grid;place-items:center;width:30px;height:30px;margin:0;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--t3)}
+  .sb-top .sb-search:hover,.sb-top .sb-fold:hover{background:var(--hover);color:var(--t1)}
+  .sb-top .sb-search em{display:none}
+  .sb-top .i{width:17px;height:17px}
+  :root[data-side="fold"] .sidebar{width:56px}
+  :root[data-side="fold"] .sb-top{flex-direction:column;gap:4px;padding:12px 0 4px}
+  :root[data-side="fold"] .sb-logo{flex:none;padding:4px!important}
+  :root[data-side="fold"] .sb-logo .logo-l,:root[data-side="fold"] .sb-logo .logo-d,:root[data-side="fold"] .sb-logo span{display:none!important}
+  :root[data-side="fold"] .sb-logo .logo-s{display:block!important;width:28px;height:28px}
+  :root[data-side="fold"] .sb-top .sb-search,:root[data-side="fold"] .sb-top .sb-fold{width:36px;height:34px}
+  :root[data-side="fold"] .sb-nav{padding:4px 10px;overflow-y:auto;scrollbar-width:none}
+  :root[data-side="fold"] .nav-sec{height:1px;margin:6px 6px;padding:0;background:var(--line);font-size:0;overflow:hidden}
+  :root[data-side="fold"] .mi{position:relative;justify-content:center;gap:0;width:36px;height:34px;padding:0;font-size:0}
+  :root[data-side="fold"] .mi svg.i{width:17px;height:17px}
+  :root[data-side="fold"] .mi-m,:root[data-side="fold"] .mi[data-page="ai"] svg.i{display:none}
+  :root[data-side="fold"] .mi[data-page="ai"]::before{content:"AI";font-size:12.5px;font-weight:700}
+  :root[data-side="fold"] .mi-badge:not([hidden]){position:absolute;top:0;right:-2px;min-width:16px;height:15px;padding:0 4px;font-size:9.5px}
+  :root[data-side="fold"] .sb-foot{padding:8px 0}
+  :root[data-side="fold"] .me{flex-direction:column;gap:6px;padding:0}
+  :root[data-side="fold"] .me-txt{display:none}
+}
+@media (max-width:900px){.sb-top{display:contents}.sb-fold{display:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></symbol>
@@ -497,8 +529,9 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 
 <div id="app" hidden>
   <aside class="sidebar">
-    <a class="sb-logo" href="#calendar" id="homeLink" title="홈 (체험단)"><img class="logo-l" src="/assets/logo/muyi-mark.svg" alt="MUYI"><img class="logo-d" src="/assets/logo/muyi-mark-white.svg" alt="MUYI"><span>CRM</span></a>
-    <button class="sb-search" id="cmdkBtn" type="button"><svg class="i"><use href="#i-search"/></svg>검색 · 이동<kbd>Ctrl K</kbd></button>
+    <div class="sb-top"><a class="sb-logo" href="#content" id="homeLink" title="홈 (캘린더)"><img class="logo-s" src="/assets/icons/crm-favicon-192.png?v=1" alt="MUYI"><img class="logo-l" src="/assets/logo/muyi-mark.svg" alt="MUYI"><img class="logo-d" src="/assets/logo/muyi-mark-white.svg" alt="MUYI"><span>CRM</span></a>
+    <button class="sb-search" id="cmdkBtn" type="button" title="검색 · 이동 (Ctrl K)" aria-label="검색 · 이동"><svg class="i"><use href="#i-search"/></svg><em>검색 · 이동</em></button>
+    <button class="sb-fold" id="sideFold" type="button"><svg class="i"><use href="#i-panel"/></svg></button></div>
     <nav class="sb-nav">
       <div class="nav-sec">업무</div>
       <button class="mi" data-page="content" title="채원 · 동환 · 기림 · 지호"><svg class="i"><use href="#i-cal"/></svg>캘린더</button>
@@ -510,7 +543,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
       <div class="nav-sec">관리</div>
       <button class="mi" data-page="perf"><svg class="i"><use href="#i-chart"/></svg>광고 성과</button>
-      <button class="mi" data-page="inflow"><svg class="i"><use href="#i-chart"/></svg>문의 유입 성과</button>
+      <button class="mi" data-page="inflow"><svg class="i"><use href="#i-dl"/></svg>문의 유입 성과</button>
       <button class="mi" data-page="ai"><svg class="i"><use href="#i-search"/></svg>AI 노출</button>
       <button class="mi" data-page="settle" id="navSettle" hidden><svg class="i"><use href="#i-won"/></svg>정산<span class="mi-m" title="마스터(대표) 전용">👑</span><span class="mi-badge alert" id="settleBadge" hidden>!</span></button>
       <button class="mi" data-page="import" id="navImport" hidden><svg class="i"><use href="#i-upload"/></svg>가져오기<span class="mi-m" title="마스터(대표) 전용">👑</span></button>
@@ -802,7 +835,7 @@ async function start() {
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
   Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=9')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
-  if (!hadLead) routeFromHash();
+  if (!hadLead) { if (location.hash.length < 2 && lastPage.get()) history.replaceState(null, '', '#' + lastPage.get()); routeFromHash(); }
 }
 
 async function load() {
@@ -1325,6 +1358,13 @@ function askMasterPw() {
   });
   return mpwAsk;
 }
+const HOME = 'content'; // 기본 메뉴 = 캘린더 (2026-12-30~, 전에는 체험단): 기억된 메뉴가 없을 때·로고를 눌렀을 때
+// 마지막에 보던 메뉴 (2026-12-30~): 주소에 #메뉴 없이 새로 열면 그 메뉴에서 시작. 이 브라우저에 계정별로 기억, 비밀번호가 필요한 마스터 메뉴는 기억 안 함. 링크·새로고침은 주소가 우선
+const lastPage = {
+  key: () => 'crm-last-page:' + me,
+  get: () => { let v = null; try { v = localStorage.getItem(lastPage.key()); } catch {} return PAGES.includes(v) && !MASTER_PAGES.includes(v) ? v : ''; },
+  set: (p) => { if (me) try { localStorage.setItem(lastPage.key(), p); } catch {} },
+};
 function showPage(p, { push = true } = {}) {
   if (p === 'today') { window.__calTab = 'side'; p = 'calendar'; }
   if (!PAGES.includes(p)) p = 'calendar';
@@ -1336,12 +1376,13 @@ function showPage(p, { push = true } = {}) {
   if (p !== page) window.scrollTo(0, 0);
   page = p; if (typeof syncInboxTabs === 'function') syncInboxTabs();
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
+  if (!MASTER_PAGES.includes(p) && !MASTER_PAGES.includes(location.hash.slice(1))) lastPage.set(p);
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
     loadScript('/assets/crm-companies.js?v=40').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=132').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
+  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=133').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=14'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
@@ -1359,7 +1400,15 @@ function showPage(p, { push = true } = {}) {
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=6').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page], .ib-switch .tab[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
-$('homeLink').onclick = (e) => { e.preventDefault(); showPage('calendar'); };
+// 왼쪽 메뉴 접기·펴기 (2026-12-30~): 접으면 아이콘만(이름은 마우스를 올리면 보임). 이 브라우저에 기억, 휴대폰 화면(900px 이하)에는 없음
+const paintSide = () => {
+  const on = document.documentElement.dataset.side === 'fold', b = $('sideFold');
+  b.title = on ? '메뉴 펴기' : '메뉴 접기'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!on));
+  document.querySelectorAll('.sb-nav .mi').forEach((m) => { if (m.dataset.t === undefined) { m.dataset.t = m.title; m.dataset.n = [...m.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(''); } m.title = on ? m.dataset.n : m.dataset.t; m.setAttribute('aria-label', m.dataset.n); });
+};
+$('sideFold').onclick = () => { const on = document.documentElement.dataset.side !== 'fold'; if (on) document.documentElement.dataset.side = 'fold'; else delete document.documentElement.dataset.side; try { localStorage.setItem('crm-side-fold', on ? '1' : '0'); } catch {} paintSide(); };
+paintSide();
+$('homeLink').onclick = (e) => { e.preventDefault(); showPage(HOME); };
 async function routeFromHash() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h.startsWith('camp-')) { // 리뷰노트 북마크 결과 → 그 업체·회차 명단 변환
@@ -1371,7 +1420,7 @@ async function routeFromHash() {
     if (!data) { toast('업체를 찾을 수 없습니다'); showPage('calendar', { push: false }); return; }
     window.__openCompany = h.slice(3); showPage(data.stage === '결제' ? 'clients' : 'leads', { push: false }); return;
   }
-  showPage(PAGES.includes(h) || h === 'today' ? h : 'calendar', { push: false });
+  showPage(PAGES.includes(h) || h === 'today' ? h : HOME, { push: false });
 }
 window.addEventListener('popstate', () => { if (me) routeFromHash(); });
 

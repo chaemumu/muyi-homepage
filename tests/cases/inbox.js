@@ -218,4 +218,29 @@ module.exports = [
       assert.deepEqual(pm.errors, []); await pm.context().close();
     },
   },
+  {
+    name: 'CRM 다시 열기: 처음·로고는 캘린더 · 마지막에 보던 메뉴에서 시작 · 링크 주소가 우선 · 뒤로 가기 · 마스터 메뉴는 기억 안 함 · 계정별',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '', data: { __rpc: { is_master: false } } }), ctx = p.context();
+      const on = (pg = p) => pg.$$eval('[id^="pg-"]', (x) => x.filter((e) => !e.hidden).map((e) => e.id.slice(3)).join()), open = async (h = '') => { await p.goto('about:blank'); await p.goto(`${base}/admin.html${h}`); await p.waitForFunction(() => !document.getElementById('app')?.hidden); await p.waitForTimeout(400); return on(); };
+      assert.equal(await on(), 'content', '처음엔 캘린더'); await p.locator('.mi[data-page="calendar"]').first().click(); await p.waitForTimeout(300); assert.equal(await open(), 'calendar'); await p.locator('#homeLink').click(); await p.waitForTimeout(300); assert.equal(await on(), 'content', '로고 = 캘린더');
+      await p.locator('.mi[data-page="content"]').first().click(); await p.waitForTimeout(300); assert.equal(await open(), 'content'); assert.equal(new URL(p.url()).hash, '#content');
+      await p.locator('.mi[data-page="clients"]').first().click(); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(300); assert.equal(await on(), 'content', '뒤로 가기');
+      assert.equal(await open('#renew'), 'renew', '링크가 우선'); assert.equal(await open(), 'renew');
+      await open('#settle'); assert.equal(await open(), 'renew', '마스터 메뉴는 기억 안 함');
+      await p.evaluate(() => { const v = localStorage.getItem('crm-last-page:' + me); localStorage.clear(); localStorage.setItem('crm-last-page:other', v); }); assert.equal(await open(), 'content', '다른 계정 것은 안 씀');
+      await p.evaluate(() => localStorage.setItem('crm-last-page:' + me, '없는메뉴')); assert.equal(await open(), 'content');
+      assert.deepEqual(p.errors, []); await ctx.close();
+    },
+  },
+  {
+    name: '왼쪽 메뉴 접기: 접으면 아이콘만(이름은 마우스를 올리면) · 새로고침해도 그대로 · 접힌 채로 이동·검색 · 휴대폰엔 없음',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { hash: '#content', data: { __rpc: { is_master: false } } }), w = async () => Math.round((await p.locator('.sidebar').evaluate((e) => e.offsetWidth))), f = p.locator('#sideFold');
+      assert.equal(await w(), 208); await f.click(); await p.waitForTimeout(400); assert.equal(await w(), 56); assert.equal(await f.getAttribute('aria-expanded'), 'false'); assert.equal(await p.locator('.mi[data-page="inbox"]').getAttribute('title'), '문의함');
+      await p.reload(); await p.waitForTimeout(500); assert.equal(await w(), 56, '새로고침해도'); await p.locator('.mi[data-page="inbox"]').click(); await p.waitForTimeout(300); assert.ok(await p.locator('#pg-inbox').isVisible()); await p.locator('#cmdkBtn').click(); await p.locator('.cmdk-in input').waitFor(); await p.keyboard.press('Escape');
+      await f.click(); await p.waitForTimeout(400); assert.equal(await w(), 208); await f.click(); await p.setViewportSize({ width: 390, height: 800 }); await p.waitForTimeout(400); assert.ok(!(await f.isVisible())); assert.ok(await p.locator('.sb-logo .logo-l').isVisible()); assert.match(await p.locator('.mi[data-page="content"]').innerText(), /캘린더/);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
 ];

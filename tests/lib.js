@@ -24,7 +24,7 @@ function serve() {
 }
 
 // data: 가짜 DB 픽스처 { 테이블: [행] } · device: Playwright 기기 이름(예: 'iPhone 13') 또는 viewport
-async function adminPage(browser, base, { data = {}, device, viewport = { width: 1280, height: 900 }, hash = '', now } = {}) {
+async function adminPage(browser, base, { data = {}, device, viewport = { width: 1280, height: 900 }, hash = '#calendar', now } = {}) {
   const ctx = await browser.newContext(device ? { ...devices[device] } : { viewport });
   const page = await ctx.newPage();
   page.errors = [];
