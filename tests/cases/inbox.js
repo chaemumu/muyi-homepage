@@ -218,4 +218,19 @@ module.exports = [
       assert.deepEqual(pm.errors, []); await pm.context().close();
     },
   },
+  {
+    name: 'CRM 다시 열기: 마지막에 보던 메뉴에서 시작 · 링크 주소가 우선 · 뒤로 가기 · 마스터 메뉴는 기억 안 함 · 계정별',
+    async run({ browser, base }) {
+      const p = await adminPage(browser, base, { data: { __rpc: { is_master: false } } }), ctx = p.context();
+      const on = (pg = p) => pg.$$eval('[id^="pg-"]', (x) => x.filter((e) => !e.hidden).map((e) => e.id.slice(3)).join()), open = async (h = '') => { await p.goto('about:blank'); await p.goto(`${base}/admin.html${h}`); await p.waitForFunction(() => !document.getElementById('app')?.hidden); await p.waitForTimeout(400); return on(); };
+      assert.equal(await on(), 'calendar', '처음엔 예전처럼 체험단');
+      await p.locator('.mi[data-page="content"]').first().click(); await p.waitForTimeout(300); assert.equal(await open(), 'content'); assert.equal(new URL(p.url()).hash, '#content');
+      await p.locator('.mi[data-page="clients"]').first().click(); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(300); assert.equal(await on(), 'content', '뒤로 가기');
+      assert.equal(await open('#renew'), 'renew', '링크가 우선'); assert.equal(await open(), 'renew');
+      await open('#settle'); assert.equal(await open(), 'renew', '마스터 메뉴는 기억 안 함');
+      await p.evaluate(() => { const v = localStorage.getItem('crm-last-page:' + me); localStorage.clear(); localStorage.setItem('crm-last-page:other', v); }); assert.equal(await open(), 'calendar', '다른 계정 것은 안 씀');
+      await p.evaluate(() => localStorage.setItem('crm-last-page:' + me, '없는메뉴')); assert.equal(await open(), 'calendar');
+      assert.deepEqual(p.errors, []); await ctx.close();
+    },
+  },
 ];

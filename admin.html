@@ -802,7 +802,7 @@ async function start() {
   $('login').hidden = true; $('app').hidden = false;
   const hadLead = !!deepLead;
   Promise.all([master, load()]).then(() => me && loadScript('/assets/crm-alarm.js?v=9')).then(() => { if (me && window.CRM_ALARM) window.CRM_ALARM.start(); }).catch(() => {}); // 캘린더 윈도우 알림
-  if (!hadLead) routeFromHash();
+  if (!hadLead) { if (location.hash.length < 2 && lastPage.get()) history.replaceState(null, '', '#' + lastPage.get()); routeFromHash(); }
 }
 
 async function load() {
@@ -1325,6 +1325,12 @@ function askMasterPw() {
   });
   return mpwAsk;
 }
+// 마지막에 보던 메뉴 (2026-12-30~): 주소에 #메뉴 없이 새로 열면 그 메뉴에서 시작. 이 브라우저에 계정별로 기억, 비밀번호가 필요한 마스터 메뉴는 기억 안 함. 링크·새로고침은 주소가 우선
+const lastPage = {
+  key: () => 'crm-last-page:' + me,
+  get: () => { let v = null; try { v = localStorage.getItem(lastPage.key()); } catch {} return PAGES.includes(v) && !MASTER_PAGES.includes(v) ? v : ''; },
+  set: (p) => { if (me) try { localStorage.setItem(lastPage.key(), p); } catch {} },
+};
 function showPage(p, { push = true } = {}) {
   if (p === 'today') { window.__calTab = 'side'; p = 'calendar'; }
   if (!PAGES.includes(p)) p = 'calendar';
@@ -1336,6 +1342,7 @@ function showPage(p, { push = true } = {}) {
   if (p !== page) window.scrollTo(0, 0);
   page = p; if (typeof syncInboxTabs === 'function') syncInboxTabs();
   if (push && location.hash !== '#' + p) history.pushState(null, '', '#' + p);
+  if (!MASTER_PAGES.includes(p) && !MASTER_PAGES.includes(location.hash.slice(1))) lastPage.set(p);
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
