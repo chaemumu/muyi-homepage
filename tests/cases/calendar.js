@@ -1010,7 +1010,7 @@ module.exports = [
         assert.ok(Math.max(...xs) - Math.min(...xs) < 1, '왼쪽 줄 ' + xs); { const [a, b] = await Promise.all(['.ct-priv', '.ct-to'].map((q) => p.locator('.ct-pm ' + q).first().boundingBox())); assert.ok(Math.abs(a.y - b.y) < 2 && b.x > a.x, '공유할 캘린더는 나만 보기와 같은 줄'); } const at = (s, t) => p.locator('.ct-pm ' + s, { hasText: t }).first().boundingBox(); await at('.ct-rep .chip', '매주'); const dn = await at('.ct-nd .chip', '없음'), rn = await at('.ct-rep .chip', '없음'); assert.ok(rn.x > dn.x + dn.width && Math.abs(rn.y - dn.y) < 4, '반복은 날짜 옆');
         await p.locator('.ct-rep .chip', { hasText: '매주' }).click(); const wk = await at('.ct-rep-w .chip', '월'), de = await p.locator('.ct-form input[type=date]').first().boundingBox(); assert.ok(wk.y > de.y + de.height, '요일은 날짜 아래에 펼쳐짐');
         assert.ok(await p.evaluate(() => { const b = document.querySelector('.ct-pm .pm-b'); return b.scrollWidth <= b.clientWidth; })); await p.locator('.ct-rep .chip', { hasText: '없음' }).first().click(); assert.equal(await p.locator('.ct-rep-w').count(), 0);
-        const box = (s) => p.locator(s).first().boundingBox(), pv = await box('.ct-pm .ct-priv'), okb = await box('.ct-pm .ct-ok'); assert.ok(okb.x > pv.x + pv.width && Math.abs(okb.y - pv.y) < 4, '완료는 공개 범위 오른쪽');
+        const box = (s) => p.locator(s).first().boundingBox(), pv = await box('.ct-pm .ct-priv'), okb = await box('.ct-pm .ct-ok'); assert.ok(okb.x > pv.x + pv.width && Math.abs(okb.y - pv.y) < 4, '완료는 공개 범위 오른쪽'); assert.equal(await p.locator('.ct-pm .ct-ok').innerText(), '✓'); assert.equal(await p.locator('.ct-pm .ct-ok').getAttribute('aria-label'), '완료');
         await p.locator('.ct-tm .chip', { hasText: '시간 설정' }).click(); // 시작·끝 옆에 시간 (모바일은 다음 줄) · 넘치지 않음
         const lay = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), d = [...document.querySelectorAll('.ct-form input[type=date]')].map((e) => e.getBoundingClientRect()), t = r('.ct-form .ct-tm'), b = document.querySelector('.ct-pm .pm-b'); return { side: t.left >= d[1].right, over: b.scrollWidth - b.clientWidth, w: d[0].width }; });
         assert.equal(lay.side, width > 720); assert.ok(lay.over <= 0 && lay.w > 110, JSON.stringify(lay)); await p.locator('.ct-tm .chip', { hasText: '없음' }).click();
@@ -1094,7 +1094,7 @@ module.exports = [
         crm_settings: Object.entries({ content_repeat: { r1: ids, z: ['a', 'b'] }, content_repeat_open: { r1: { kind: '매주', set: [2], until: '2027-09-30', span: 0, row: { title: '주간 회의' } } }, content_done: { r5: '2026-12-20' } }).map(([key, value]) => ({ key, value, updated_at: key })) } });
       await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm').first(), chip = (t) => pm.locator('.ct-rep-on .chip', { hasText: t }), set = async (k) => (await writes(p, 'crm_settings')).filter((w) => (w.filt?.key || w.payload?.key) === k).pop()?.payload.value;
       await p.locator('.ct-bar').nth(2).click(); await chip('반복 중').waitFor(); assert.ok(await chip('반복 중').evaluate((b) => b.classList.contains('on')));
-      await chip('없음').click(); await pm.locator('.btn.primary').click(); await p.locator('.ct-stop').waitFor(); assert.match(await p.locator('.ct-stop').innerText(), /2개 삭제/);
+      await chip('없음').click(); assert.doesNotMatch(await pm.innerText(), /지워집니다/); await pm.locator('.btn.primary').click(); await p.locator('.ct-stop').waitFor(); assert.match(await p.locator('.ct-stop').innerText(), /2개 삭제/);
       await p.locator('.pm-layer').last().locator('.btn.ghost', { hasText: '취소' }).click(); await p.waitForTimeout(400); assert.equal((await writes(p)).length, 0, '취소하면 아무것도 안 바뀜');
       await pm.locator('.btn.primary').click(); await p.locator('.ct-stop').click(); await p.waitForTimeout(900);
       assert.deepEqual((await writes(p, 'content_items')).filter((w) => w.op === 'delete').map((w) => w.filt.id), [['r4', 'r6']]);
@@ -1117,12 +1117,12 @@ module.exports = [
     },
   },
   {
-    name: '공유받은 일정 표시: 색을 고르기 전엔 흰 바탕·파란 테두리와 안내 · 고르면 그 색 · 복사해도 흰색이 안 남음',
+    name: '공유받은 일정 표시: 색을 고르기 전엔 흰 바탕·파란 테두리(설명 글 없음) · 고르면 그 색 · 복사해도 흰색이 안 남음',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { ...AS('유기림'), content_items: [{ id: 'a', title: '촬영', status: '기획', starts_on: '2026-12-10', ends_on: '2026-12-10', owner: 'u2' }], crm_settings: Object.entries({ content_cal: { a: '동환' }, content_share: { a: ['기림'] }, content_color: {} }).map(([key, value]) => ({ key, value, updated_at: key })) } });
       await p.waitForSelector('.ct-grid'); const bar = p.locator('.ct-bar', { hasText: '촬영' }).first(), css = () => bar.evaluate((b) => { const c = getComputedStyle(b); return [c.backgroundColor, c.boxShadow]; });
       const [bg, sh] = await css(); assert.equal(bg, 'rgb(255, 255, 255)'); assert.match(sh, /37, 99, 235/);
-      await bar.click(); await p.locator('.ct-pick').waitFor(); await p.locator('.ct-copy').click(); await p.waitForTimeout(400); assert.equal(await p.locator('.ct-pick').count(), 0); await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(800);
+      await bar.click(); await p.locator('.ct-pm .ct-col').first().waitFor(); assert.doesNotMatch(await p.locator('.ct-pm').innerText(), /골라 주세요/); assert.equal(await p.locator('.ct-pm .ct-col.on').count(), 0, '아직 고른 색 없음'); await p.locator('.ct-copy').click(); await p.waitForTimeout(400); await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(800);
       const col = async () => (await writes(p, 'crm_settings')).filter((w) => (w.filt?.key || w.payload?.key) === 'content_color').pop()?.payload.value; assert.ok(!Object.values((await col()) || {}).includes('#FFFFFF'));
       await p.locator('.ct-bar[data-sh]').click(); await p.locator('.ct-pm .ct-col').first().click(); await p.locator('.ct-pm .btn.primary').click(); await p.waitForTimeout(800); assert.equal((await col())['a@기림'], '#E11D48'); assert.equal(await p.locator('.ct-bar[data-sh]').count(), 0);
       assert.deepEqual(p.errors, []); await p.context().close();
