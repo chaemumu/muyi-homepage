@@ -48,8 +48,8 @@
     "hash": "0b9ced6bc71725e6"
   },
   "assets/crm-inflow.js": {
-    "v": 1,
-    "hash": "4b93a17cb2bfc302"
+    "v": 3,
+    "hash": "02091dbb83e26da9"
   },
   "assets/crm-quote.js": {
     "v": 5,
@@ -84,8 +84,12 @@
     "hash": "1624ce7612d17fab"
   },
   "assets/lp.js": {
-    "v": 3,
-    "hash": "764083e23b5176a8"
+    "v": 4,
+    "hash": "d30517d4425b8e1f"
+  },
+  "assets/muyi-attr.js": {
+    "v": 1,
+    "hash": "0d67c66187fac2c3"
   },
   "assets/muyi-monitor.js": {
     "v": 3,

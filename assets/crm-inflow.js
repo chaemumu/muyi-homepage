@@ -1,4 +1,5 @@
 // ── 문의 유입 성과: 언제(월·일) · 어떤 채널 · 어떤 접수 방식으로 문의가 왔고 계약까지 갔는지 ──
+// + 유입 대조(2026-12-31~): CRM이 보여 주는 유입 채널 vs 폼이 수집한 값(UTM·클릭ID·네이버 광고 n_*·referrer·처음 들어온 페이지)로 따로 추정한 채널을 문의별로 비교
 // window.CRM_INFLOW.mount(container). admin.html의 rows·events·origin·isAd·el·kst·kstDay·firstResponse·fmtMin·STATUS_COLOR 사용 (읽기 전용, 저장 없음)
 // 캘린더 코드·칩(camp_tasks, cal_marks)은 건드리지 않음
 (function () {
@@ -11,6 +12,7 @@
 .if-tbl td{padding:9px 12px;border-bottom:1px solid var(--line-2);font-size:14px;font-variant-numeric:tabular-nums}
 .if-tbl th.n,.if-tbl td.n{text-align:right}
 .if-tbl td.k{font-weight:600;color:var(--t1)}
+.if-det{font-size:13px;color:var(--t2);min-width:200px}
 .if-empty{padding:32px 16px;text-align:center;color:var(--t2);font-size:15px}
 .if-bars{display:flex;align-items:flex-end;gap:3px;height:160px;padding:16px}
 .if-bars div{flex:1;background:var(--muted-2);border-radius:3px 3px 0 0;min-height:2px;position:relative}
@@ -24,6 +26,7 @@
   let st = null; // { body, days, view }
 
   const NONE = '(미확인)';
+
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
   const reached = (r) => (events[r.id] || []).some((e) => e.kind === 'call' && e.body.startsWith('통화성공'));
   const engaged = (r) => ['상담중', '계약'].includes(r.status);
@@ -54,11 +57,33 @@
     }));
   }
 
+
+  function crossCard(list) {
+    const vs = list.map((r) => [r, verdict(r)]);
+    const cnt = (v) => vs.filter((x) => x[1].v === v).length;
+    const f = st.chk || 'all';
+    const shown = vs.filter((x) => f === 'all' ? true : f === 'diff' ? x[1].v === '다름' : x[1].v === '확인 불가').slice(0, 200);
+    const tabs = [['all', `전체 ${vs.length}`], ['diff', `다름 ${cnt('다름')}`], ['none', `확인 불가 ${cnt('확인 불가')}`]];
+    const head = el('div', { className: 'if-bar' }, [
+      el('span', { className: 'if-note', text: `같음 ${cnt('같음')} · 다름 ${cnt('다름')} · 자동 확인 ${cnt('자동 확인')} · 확인 불가 ${cnt('확인 불가')}` }),
+      el('div', { className: 'seg-tabs' }, tabs.map(([k, t]) => el('button', { className: f === k ? 'on' : '', text: t, onclick: () => { st.chk = k; draw(); } })))]);
+    const rowsEl = shown.map(([r, x]) => el('tr', {}, [
+      el('td', { className: 'k', text: kst(r.created_at) }),
+      el('td', { className: 'k', text: r.name || '-' }),
+      el('td', { text: x.crm || NONE }),
+      el('td', { text: x.tr.ch ? `${x.tr.ch} — ${x.tr.how}` : '-' }),
+      el('td', { className: 'if-det', text: x.tr.det || x.why || '-' }),
+      el('td', {}, el('b', { text: x.v, style: 'color:' + V_COLOR[x.v] }))]));
+    const tb = shown.length ? el('div', { className: 'tbl-wrap' }, el('table', { className: 'if-tbl' }, [
+      el('thead', {}, el('tr', {}, ['접수', '이름', 'CRM에 적힌 유입', '실제 들어온 경로(자동 기록)', '자세히', '비교'].map((h) => el('th', { text: h })))), el('tbody', {}, rowsEl)])) : el('div', { className: 'if-empty', text: '해당하는 문의가 없습니다.' });
+    return card('유입 경로 대조 (문의별)', '문의를 남길 때 홈페이지가 자동으로 기록한 값(광고 클릭·검색한 말·어느 사이트에서 왔는지)과 CRM에 적힌 유입 채널을 비교합니다. 기록 기능은 2026-12-31 시작이라 그 전 문의는 대부분 (확인 불가)', el('div', {}, [head, tb]));
+  }
+
   function csv(list) {
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [['접수일시', '유입 채널', '접수 경로', '캠페인', '상태', '첫 응답(분)']].concat(list.map((r) => {
+    const lines = [['접수일시', '유입 채널', '접수 경로', '캠페인', '상태', '첫 응답(분)', '실제 들어온 경로(자동 기록)', '비교', '자세히']].concat(list.map((r) => {
       const o = origin(r), u = (r.meta && r.meta.utm) || {};
-      return [kst(r.created_at), o.channel || NONE, o.route, u.utm_campaign || '', r.status, firstResponse(r) ?? ''];
+      return [kst(r.created_at), o.channel || NONE, o.route, u.utm_campaign || '', r.status, firstResponse(r) ?? '', verdict(r).tr.ch, verdict(r).v, verdict(r).tr.det];
     })).map((l) => l.map(q).join(',')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + lines], { type: 'text/csv;charset=utf-8' }));
@@ -105,6 +130,7 @@
     const slots = [['새벽 0~6시', (h) => h < 6], ['오전 6~12시', (h) => h >= 6 && h < 12], ['오후 12~18시', (h) => h >= 12 && h < 18], ['저녁 18~24시', (h) => h >= 18]];
 
     body.replaceChildren(bar, kpis,
+      crossCard(list),
       card('일별 문의 수', '', el('div', {}, [bars, axis])),
       card('월별 문의', '전체 기간 · 최근 12개월', monthTbl),
       card('유입 채널별', '광고 UTM·클릭ID 또는 직접 등록 때 고른 채널. 채널을 모르면 (미확인)', breakdown(list, channelOf, '유입 채널')),
