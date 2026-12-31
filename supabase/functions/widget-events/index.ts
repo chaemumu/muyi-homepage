@@ -27,11 +27,12 @@ Deno.serve(async (req) => {
   const me = tk.user_id as string, isMaster = ad.role === "master";
   const myCal = isMaster ? "채원" : CALS.find((k) => String(ad.name || "").trim().endsWith(k)) || "";
   const today = kst(), to = addDays(today, 13);
-  const [items, st] = await Promise.all([
+  const [items, memos, st] = await Promise.all([
     sb.from("content_items").select("id,title,channel,starts_on,ends_on,owner").lte("starts_on", to).gte("ends_on", today).neq("starts_on", NO_DAY).order("starts_on").limit(1000),
+    sb.from("content_items").select("id,title,owner,created_at").eq("starts_on", NO_DAY).order("created_at").limit(1000), // 메모 = 날짜 없는 일정(대기 중 할 일)
     sb.from("crm_settings").select("key,value").in("key", ["content_cal", "content_share", "content_private", "content_time", "content_done", "content_color"]),
   ]);
-  if (items.error || st.error) return json({ error: "일정을 읽지 못했습니다" }, 500);
+  if (items.error || memos.error || st.error) return json({ error: "일정을 읽지 못했습니다" }, 500);
   const S: Record<string, Record<string, any>> = {};
   for (const r of st.data || []) S[r.key] = r.value && typeof r.value === "object" && !Array.isArray(r.value) ? r.value : {};
   const calOf = S.content_cal || {}, shr = S.content_share || {}, priv = S.content_private || {}, times = S.content_time || {}, done = S.content_done || {}, colors = S.content_color || {};
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
     const tm = times[x.id] && times[x.id].s ? times[x.id] : null;
     out.push({ title: x.title, start: x.starts_on, end: x.ends_on, time: tm ? tm.s + (tm.e ? "~" + tm.e : "") : "", done: !!done[x.id], color: (shared ? colors[`${x.id}@${myCal}`] : colors[x.id]) || "#71717A", shared, mine: !!priv[x.id] });
   }
+  // 대기 중 할 일 = 내 메모 중 아직 완료 안 한 것 (화면 규칙: 만든 사람 본인 것, 주인 없으면 내 캘린더 것)
+  const todos = (memos.data || []).filter((x) => !done[x.id] && (x.owner === me || (!x.owner && calName(x.id) === myCal)) && (!priv[x.id] || priv[x.id] === me)).map((x) => x.title);
   out.sort((a, b) => a.start.localeCompare(b.start) || a.time.localeCompare(b.time));
-  return json({ name: ad.name, cal: myCal, today, items: out });
+  return json({ name: ad.name, cal: myCal, today, todos: { n: todos.length, first: todos.slice(0, 3) }, items: out });
 });
