@@ -506,6 +506,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
   <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
   <symbol id="i-won" viewBox="0 0 24 24"><path d="M3 7l3 10 3-10 3 10 3-10 3 10 3-10"/><path d="M2 11h20M2 14h20"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9m0 0-4 4m4-4 4 4M4 3h16"/></symbol>
@@ -538,6 +539,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
       <button class="mi active" data-page="calendar" title="체험단 · 계약 · 사이드"><svg class="i"><use href="#i-user"/></svg>체험단</button>
       <button class="mi" data-page="inbox"><svg class="i"><use href="#i-inbox"/></svg>문의함<span class="mi-badge" id="newBadge" hidden></span></button>
       <button class="mi" data-page="renew"><svg class="i"><use href="#i-refresh"/></svg>재계약</button>
+      <button class="mi" data-page="quotes" title="견적서 작성·보관"><svg class="i"><use href="#i-doc"/></svg>견적서</button>
       <div class="nav-sec">업체</div>
       <button class="mi" data-page="leads"><svg class="i"><use href="#i-store"/></svg>가망 업체</button>
       <button class="mi" data-page="clients"><svg class="i"><use href="#i-check"/></svg>계약 업체</button>
@@ -614,6 +616,11 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
     <div id="pg-import" hidden>
       <header class="topbar"><h1>가져오기</h1><span class="count"><span class="m-tag">👑 마스터 전용</span> 엑셀·노션 데이터를 업체 DB로</span></header>
       <div class="pg stack" id="importBody"></div>
+    </div>
+
+    <div id="pg-quotes" hidden>
+      <header class="topbar"><h1>견적서</h1><span class="count">단가표로 작성 · 자동 계산 · PDF 저장 · 작성자 명함 포함</span></header>
+      <div class="pg stack" id="quotesBody"></div>
     </div>
 
     <div id="pg-renew" hidden>
@@ -1206,7 +1213,7 @@ $('chSel').onchange = (e) => { filter.channel = e.target.value; openId = null; r
 $('scope').onchange = (e) => { const v = e.target.value; filter.mine = filter.today = filter.unassigned = false; filter.status = ''; if (v.startsWith('st:')) filter.status = v.slice(3); else if (v) filter[v] = true; openId = null; render(); };
 // 단축키: / 검색, Esc 닫기, j/k 다음·이전 문의 열기 (입력 중엔 무시)
 // ── ⌘K / Ctrl+K 빠른 검색: 메뉴 · 문의 · 업체(가망·계약) ──
-const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '체험단'], ['content', '캘린더'], ['renew', '재계약'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과'], ['inflow', '문의 유입 성과']];
+const CMDK_PAGES = [['inbox', '문의함'], ['calendar', '체험단'], ['content', '캘린더'], ['renew', '재계약'], ['quotes', '견적서'], ['leads', '가망 업체'], ['clients', '계약 업체'], ['check', '문의함 · 누락 점검'], ['perf', '광고 성과'], ['inflow', '문의 유입 성과']];
 function openCmdk() {
   if (document.querySelector('.cmdk-layer')) return;
   let items = [], sel = 0, seq = 0;
@@ -1325,7 +1332,7 @@ setInterval(() => { if (me && !$('navSettle').hidden && document.visibilityState
 // ── 메뉴 ──
 // ── 화면 이동 = 주소(#calendar = 체험단 · #content = 캘린더(2026-12-24~) · #inbox · #leads · #clients · #co-업체ID). 새로고침·뒤로가기·링크 공유가 그대로 동작 ──
 // 오늘 할 일 화면은 2026-12-10 없앰 → 예전 주소 #today = 체험단 > 사이드 탭 · 기본 화면 = 체험단(마지막에 보던 탭)
-const PAGES = ['inbox', 'calendar', 'content', 'renew', 'leads', 'clients', 'perf', 'inflow', 'check', 'ai', 'settle', 'import', 'accounts', 'vault', 'widget'];
+const PAGES = ['inbox', 'calendar', 'content', 'renew', 'quotes', 'leads', 'clients', 'perf', 'inflow', 'check', 'ai', 'settle', 'import', 'accounts', 'vault', 'widget'];
 let page = 'calendar';
 // 마스터 전용 화면(정산·가져오기·계정 관리): 메뉴만 숨기면 주소(#settle 등)로 열 수 있었음 → 마스터 확인 전엔 오늘 할 일로 (확인되면 그 화면으로 다시 이동)
 const MASTER_PAGES = ['settle', 'import', 'accounts', 'vault'];
@@ -1386,7 +1393,7 @@ function showPage(p, { push = true } = {}) {
   document.querySelectorAll('.mi[data-page]').forEach((x) => x.classList.toggle('active', x.dataset.page === (p === 'check' ? 'inbox' : p)));
   PAGES.forEach((k) => { $('pg-' + k).hidden = k !== p; });
   if (p === 'leads' || p === 'clients') {
-    loadScript('/assets/crm-companies.js?v=40').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
+    loadScript('/assets/crm-companies.js?v=41').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
   if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=138').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
   if (p === 'settle') {
@@ -1398,13 +1405,14 @@ function showPage(p, { push = true } = {}) {
     const go = () => window.CRM_IMPORT.mount($('importBody'));
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
+  if (p === 'quotes') loadScript('/assets/crm-quote.js?v=5').then(() => window.CRM_QUOTE.mount($('quotesBody'))).catch(() => toast('견적서 화면을 불러오지 못했습니다'));
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=2').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
   if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=6').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'widget') loadScript('/assets/crm-widget.js?v=2').then(() => window.CRM_WIDGET.mount($('widgetBody'))).catch(() => toast('폰 위젯 화면을 불러오지 못했습니다'));
   if (p === 'vault') loadScript('/assets/crm-vault.js?v=1').then(() => window.CRM_VAULT.mount($('vaultBody'))).catch(() => toast('계정 보관함 화면을 불러오지 못했습니다'));
-  if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=6').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
+  if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=7').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
 document.querySelectorAll('.mi[data-page], .ib-switch .tab[data-page]').forEach((b) => b.onclick = () => showPage(b.dataset.page));
 // 왼쪽 메뉴 접기·펴기 (2026-12-30~): 접으면 아이콘만(이름은 마우스를 올리면 보임). 이 브라우저에 기억, 휴대폰 화면(900px 이하)에는 없음
@@ -1439,7 +1447,7 @@ function openFromToday(id) {
 }
 // 업체를 누르면 지금 화면 위에 상세 패널만 열림 (계약 업체 메뉴로 이동하지 않아 스크롤 위치 유지). 닫으면 onClose
 function openCompanyPanel(id, onClose) {
-  loadScript('/assets/crm-companies.js?v=40').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
+  loadScript('/assets/crm-companies.js?v=41').then(() => window.CRM_COMPANIES.openOverlay(id, () => onClose?.()))
     .catch(() => toast('업체 화면을 불러오지 못했습니다'));
 }
 function openCompanyFromToday(id) { history.pushState(null, '', '#co-' + id); routeFromHash(); }
