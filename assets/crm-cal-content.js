@@ -25,6 +25,8 @@
   const viewAll = () => { if (S.all == null) { try { S.all = localStorage.getItem(ALL_LS) === '1'; } catch { S.all = false; } } return S.all; };
   const setAll = (v) => { S.all = v; S.ccol = ''; try { localStorage.setItem(ALL_LS, v ? '1' : '0'); } catch {} };
   const curKey = () => keyOf(curCal(), curSub()); // 지금 보는 달력의 저장값
+  const ADD_TO = { 동환: ['지호1'] }; // 내 캘린더 말고도 등록할 수 있는 달력 (2026-12-31~): 동환 → 지호 [체크리스트]
+  const canAdd = () => !viewAll() && !!myCal() && (curCal() === myCal() || (ADD_TO[myCal()] || []).includes(curKey()));
   const curCal = () => { if (!S.ccal) { let v = null; try { v = localStorage.getItem(CAL_LS); } catch {} S.ccal = CALS.includes(v) ? v : BASE_CAL; } return S.ccal; };
   // 공유하기 (2026-12-24~): crm_settings 'content_share' { 콘텐츠 id: [캘린더 이름…] } — 일정은 하나이고 여러 캘린더에 같이 보임 → 제목·날짜·담당·상태·완료·링크·메모가 저절로 동기화
   //  색만 캘린더마다 따로: 공유받은 캘린더의 색 = content_color['id@이름'] (공유하는 순간의 색을 적어 두고 그 뒤로는 서로 안 바뀜)
@@ -400,7 +402,7 @@
     const card = el('div', { className: 'card cs-card ck-card', ondblclick: toMemo }, [
       el('div', { className: 'cs-h ck-hd', role: 'button', tabIndex: 0, title: '눌러서 접기 · 펼치기', onclick: toggleFold, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(); } } }, [el('h3', { text: '체크리스트' }), el('span', { className: 'n', text: `${mine.filter(isDone).length}/${mine.length}` })]), list]); // 접기 버튼 없음: 제목 줄 전체를 누르면 접고 펼침
     const paintFold = () => { const v = folded(); card.classList.toggle('fold', v); list.hidden = v; card.firstChild.setAttribute('aria-expanded', String(!v)); if (!v && S.ckTop) list.scrollTop = S.ckTop; }; paintFold();
-    const notMine = !!myCal() && cal !== myCal();
+    const notMine = !!myCal() && !canAdd();
     const side = el('div', { className: 'cal-side ck-side' }, [card, memoCard,
       el('button', { className: 'btn primary', type: 'button', text: '+ 콘텐츠 추가', title: viewAll() ? '전체에서는 등록할 수 없습니다 (내 캘린더 탭에서)' : notMine ? `내 캘린더(${myCal()})에서만 등록할 수 있습니다` : '', disabled: viewAll() || notMine, onclick: () => itemModal({ starts_on: today, ends_on: today, color: S.ccol }) }),
     ]);
@@ -473,7 +475,7 @@
   }
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
-  function itemModal(x, copy) { if (!x.id) { const m = myCal(), no = !copy && viewAll() ? '[전체]에서는 보기만 됩니다. 내 캘린더 탭에서 등록해 주세요' : !m ? '내 캘린더가 없는 계정이라 일정을 만들 수 없습니다' : !copy && curCal() !== m ? `일정은 내 캘린더(${m})에서만 만들 수 있습니다. 다른 캘린더에는 [공개 범위]에서 공유해 주세요` : ''; if (no) { toast(no); return; } }
+  function itemModal(x, copy) { if (!x.id) { const m = myCal(), no = !copy && viewAll() ? '[전체]에서는 보기만 됩니다. 내 캘린더 탭에서 등록해 주세요' : !m ? '내 캘린더가 없는 계정이라 일정을 만들 수 없습니다' : !copy && !canAdd() ? `일정은 내 캘린더(${m})에서만 만들 수 있습니다. 다른 캘린더에는 [공개 범위]에서 공유해 주세요` : ''; if (no) { toast(no); return; } }
     if (!copy && (x.id ? isList(x) : curKey() === TWO_KEYS[0])) { listModal(x); return; }
     const isNew = !x.id, len = copy ? Math.max(0, dayDiff(x.ends_on || x.starts_on, x.starts_on)) : 0;
     const f = (tag, props, kids) => el(tag, { className: 'fi', ...props }, kids || []);
