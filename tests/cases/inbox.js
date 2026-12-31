@@ -60,23 +60,43 @@ module.exports = [
     },
   },
   {
-    name: '문의함: 광고 보관함 — 수동으로 보내고 되돌리기, 진행중에서 빠짐',
+    name: '문의함: 카테고리 칩 — expo-event·소상공인·기업 분리',
+    async run({ browser, base }) {
+      const d = { contacts: [
+        { id: 'c1', created_at: now, name: '소상공인A', phone: '010-1000-0001', source: 'local-business', status: '신규', meta: {} },
+        { id: 'c2', created_at: now, name: '메인B', phone: '010-1000-0002', source: 'index-b2b-contact', status: '신규', meta: {} },
+        { id: 'c3', created_at: now, name: '박람회C', phone: '010-1000-0003', source: 'expo-event', status: '신규', meta: { org: '박람회C', expo: 'X' } },
+        { id: 'c4', created_at: now, name: '진단D', phone: '010-1000-0004', source: 'expo-diagnosis', status: '신규', meta: {} }] };
+      const p = await adminPage(browser, base, { data: d, hash: '#inbox' });
+      await p.waitForSelector('#list tr');
+      assert.equal(await p.locator('#list tr').count(), 4);
+      await p.click('#catBar .cat[data-cat=expo]');
+      assert.equal(await p.locator('#list tr').count(), 2, 'expo-event 2건');
+      await p.click('#catBar .cat[data-cat=biz]');
+      assert.equal(await p.locator('#list tr').count(), 1);
+      await p.click('#catBar .cat[data-cat=main]');
+      assert.equal(await p.locator('#list tr').count(), 1);
+      assert.deepEqual(p.errors, []); await p.context().close();
+    },
+  },
+  {
+    name: '문의함: 카테고리 — 광고로 옮기고 되돌리기, 진행중에서 빠짐',
     async run({ browser, base }) {
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr');
       p.on('dialog', (d) => d.accept());
       assert.equal(await p.locator('#list tr').count(), 2);
       await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
-      await p.click('.panel .ad-move');
+      await p.selectOption('.panel .cat-sel', 'ad');
       await p.waitForTimeout(400);
       assert.match(JSON.stringify(await writes(p, '')), /광고/);
       assert.equal(await p.locator('#list tr').count(), 1, '진행중에서 빠짐');
-      await p.click('#pg-inbox .tab[data-box=ad]');
+      await p.click('#catBar .cat[data-cat=ad]');
       assert.equal(await p.locator('#list tr').count(), 1, '광고 보관함에 1건');
       await p.locator('#list tr').first().click(); await p.waitForSelector('.panel');
-      assert.equal((await p.innerText('.panel .ad-move')).trim(), '진행중으로 되돌리기');
-      await p.click('.panel .ad-move'); await p.waitForTimeout(400);
-      await p.click('#pg-inbox .tab[data-box=open]');
+      assert.equal(await p.inputValue('.panel .cat-sel'), 'ad');
+      await p.selectOption('.panel .cat-sel', { index: 0 }); await p.waitForTimeout(400);
+      await p.click('#catBar .cat[data-cat=""]');
       assert.equal(await p.locator('#list tr').count(), 2, '되돌리면 진행중으로');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
@@ -89,7 +109,7 @@ module.exports = [
         { id: 'k4', created_at: now, name: '종료고객', phone: '010-7777-8888', source: 'manual', status: '종료', meta: {} }] };
       const p = await adminPage(browser, base, { data: d2, hash: '#inbox' });
       await p.waitForSelector('#list tr');
-      assert.equal(await p.locator('.ib-switch').first().locator('.tab').count(), 4);
+      assert.equal(await p.locator('.ib-switch').first().locator('.tab').count(), 3);
       assert.equal(await p.locator('#pg-inbox .tab.on').getAttribute('data-box'), 'open');
       const openN = await p.locator('#list tr').count();
       assert.ok(!/종료|계약/.test(await p.innerText('#list .pill >> nth=0')));
