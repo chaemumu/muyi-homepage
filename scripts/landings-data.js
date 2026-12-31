@@ -471,6 +471,17 @@ const ARTICLES = [
     related: [['/insights/b2b-marketing-funnel', "광고 리포트에 '클릭'만 있다면"], ['/local-business?biz=pro', '변호사·노무사·세무사 마케팅'], ['/#cases', '마케팅 사례 7건'], ['/studio#kinds', '영상 제작 비용']],
     brunch: '',
   },
+  {
+    slug: 'k-beauty-export-voucher-2027',
+    tags: ['b2b'],
+    cat: '팔리는 구조를 설계하는 마케팅',
+    desc: '2027 수출바우처 1차 모집은 1월 15일까지. 화장품 브랜드가 신청 전에 정리할 마케팅 자료 5가지와 화장품 광고 문구 주의점, 바우처를 쓸 수 있는 업체 확인법.',
+    keywords: '2027 수출바우처,수출성장패키지,화장품 수출 마케팅,K뷰티 마케팅,화장품 광고 문구,화장품 브랜드 마케팅',
+    date: '2026-12-31', og: 'insight-k-beauty-export-voucher-2027',
+    cta: { h: '해외로 나가기 전에, 브랜드가 어떻게 보이는지부터 점검하세요', p: '검색 결과·광고 문구·영상 자료를 함께 살펴봅니다. 첫 30분 전략 미팅 무료.', href: '/', label: '전략 미팅 신청하기' },
+    related: [['/insights/marketing-agency-checklist', '마케팅 대행사 선정, 먼저 물어볼 7가지'], ['/insights/b2b-marketing-funnel', "광고 리포트에 '클릭'만 있다면"], ['/studio#kinds', '영상 제작 비용'], ['/#cases', '마케팅 사례 7건']],
+    brunch: '',
+  },
 ];
 
 // /local-business 한 페이지 안 업종별 화면 — 히어로 탭·?biz=<키> 로 히어로·문제·고객사·사례·폼·가이드가 그 업종 내용으로 바뀜.
