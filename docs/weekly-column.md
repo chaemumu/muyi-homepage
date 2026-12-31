@@ -61,7 +61,7 @@
    - **AI 말투 다듬기**: `.claude/skills/humanizer-ko/SKILL.md`(파일 모드) 규칙대로 제자리에서 다듬는다. 단 대표 1인칭 칼럼 톤·문오·문아 대사 표기·소제목 형식·숫자·가격은 그대로, 새 사실·숫자 추가 금지
    - 다듬은 뒤 분량(2,500~4,000자) 다시 확인
    - report.md에 '품질 점검 완료' + 확인한 출처 주소 + 주요 수정 3줄 이내
-4. `scripts/landings-data.js` `ARTICLES` 끝에 항목 추가 (slug·cat·desc·keywords·date·og=`insight-<slug>`·cta·related·brunch:''). date = 실행한 날짜. 소상공인 글 cta = `/local-business#cta`, 기업 글 = `/`(기업·브랜드용 메인. `/local-business`로 보내지 말 것). related는 실제 있는 주소만
+4. `scripts/landings-data.js` `ARTICLES` 끝에 항목 추가 (slug·cat·desc·keywords·date·og=`insight-<slug>`·cta·related·brunch:''). date = 실행한 날짜. 소상공인 글 cta = `/local-business#cta`, 기업 글 = `/#contact`(메인 문의 폼이 바로 열림, 2026-12-31 대표 승인. `/local-business`로 보내지 말 것). related는 실제 있는 주소만
    - **`tags` 필수 (업종 분류, 2026-12-21~)**: `landings-data.js` `TOPICS` 키만 — `local`(소상공인 공통) · `restaurant` · `cafe` · `hair-salon` · `clinic` · `pilates` · `academy` · `franchise` · `professional`(변호사·노무사·세무사) · `b2b`(기업). 글이 실제로 도움이 되는 업종만 단다(전 업종 일괄 태그 금지). 소상공인 일반론이면 `local` + 해당 업종들, 기업 글은 `b2b`(+ 상담형이면 `professional`)
    - 태그만 달면 자동 반영: `/insights` 업종 필터 · `/local-business` 폼 아래 '최신 칼럼 3개'(?biz= 업종 따라 바뀜) · 메인(/) 문의 아래(`b2b`). 카드는 그 업종 최신순, 모자라면 같은 쪽(`local`/`b2b`) 최신 글로 채움(다른 쪽 글로는 안 채움)
    - 칼럼 본문은 랜딩에 넣지 않는다(카드 = 제목·부제·링크만, 랜딩 가볍게)
