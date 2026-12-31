@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+  android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+  android:background="#F2FFFFFF" android:padding="12dp">
+  <TextView android:id="@+id/dow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#5F6368" android:textSize="12sp" />
+  <TextView android:id="@+id/day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#111111" android:textSize="34sp" android:includeFontPadding="false" />
+  <TextView android:id="@+id/todo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:layout_marginBottom="5dp"
+    android:background="@drawable/pill_bg" android:paddingHorizontal="8dp" android:paddingVertical="4dp" android:textColor="#111111" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+  <TextView android:id="@+id/r0" style="@style/Card" />
+  <TextView android:id="@+id/msg" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#5F6368" android:textSize="12sp" />
+</LinearLayout>

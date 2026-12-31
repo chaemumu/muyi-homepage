@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
   namespace 'kr.co.muyi.widget'
   compileSdk 34
-  defaultConfig { applicationId 'kr.co.muyi.widget'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+  defaultConfig { applicationId 'kr.co.muyi.widget'; minSdk 26; targetSdk 34; versionCode 2; versionName '1.1' }
   signingConfigs { shared { storeFile file('../muyi-widget.keystore'); storePassword 'muyiwidget'; keyAlias 'muyi'; keyPassword 'muyiwidget' } } // 사내 배포용 고정 서명(업데이트 설치 가능). 비밀 아님 — 앱에는 키·토큰이 들어 있지 않음
   buildTypes { release { signingConfig signingConfigs.shared; minifyEnabled false } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
