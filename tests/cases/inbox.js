@@ -17,7 +17,7 @@ module.exports = [
       const p = await adminPage(browser, base, { data, hash: '#inbox' });
       await p.waitForSelector('#list tr');
       const t = await p.innerText('#list');
-      assert.match(t, /메타 광고[\s\S]*무료진단 폼/); assert.doesNotMatch(t, /미확인/); assert.match(t, /네이버 검색[\s\S]*전화/);
+      assert.match(t, /메타 광고[\s\S]*무료 진단 신청/); assert.doesNotMatch(t, /미확인/); assert.match(t, /네이버 검색[\s\S]*전화/);
       await p.locator('#list tr').first().click();
       await p.waitForSelector('.panel');
       const pt = await p.innerText('.panel'); assert.doesNotMatch(pt, /사업자등록증/); assert.match(pt, /컨택 2\/3회/); assert.equal(await p.locator('.panel .meta').count(), 0);

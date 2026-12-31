@@ -28,8 +28,8 @@ module.exports = [
       await p.goto(base + '/admin.html#inbox');
       await p.waitForSelector('#list tr');
       const t = await p.innerText('#list');
-      assert.match(t, /muyi_expo[\s\S]*박람회 계정 진단 신청/);
-      assert.match(t, /muyi_expo[\s\S]*박람회 인스타그램 홍보 신청/);
+      assert.match(t, /muyi_expo[\s\S]*박람회 페이지 · 계정 진단 신청/);
+      assert.match(t, /muyi_expo[\s\S]*박람회 페이지 · 인스타 홍보 신청/);
       const opts = await p.$$eval('#chSel option', (o) => o.map((x) => x.textContent));
       assert.ok(opts.some((x) => x.startsWith('muyi_expo 2')), '유입 필터에 muyi_expo로 묶임');
       // 목록: 연락처 옆에 업체명 · 펼치면 문의함 양식 요약(원문 대신), 상세는 메일 안내
