@@ -9,14 +9,8 @@ window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_B2B_LABEL='';window.MUYI_G
 <script>
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init','1587710412407596');fbq('track','PageView');
-(function(){var UTM=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'],q=new URLSearchParams(location.search),a={},hit=false;
-UTM.concat(['fbclid','gclid']).forEach(function(k){var v=q.get(k);if(v){a[k]=v;hit=true;}});
-if(hit){a.landed_at=Date.now();try{sessionStorage.setItem('muyi_attr',JSON.stringify(a));}catch(e){}}
-function ck(n){try{var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):null;}catch(e){return null;}}
-window.muyiAttribution=function(){var s=a;if(!hit){try{s=JSON.parse(sessionStorage.getItem('muyi_attr')||'{}');}catch(e){s={};}}
-var utm={};UTM.forEach(function(k){if(s[k])utm[k]=s[k];});
-return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),fbc:ck('_fbc')||(s.fbclid?'fb.1.'+s.landed_at+'.'+s.fbclid:null)}};};})();
 </script>
+<script src="/assets/muyi-attr.js?v=1"></script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"><meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="facebook-domain-verification" content="zoafqvv7wnbt9r22ssh1773aowtxiz" />
 <title>마케팅 대행사 muyi | B2B·B2C 브랜드 전략 · 퍼포먼스 마케팅</title>
@@ -2659,7 +2653,7 @@ function showFormMsg(st,msg,type,autoClear){
             name:name,phone:phone,email:email||undefined,company:org||undefined,message:message,
             type:typeStr,duration:selectedDur||undefined,budget:selectedBud||undefined,
             source:'index-b2b-contact',files:uploaded,
-            event_id:eventId,page_url:location.href,utm:attr.utm,click:attr.click,consents:{meta:metaOk}
+            event_id:eventId,page_url:location.href,utm:attr.utm,click:attr.click,trace:attr.trace,consents:{meta:metaOk}
           })
         });
       })

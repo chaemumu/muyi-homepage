@@ -387,6 +387,7 @@ html.gate-pass #gate{display:none}
 @keyframes gateOut{to{opacity:0;visibility:hidden}}
 @media (min-width:900px){html{font-size:18px}}
 </style>
+<script src="/assets/muyi-attr.js?v=1"></script>
 <script src="/assets/muyi-monitor.js?v=3"></script>
 </head>
 <body>
@@ -1018,7 +1019,8 @@ $('form').addEventListener('submit',function(e){
         expo:expo,hashtags:[v('f-tag1'),v('f-tag2'),v('f-tag3')].filter(Boolean),
         instagram:igValue(),message:v('f-promo'),
         consents:{privacy:true,content:true,marketing:true},
-        files:up
+        files:up,
+        page_url:location.href,utm:window.muyiAttribution?muyiAttribution().utm:undefined,click:window.muyiAttribution?muyiAttribution().click:undefined,trace:window.muyiAttribution?muyiAttribution().trace:undefined
       })});
     })
     .then(function(r){

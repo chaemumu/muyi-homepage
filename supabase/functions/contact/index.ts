@@ -14,6 +14,19 @@ const DIAG_TYPES = ['place', 'insta'];
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 // 클릭ID/쿠키: 메타 Conversions API·구글 오프라인 전환에서 리드를 광고 클릭과 매칭할 때 쓴다
 const CLICK_KEYS = ['fbclid', 'gclid', 'fbp', 'fbc'];
+// 유입 추적(2026-12-31~): 네이버 검색광고 파라미터 + 어디서 왔는지(referrer 주소·경로) + 처음 들어온 페이지
+const NAVER_KEYS = ['n_media', 'n_query', 'n_keyword', 'n_rank', 'n_ad', 'n_ad_group', 'n_campaign_type', 'NaPm'];
+function cleanTrace(src: unknown, pageUrl?: string) {
+  const t = (src && typeof src === 'object' ? src : {}) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const n = pickStrings(t.n, NAVER_KEYS, 200);
+  const out: Record<string, unknown> = {};
+  if (str(t.ref, 300)) out.ref = str(t.ref, 300);
+  if (str(t.landing, 300)) out.landing = str(t.landing, 300);
+  if (Object.keys(n).length) out.n = n;
+  if (pageUrl) out.page = pageUrl.split('?')[0].slice(0, 300);
+  return out;
+}
 
 // 메타 Conversions API: 무이 비즈니스 데이터 세트 'MUYI Website'. 토큰이 없으면 전송을 건너뛴다.
 const META_PIXEL_ID = '1587710412407596';
@@ -267,7 +280,7 @@ Deno.serve(async (req: Request) => {
   try {
     const {
       name, email, phone, type, message, source, company, business, project, budget,
-      duration, files, expo, hashtags, instagram, consents, utm, click, event_id, page_url,
+      duration, files, expo, hashtags, instagram, consents, utm, click, trace, event_id, page_url,
       place_url, diag,
     } = body;
     lead = { name, phone, email, type, source };
@@ -305,6 +318,7 @@ Deno.serve(async (req: Request) => {
     const cleanClick = pickStrings(click, CLICK_KEYS, 500);
     const eventId = typeof event_id === 'string' ? event_id.slice(0, 100) : '';
     const pageUrl = typeof page_url === 'string' && /^https?:\/\//.test(page_url) ? page_url.slice(0, 1000) : undefined;
+    const cleanTraceVal = cleanTrace(trace, pageUrl);
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -387,6 +401,7 @@ Deno.serve(async (req: Request) => {
         duration: duration || null, budget: budget || null, org: org || null, files: files || null,
         ...(Object.keys(cleanUtm).length ? { utm: cleanUtm } : {}),
         ...(Object.keys(cleanClick).length ? { click: cleanClick } : {}),
+        ...(Object.keys(cleanTraceVal).length ? { trace: cleanTraceVal } : {}),
         ...(eventId ? { event_id: eventId } : {}),
         ...(consents ? { consents } : {}),
         ...(isExpo ? { expo, hashtags, instagram, consents } : {}),

@@ -557,6 +557,9 @@ html[data-app="1"] #app .pg{padding-bottom:calc(88px + env(safe-area-inset-botto
   html[data-app="1"] #app .cal-wrap>.ck-side>.btn.primary{position:fixed;z-index:30;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;place-items:center;width:58px;height:58px;padding:0;border-radius:18px;font-size:0;box-shadow:0 6px 18px rgba(30,16,199,.35)}
   html[data-app="1"] #app .cal-wrap>.ck-side>.btn.primary::before{content:"+";font-size:32px;font-weight:400;line-height:1}
 }
+/* 유입 경로 상세(문의 상세) */
+.flow-r{display:flex;gap:10px;padding:3px 0;font-size:14px}.flow-r b{flex:0 0 140px;color:var(--t2);font-weight:600}.flow-r span{word-break:break-all}
+@media (max-width:700px){.flow-r{flex-direction:column;gap:0}.flow-r b{flex-basis:auto}}
 </style>
 </head>
 <body>
@@ -823,6 +826,9 @@ const fmtMin = (m) => m == null ? '-' : m < 60 ? `${m}분` : m < 1440 ? `${Math.
 // 유입 = '어떤 채널로 알게 됐나' → '어떤 경로로 들어왔나'. 광고 UTM·클릭ID가 있으면 자동, 직접 등록은 등록할 때 고른 값(meta.channel·route)
 const ROUTE_LABEL = { 'local-business': '소상공인 페이지 폼', 'local-business-diagnosis': '무료진단 폼', 'shortform-order': '숏폼 의뢰 폼', 'index-b2b-contact': '메인 문의 폼',
   'expo-event': '박람회 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 계정 진단 신청', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
+// 폼마다 홈페이지 어느 화면·어느 버튼에서 들어오는지 (문의 상세 '유입 경로'에 표시)
+const ROUTE_WHERE = { 'index-b2b-contact': '메인 페이지(www.muyi.co.kr) 맨 아래 [문의하기] 칸', 'local-business-diagnosis': '소상공인 페이지(/local-business) 업종별 화면의 [무료 진단 신청] 칸', 'local-business': '소상공인 페이지(/local-business) 문의 칸',
+  'shortform-order': '스튜디오 페이지(/studio) [촬영 상담 신청] 칸', 'public-sector': '공공기관 페이지(/public-sector) [제안 요청] 칸', 'expo-event': '박람회 이벤트 페이지(/expo-event) 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 이벤트 페이지 계정 진단 신청', manual: '문의함에서 직접 등록' };
 // 박람회 이벤트(/expo-event) 신청 = 인바운드 → 문의함에만 쌓인다(가망 업체 X). 유입 카테고리 'muyi_expo'로 묶어 본다
 const EXPO_SOURCES = ['expo-event', 'expo-diagnosis'];
 const EXPO_CHANNEL = 'muyi_expo';
@@ -852,7 +858,55 @@ function origin(r) {
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
 const NO_CHANNEL = '(미확인)';
+// ── 유입 대조: 수집된 기술 값만으로 채널을 따로 추정한다(없는 값은 지어내지 않음) ──
+const FAMILY = [[/네이버|블로그|naver/i, '네이버'], [/메타|인스타|페이스북|facebook|instagram|meta/i, '메타'], [/구글|google/i, '구글'], [/유튜브|youtube/i, '유튜브'], [/카카오|kakao|다음|daum/i, '카카오·다음'], [/지인|기존/, '지인·기존(오프라인)'], [/expo/i, '박람회']];
+const family = (c) => { if (!c || c === NO_CHANNEL) return ''; const f = FAMILY.find(([re]) => re.test(c)); return f ? f[1] : '기타'; };
+const REF = [[/(^|\.)search\.naver\.com|ad\.search\.naver/, '네이버 검색'], [/blog\.naver\.com/, '네이버 블로그'], [/cafe\.naver\.com/, '네이버 카페'], [/map\.naver|place\.naver|naver\.me/, '네이버 플레이스'], [/naver\.com/, '네이버'],
+  [/google\./, '구글 검색'], [/instagram\.com/, '인스타그램'], [/facebook\.com|fb\.com/, '페이스북'], [/youtube\.com|youtu\.be/, '유튜브'], [/kakao/, '카카오'], [/daum\.net/, '다음 검색']];
+function traceOf(r) {
+  const m = r.meta || {}, u = m.utm || {}, c = m.click || {}, t = m.trace || {}, n = t.n || {};
+  const det = [];
+  let ch = '', how = '';
+  if (n.n_media || n.NaPm) { ch = '네이버 검색광고'; how = '네이버 검색광고를 눌러 들어옴'; if (n.n_keyword || n.n_query) det.push('검색한 말 ' + (n.n_keyword || n.n_query)); if (n.n_campaign_type) det.push('광고 종류 ' + n.n_campaign_type); if (n.n_rank) det.push('광고 노출 순위 ' + n.n_rank + '위'); }
+  else if (c.gclid) { ch = '구글 광고'; how = '구글 광고를 눌러 들어옴'; }
+  else if (c.fbclid || c.fbc) { ch = '메타 광고'; how = '페이스북·인스타 광고를 눌러 들어옴'; }
+  else if (u.utm_source) { ch = (UTM_CHANNEL[String(u.utm_source).toLowerCase()]) || u.utm_source; how = '광고 주소에 붙은 출처 표시(UTM)'; }
+  else if (t.ref) { const hit = REF.find(([re]) => re.test(t.ref)); ch = hit ? hit[1] : t.ref.split('/')[0]; how = '다른 사이트에서 링크를 눌러 들어옴'; }
+  if (u.utm_campaign) det.push('캠페인 ' + u.utm_campaign);
+  if (u.utm_term) det.push('검색어 ' + u.utm_term);
+  if (u.utm_content) det.push('소재 ' + u.utm_content);
+  if (t.ref && how !== '다른 사이트에서 링크를 눌러 들어옴') det.push('거쳐 온 곳 ' + t.ref.split('/')[0]);
+  if (t.landing) det.push('처음 본 페이지 ' + t.landing);
+  return { ch, how, det: det.join(' · '), has: !!(ch || t.ref || t.landing || Object.keys(n).length) };
+}
+// 판정: 일치 / 불일치 / 추적으로 확인(CRM은 미확인) / 대조 불가(수집값 없음 — 직접 입력·오프라인·수집 이전 문의)
+function verdict(r) {
+  const crm = origin(r).channel || '', tr0 = traceOf(r), fc = family(crm), ft = family(tr0.ch);
+  if (!tr0.ch) return { v: '확인 불가', crm, tr: tr0, why: tr0.has ? '어디서 왔는지 알 수 없음(주소를 직접 입력했거나 즐겨찾기·앱에서 열었을 수 있음)' : (crm ? '자동 기록 없음(전화·지인 등 직접 등록했거나, 기록 기능 시작 전 문의)' : '자동 기록 없음') };
+  if (!crm) return { v: '자동 확인', crm, tr: tr0, why: 'CRM에는 비어 있음' };
+  if (fc === ft || fc === '기타') return { v: '같음', crm, tr: tr0, why: '' };
+  return { v: '다름', crm, tr: tr0, why: 'CRM에는 ' + crm + ', 자동 기록은 ' + tr0.ch };
+}
+const V_COLOR = { '같음': '#16a34a', '다름': '#dc2626', '자동 확인': 'var(--accent)', '확인 불가': 'var(--t3)' };
+
 const originText = (r) => { const o = origin(r); return [o.channel, o.route].filter(Boolean).join(' → '); };
+// 문의 상세용 '어떻게 들어왔나' 줄 목록: [제목, 내용]
+function flowRows(r) {
+  const m = r.meta || {}, u = m.utm || {}, t = m.trace || {}, n = t.n || {}, o = origin(r), x = traceOf(r), v = verdict(r);
+  const rows = [['문의를 남긴 곳', (ROUTE_WHERE[r.source] || r.source || '-')]];
+  rows.push(['CRM에 적힌 유입', o.channel || NO_CHANNEL]);
+  rows.push(['실제 들어온 경로', x.ch ? `${x.ch} — ${x.how}` : (v.why || '-')]);
+  if (n.n_keyword || n.n_query) rows.push(['검색한 말(네이버 광고)', n.n_keyword || n.n_query]);
+  if (n.n_campaign_type) rows.push(['네이버 광고 종류', n.n_campaign_type]);
+  if (n.n_rank) rows.push(['광고 노출 순위', n.n_rank + '위']);
+  if (u.utm_campaign) rows.push(['광고 캠페인', u.utm_campaign]);
+  if (u.utm_content) rows.push(['광고 소재', u.utm_content]);
+  if (u.utm_term) rows.push(['광고 검색어', u.utm_term]);
+  if (t.ref) rows.push(['거쳐 온 사이트', t.ref]);
+  if (t.landing) rows.push(['처음 본 페이지', t.landing]);
+  rows.push(['비교 결과', v.v + (v.why ? ' · ' + v.why : '')]);
+  return rows;
+}
 // 종료 규칙: 컨택(통화·카톡·문자 기록 — [기록 저장]=연결, 부재·무응답·거절) 3회 이상이어야 '종료' 가능.
 // 고객이 거절한 경우(가장 최근 결과가 '거절')는 예외
 const MIN_CONTACTS = 3;
@@ -1223,6 +1277,7 @@ function panelRow(r) {
     el('div', { className: 'panel-l' }, [
       el('div', { className: 'sub' + (n >= MIN_CONTACTS ? '' : ' warn'), text: `컨택 ${n}/${MIN_CONTACTS}회` + (r.email ? ` · ${r.email}` : '') }),
       (isExpo(r) || r.message) && el('div', {}, [el('div', { className: 'sec-t', text: '문의 내용' }), el('div', { className: 'box', text: isExpo(r) ? expoSummary(r) : r.message })]),
+      el('div', {}, [el('div', { className: 'sec-t', text: '유입 경로 (어떻게 들어왔나)' }), el('div', { className: 'box flow' }, flowRows(r).map(([k, val]) => el('div', { className: 'flow-r' }, [el('b', { text: k }), el('span', { text: val })])))]),
       r.prev.length > 0 && el('div', {}, [el('div', { className: 'sec-t', text: `이전 문의 ${r.prev.length}건` }),
         el('div', { className: 'box' }, r.prev.map((p, i) => el('div', { className: i ? 'prev' : '', text: `${kst(p.created_at)} · ${p.source || '-'} · ${p.status}${p.message ? '\n' + p.message : ''}` })))]),
       el('div', {}, [el('div', { className: 'sec-t', text: '상담 기록' }), el('div', { className: 'chat' }, [chatList])]),
@@ -1479,7 +1534,7 @@ function showPage(p, { push = true } = {}) {
   }
   if (p === 'quotes') loadScript('/assets/crm-quote.js?v=5').then(() => window.CRM_QUOTE.mount($('quotesBody'))).catch(() => toast('견적서 화면을 불러오지 못했습니다'));
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=2').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
-  if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
+  if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=3').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=6').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
   if (p === 'widget') loadScript('/assets/crm-widget.js?v=5').then(() => window.CRM_WIDGET.mount($('widgetBody'))).catch(() => toast('폰 위젯 화면을 불러오지 못했습니다'));
