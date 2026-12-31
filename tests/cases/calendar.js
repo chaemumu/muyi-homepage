@@ -1072,13 +1072,13 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 체크리스트 날짜: 여러 날 일정은 시작일~마감일 · 완료해도 그대로 · 하루짜리는 안 적음',
+    name: '캘린더 체크리스트 날짜: 여러 날 일정은 날짜 제목이 시작일 ~ 마감일 · 줄에는 중복 없음 · 완료하면 줄에 표시 · 같은 날 시작한 하루짜리와 따로',
     async run({ browser, base }) {
       const it = (id, title, s, e = s) => ({ id, title, status: '기획', starts_on: s, ends_on: e });
-      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-29T10:00:00+09:00', data: { content_items: [it('a', '긴 일정', '2026-12-21', '2026-12-31'), it('b', '하루', '2026-12-30'), it('c', '끝낸 긴 일정', '2026-11-30', '2026-12-02')], crm_settings: [{ key: 'content_done', value: { c: '2026-12-02' }, updated_at: 'x' }] } });
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-29T10:00:00+09:00', data: { content_items: [it('a', '긴 일정', '2026-12-21', '2026-12-31'), it('b', '하루', '2026-12-30'), it('d', '같은 날 하루', '2026-12-21'), it('c', '끝낸 긴 일정', '2026-11-30', '2026-12-02')], crm_settings: [{ key: 'content_done', value: { c: '2026-12-02' }, updated_at: 'x' }] } });
       await p.waitForSelector('.ct-grid'); await p.locator('.ct-cals button', { hasText: '기림' }).click(); await p.waitForTimeout(500);
       const sub = (t) => p.locator('.ck-row', { has: p.locator('.nm', { hasText: new RegExp('^' + t + '$') }) }).locator('.ck-t small');
-      assert.equal(await sub('긴 일정').innerText(), '12/21~12/31'); assert.equal(await sub('끝낸 긴 일정').innerText(), '11/30~12/2'); assert.equal(await sub('하루').count(), 0);
+      assert.equal(await sub('긴 일정').count(), 0, '제목과 중복 안 함'); assert.deepEqual(await p.$$eval('.ck-list > *', (b) => b.map((e) => (e.querySelector('.nt') || e).innerText)), ['12/21 (월) ~ 12/31 (목)', '긴 일정', '12/21 (월) · 지난 일정', '같은 날 하루', '12/30 (수)', '하루', '완료', '끝낸 긴 일정']); assert.equal(await sub('끝낸 긴 일정').innerText(), '11/30~12/2'); assert.equal(await sub('하루').count(), 0);
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },

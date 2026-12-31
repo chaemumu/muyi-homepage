@@ -209,10 +209,10 @@
       .sort((p, q) => p.starts_on.localeCompare(q.starts_on) || bySt(p).localeCompare(bySt(q)));
     // 메모 = 날짜 없는 일정: 완료 전에는 늘 보이고, 완료하면 완료한 달에만. 적은 순서대로
     const memos = rawData.filter((x) => noDay(x) && (x.owner === me || (!x.owner && calName(x) === cal)) && (!isDone(x) || monthOf(done[x.id]) === S.month)).sort((p, q) => isDone(p) - isDone(q) || String(p.created_at || '').localeCompare(String(q.created_at || ''))); // 완료한 메모는 아래로
-    const groups = (list) => { const g = new Map(); list.forEach((x) => { if (!g.has(x.starts_on)) g.set(x.starts_on, []); g.get(x.starts_on).push(x); }); return [...g]; };
+    const groups = (list, by = (x) => x.starts_on) => { const g = new Map(); list.forEach((x) => { const k = by(x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); }); return [...g]; };
     const isLate = (x) => !noDay(x) && x.ends_on < today && !isDone(x);
     const liTxt = (x) => { const v = isList(x) && listOf(x); return v ? `${v.filter((i) => i.ok).length}/${v.length}` : ''; };
-    const info = (x, full, noIcon) => [noIcon ? '' : icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
+    const info = (x, full, noIcon, noRange) => [noIcon ? '' : icon(x), liTxt(x), tmTxt(x), x.channel, isLate(x) ? '마감 지남' : '', !noRange && x.ends_on !== x.starts_on ? (full ? md(x.starts_on) : '') + '~' + md(x.ends_on) : ''].filter(Boolean).join(' · ');
     const used = [...new Set([...COLORS.map(([c]) => c), ...inMonth.map(barColor)])].filter((c) => c === S.ccol || inMonth.some((x) => barColor(x) === c)); // 이 달에 쓴 색만, 색 고르기와 같은 순서
     const chSeg = el('div', { className: 'cal-seg cg-seg ct-seg', title: '색상별로 모아 보기 (숫자 = 이번 달 일정 수)' }, [...used.map((c) => {
       const nm = cname(cal, c), n = nm || COLORS.find(([v]) => v === c)?.[1] || (c ? '색' : '전체'), b = el('button', { type: 'button', className: (S.ccol || '') === c ? 'on' : '', title: n, onclick: () => { S.ccol = (S.ccol || '') === c ? '' : c; draw(); } }, [c ? el('i') : '전체', nm || '', el('span', { className: 'n', text: inMonth.filter((x) => inTab(x, c)).length })]);
@@ -326,12 +326,12 @@
       return ck;
     };
     const line = (x) => {
-      const sub = [isDone(x) && x.starts_on === x.ends_on ? md(x.starts_on) : '', info(x, true, true)].filter(Boolean).join(' · '); // 완료 묶음엔 날짜 머리가 없어 줄에 적음
+      const sub = [isDone(x) && x.starts_on === x.ends_on ? md(x.starts_on) : '', info(x, true, true, !isDone(x))].filter(Boolean).join(' · '); // 날짜는 날짜 제목에만 (2026-12-31~), 완료 묶음엔 날짜 제목이 없어 줄에 적음
       const row = el('div', { className: 'cs-row ck-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), el('button', { type: 'button', className: 'ck-t', onclick: () => itemModal(x) }, [el('b', { className: 'nm' }, [el('span', { className: 'nt' }, rich(x.title)), icon(x) ? el('span', { className: 'ic', title: isMine(x) ? '나만 보기' : isAll(x) ? '모두에게' : '공유됨', text: icon(x) }) : null].filter(Boolean)), sub ? el('small', { className: isLate(x) ? 'late' : '', text: sub }) : null].filter(Boolean))]);
       row.style.setProperty('--c', barColor(x)); return row;
     };
     const list = el('div', { className: 'ck-list', onscroll: () => { S.ckTop = list.scrollTop; } }, [
-      ...groups(mine.filter((x) => !isDone(x))).flatMap(([d, xs]) => { const past = xs.every((x) => (x.ends_on || x.starts_on) < today); return [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : '') + (past ? ' past' : ''), text: dayName(d) + (past ? ' · 지난 일정' : d === today ? ' · 오늘' : '') }), ...xs.map(line)]; }),
+      ...groups(mine.filter((x) => !isDone(x)), (x) => x.starts_on + '~' + x.ends_on).flatMap(([, xs]) => { const d = xs[0].starts_on, e = xs[0].ends_on; /* 여러 날 일정은 제목이 '시작일 ~ 마감일' */ const past = xs.every((x) => (x.ends_on || x.starts_on) < today); return [el('div', { className: 'cs-g ck-d' + (d === today ? ' today' : '') + (past ? ' past' : ''), text: dayName(d) + (e !== d ? ' ~ ' + dayName(e) : '') + (past ? ' · 지난 일정' : d === today ? ' · 오늘' : '') }), ...xs.map(line)]; }),
       ...(mine.some(isDone) ? [el('div', { className: 'cs-g ck-d ck-end', text: '완료' }), ...groups(mine.filter(isDone)).flatMap(([, xs]) => xs.map(line))] : [])]);
     const ckKey = key + S.month; if (S.ckKey !== ckKey) { S.ckKey = ckKey; S.ckTop = 0; }
     const top = S.ckTop || 0; if (top) requestAnimationFrame(() => { list.scrollTop = top; }); // 체크해서 다시 그려도 보던 자리 그대로
