@@ -849,11 +849,33 @@ function expoSummary(r) {
     '상세 내용·자료는 메일 [무이-Expo Event]에서 확인',
   ].filter((x) => x !== null).join('\n');
 }
-const UTM_CHANNEL = { naver: '네이버', meta: '메타 광고', facebook: '메타 광고', instagram: '인스타그램', ig: '인스타그램', google: '구글 광고', youtube: '유튜브', kakao: '카카오', blog: '블로그' };
+const UTM_CHANNEL = { naver: '네이버', meta: '메타 광고', facebook: '메타 광고', fb: '메타 광고', instagram: '인스타그램', ig: '인스타그램', google: '구글 광고', youtube: '유튜브', kakao: '카카오', blog: '블로그' };
+// 광고 주소 꼬리표(utm_source·utm_medium) → 사장님이 바로 읽는 채널 이름. 규칙표 = 문의 유입 UTM 링크 목록(docs/utm-links.md)
+const PAID_MED = /^(cpc|ppc|paid|ad|ads|powerlink|search_ad|display)$/;
+function utmChannel(u) {
+  const s = String(u.utm_source || '').toLowerCase(), md = String(u.utm_medium || '').toLowerCase();
+  if (!s) return '';
+  if (s === 'naver') return PAID_MED.test(md) ? '네이버 검색광고' : /^(place|map|플레이스)$/.test(md) ? '네이버 플레이스' : md === 'blog' ? '네이버 블로그' : '네이버';
+  if (s === 'naver_place' || s === 'naverplace') return '네이버 플레이스';
+  if (s === 'naver_blog' || s === 'naverblog' || s === 'blog') return s === 'blog' ? '블로그' : '네이버 블로그';
+  if (s === 'meta' || s === 'facebook' || s === 'fb') return '메타 광고';
+  if (s === 'instagram' || s === 'ig') return PAID_MED.test(md) ? '메타 광고' : '인스타그램';
+  if (s === 'google') return PAID_MED.test(md) ? '구글 광고' : '구글';
+  if (s === 'sms' || s === 'message') return '문자 발송';
+  if (s === 'email' || s === 'newsletter') return '이메일';
+  return UTM_CHANNEL[s] || u.utm_source;
+}
+// 꼬리표가 없을 때: 네이버 광고 클릭값(n_media) → 광고, 그 외 거쳐 온 사이트(referrer)로 자연 유입 이름
+function traceChannel(r) {
+  const t = (r.meta || {}).trace || {}, n = t.n || {};
+  if (n.n_media || n.NaPm) return '네이버 검색광고';
+  if (!t.ref) return '';
+  const hit = REF.find(([re]) => re.test(t.ref));
+  return hit ? hit[1] : t.ref.split('/')[0];
+}
 function origin(r) {
   const m = r.meta || {}, u = m.utm || {}, c = m.click || {};
-  const us = String(u.utm_source || '').toLowerCase();
-  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && EXPO_CHANNEL) || (us && (UTM_CHANNEL[us] || u.utm_source)) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || '';
+  const channel = m.channel || (EXPO_SOURCES.includes(r.source) && EXPO_CHANNEL) || utmChannel(u) || (c.gclid && '구글 광고') || ((c.fbclid || c.fbc) && '메타 광고') || traceChannel(r) || '';
   const route = m.route || ROUTE_LABEL[r.source] || (r.source ? r.source + ' 폼' : '');
   return { channel, route: r.source === 'manual' && !m.route ? '직접 등록' : route };
 }
@@ -870,7 +892,7 @@ function traceOf(r) {
   if (n.n_media || n.NaPm) { ch = '네이버 검색광고'; how = '네이버 검색광고를 눌러 들어옴'; if (n.n_keyword || n.n_query) det.push('검색한 말 ' + (n.n_keyword || n.n_query)); if (n.n_campaign_type) det.push('광고 종류 ' + n.n_campaign_type); if (n.n_rank) det.push('광고 노출 순위 ' + n.n_rank + '위'); }
   else if (c.gclid) { ch = '구글 광고'; how = '구글 광고를 눌러 들어옴'; }
   else if (c.fbclid || c.fbc) { ch = '메타 광고'; how = '페이스북·인스타 광고를 눌러 들어옴'; }
-  else if (u.utm_source) { ch = (UTM_CHANNEL[String(u.utm_source).toLowerCase()]) || u.utm_source; how = '광고 주소에 붙은 출처 표시(UTM)'; }
+  else if (u.utm_source) { ch = utmChannel(u); how = '광고 주소에 붙은 출처 표시(UTM)'; }
   else if (t.ref) { const hit = REF.find(([re]) => re.test(t.ref)); ch = hit ? hit[1] : t.ref.split('/')[0]; how = '다른 사이트에서 링크를 눌러 들어옴'; }
   if (u.utm_campaign) det.push('캠페인 ' + u.utm_campaign);
   if (u.utm_term) det.push('검색어 ' + u.utm_term);
