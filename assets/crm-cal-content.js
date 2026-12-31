@@ -473,6 +473,8 @@
     ], [del, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm', 'li-pm'); if (isNew) box.querySelector('input').focus();
   }
+  // 스터디 메모 양식 (2026-12-31~): 📢 모두에게 + 제목이 딱 '스터디' + 분홍인 일정에만. 새 일정은 양식째 저장, 있던 일정은 오늘 이후·빈 메모만 창에 채워 보이고 적어야 저장됨(지난 기록은 그대로)
+  const STUDY_N = CALS.map((n) => `[${n}]`).join('\n\n'), STUDY = [STUDY_N, '---------------------------------------------------------------------------------------', STUDY_N].join('\n\n'), STUDY_C = '#C026D3';
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
   function itemModal(x, copy) { if (!x.id) { const m = myCal(), no = !copy && viewAll() ? '[전체]에서는 보기만 됩니다. 내 캘린더 탭에서 등록해 주세요' : !m ? '내 캘린더가 없는 계정이라 일정을 만들 수 없습니다' : !copy && !canAdd() ? `일정은 내 캘린더(${m})에서만 만들 수 있습니다. 다른 캘린더에는 [공개 범위]에서 공유해 주세요` : ''; if (no) { toast(no); return; } }
@@ -491,9 +493,16 @@
     const twoBtns = cal !== TWO_CAL || view !== TWO_CAL ? [] : TWO.map((n, i) => el('button', { type: 'button', className: 'chip ct-sub', text: n, onclick: () => { sub = i; paintSub(); } }));
     const paintSub = () => twoBtns.forEach((b, i) => b.classList.toggle('on', i === sub)); paintSub();
     let hide = copy ? !!x.hide : isMine(x), col = (isNew && x.color !== SHARED_DEF && x.color) || barColor(x); // 색 탭에서 등록하면 그 색으로 시작
+    let study = false, grow = () => {}; // 양식 조건이 맞는 순간 한 번 채우고, 어긋나면 손대지 않은 양식만 지움 (적은 메모는 안 건드림)
+    const paintStudy = () => {
+      const on = share && col === STUDY_C && F.title.value.trim() === '스터디' && (isNew || (!noDay(x) && x.ends_on >= todayKst())), v = F.memo.value.trim(); if (on === study) return; study = on;
+      if (on && !v) F.memo.value = STUDY; else if (!on && v === STUDY && x.memo !== STUDY) F.memo.value = '';
+      grow();
+    };
+    F.title.addEventListener('input', paintStudy);
     const ch = x.channel || ''; // 채널은 더 안 고름 (예전 일정의 값은 그대로 둠)
     const colBox = el('div', { className: 'ct-cols' });
-    const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
+    const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); paintStudy(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
     paintCol();
     // 나만 보기: 새 일정이거나 내가 담당(또는 담당 없음)인 일정만 — 다른 사람 일정을 숨기지 못하게
     const canHide = isNew || isMine(x) || (cal === view && (!x.owner || x.owner === me) && (!isAll(x) || isMaster));
@@ -504,7 +513,7 @@
     const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : `${k} 캘린더에도 보이기`, onclick: () => { if (to.has(k)) to.delete(k); else { to.add(k); hide = share = false; } paintHide(); } }));
     const shOf = () => ({ to: CALS.filter((k) => to.has(k)), col });
     if (!canHide) hideBtn.title = '내가 담당인 일정만 숨길 수 있습니다';
-    const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; };
+    const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; paintStudy(); };
     paintHide();
     // 링크 여러 개 (2026-12-30~): content_items.link 한 칸에 줄마다 하나, 제목이 있으면 `제목<탭>주소`. 화면엔 제목만(없으면 주소) 보이고 누르면 새 탭. 주소(http·www)가 아닌 글은 글로만 보임
     const lk0 = String(x.link || '').split(/\n|[^\S\t\n]+(?=https?:\/\/)/).map((v) => v.trim()).filter(Boolean), lks = [...lk0], lkCut = (v) => { const k = v.lastIndexOf('\t'); return k < 0 ? ['', v] : [v.slice(0, k).trim(), v.slice(k + 1).trim()]; };
@@ -588,7 +597,7 @@
       if (!nd && !F.s.value) { err.textContent = '시작일을 고르세요'; return; }
       if (!nd && T.on && !T.s.value) { err.textContent = '시작 시간을 고르거나 [없음]을 누르세요'; return; }
       if (!nd && T.on && T.e.value && endOf() === F.s.value && T.e.value <= T.s.value) { err.textContent = '끝 시간이 시작 시간보다 늦어야 합니다'; return; }
-      const row = { title, channel: ch || null, status: x.id ? x.status || '기획' : '기획', starts_on: nd ? NO_DAY : F.s.value, ends_on: nd ? NO_DAY : endOf(), owner: F.owner.value || null, owner_name: F.owner.value ? admins[F.owner.value] : null, link: lkVal(), memo: F.memo.value.trim() || null };
+      const row = { title, channel: ch || null, status: x.id ? x.status || '기획' : '기획', starts_on: nd ? NO_DAY : F.s.value, ends_on: nd ? NO_DAY : endOf(), owner: F.owner.value || null, owner_name: F.owner.value ? admins[F.owner.value] : null, link: lkVal(), memo: (!isNew && !x.memo && F.memo.value.trim() === STUDY ? '' : F.memo.value.trim()) || null };
       if (isNew && R.kind !== '없음') {
         const ds = dates(), span = dayDiff(row.ends_on, row.starts_on);
         if (!ds.length || ds.length > REP_MAX) { err.textContent = !ds.length ? '반복할 요일·날짜와 종료일을 확인하세요' : `한 번에 ${REP_MAX}개까지 등록할 수 있습니다`; return; }
@@ -695,7 +704,7 @@
     P.layer.firstChild.classList.add('ct-pm');
     // 메모칸: 기본 8줄, 길면 내용만큼 늘어나 다 보임 (2026-12-28~). 넘치면 창 안에서 스크롤
     const mm = F.memo, body = mm.closest('.pm-b'); mm.classList.add('ct-memo');
-    const grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
+    grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
     mm.addEventListener('input', grow); grow();
     if (copy && !nd) F.s.focus(); else F.title.focus();
     F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
