@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+  android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+  android:background="#F2FFFFFF" android:padding="12dp">
+  <TextView android:id="@+id/head" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:text="muyi 일정" android:textColor="#4A50D6" android:textSize="13sp" android:textStyle="bold" android:paddingBottom="4dp" />
+  <TextView android:id="@+id/r0" style="@style/Row" />
+  <TextView android:id="@+id/r1" style="@style/Row" />
+  <TextView android:id="@+id/r2" style="@style/Row" />
+  <TextView android:id="@+id/r3" style="@style/Row" />
+  <TextView android:id="@+id/r4" style="@style/Row" />
+  <TextView android:id="@+id/r5" style="@style/Row" />
+  <TextView android:id="@+id/r6" style="@style/Row" />
+  <TextView android:id="@+id/r7" style="@style/Row" />
+</LinearLayout>
