@@ -5,9 +5,20 @@
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>
-    <receiver android:name=".EventsWidget" android:exported="true">
+    <!-- 위젯을 누르면: 이 투명 화면이 위젯을 새로고침하고 CRM 캘린더를 엽니다 -->
+    <activity android:name=".OpenActivity" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:excludeFromRecents="true" android:taskAffinity="" />
+    <receiver android:name=".EventsWidget" android:label="muyi 일정 · 중간 (4x2)" android:exported="true">
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
     </receiver>
+    <receiver android:name=".SmallWidget" android:label="muyi 일정 · 작게 (2x2)" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_small" />
+    </receiver>
+    <receiver android:name=".LargeWidget" android:label="muyi 일정 · 크게 (4x4)" android:exported="true">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_large" />
+    </receiver>
+    <receiver android:name=".TickReceiver" android:exported="false" />
   </application>
 </manifest>

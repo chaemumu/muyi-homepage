@@ -23,7 +23,7 @@
 
   function mount(box) {
     let token = '', iosSrc = '';
-    fetch('/assets/widget/muyi-widget.js?v=1').then((r) => r.text()).then((t) => { iosSrc = t; }).catch(() => {}); // 미리 받아 둠(복사는 누른 즉시 해야 아이폰이 허용)
+    fetch('/assets/widget/muyi-widget.js?v=2').then((r) => r.text()).then((t) => { iosSrc = t; }).catch(() => {}); // 미리 받아 둠(복사는 누른 즉시 해야 아이폰이 허용)
     const tokBox = el('div', { className: 'card wg-card' });
     const drawTok = () => {
       if (!token) {
@@ -49,11 +49,11 @@
       } });
       const apk = el('a', { className: 'btn', href: '/assets/widget/muyi-widget.apk', text: '갤럭시 앱(APK) 받기', download: 'muyi-widget.apk' });
       guide.replaceChildren(
-        el('div', { className: 'card wg-card' }, [el('h2', { text: '2-A. 아이폰 (무료 앱 Scriptable)' }),
+        el('div', { className: 'card wg-card' }, [el('h2', { text: '2-A. 아이폰 (무료 앱 Scriptable)' }), el('p', { text: '크기는 작게(정사각형) · 중간 · 크게 3가지입니다. 같은 스크립트가 크기에 맞게 그립니다. 모양이 바뀌어도 다시 붙여넣을 필요가 없습니다. 위젯을 누르면 최신 일정으로 새로고침한 뒤 CRM 캘린더가 열립니다.' }),
           el('ol', {}, ['앱스토어에서 Scriptable(무료)을 설치합니다.', '아이폰 Safari에서 muyi.co.kr/admin 로그인 → 사이드바 [폰 위젯] → 위 [위젯 코드 만들기] → 이 화면의 [아이폰용 스크립트 복사]. (코드가 자동으로 들어 있음)', 'Scriptable을 열고 Library → All Scripts → 아래쪽 [+] 버튼 → 빈 화면(Untitled Script)을 길게 눌러 [붙여넣기].', '맨 위 "Untitled Script"를 눌러 이름을 "muyi 일정"으로 바꾸고, 아래 ▶를 눌러 일정 화면이 뜨면 왼쪽 위 X로 닫습니다.', '홈 화면 빈 곳을 길게 누르기 → 왼쪽 위 [편집] → [위젯 추가](iOS 17 이하는 왼쪽 위 +) → Scriptable → 크기 선택 → 위젯 추가.', '추가된 위젯을 길게 눌러 [위젯 편집] → Script를 "muyi 일정"으로 선택하면 끝. 위젯을 누르면 CRM 캘린더가 열립니다.'].map((t) => el('li', { text: t }))),
           el('div', { className: 'wg-btns' }, [iosBtn]), manual, el('p', { className: 'wg-warn', text: '※ 위의 [코드만 복사]는 갤럭시용입니다. 아이폰은 반드시 이 [아이폰용 스크립트 복사]를 쓰세요. (코드만 붙여넣으면 "Can\'t find variable: mw_" 오류가 납니다)' })]),
         el('div', { className: 'card wg-card' }, [el('h2', { text: '2-B. 갤럭시 (직접 설치 앱)' }),
-          el('ol', {}, ['갤럭시 Chrome에서 muyi.co.kr/admin 로그인 → [폰 위젯]에서 [갤럭시 앱(APK) 받기]를 누르고, 받은 파일을 눌러 설치합니다. ("출처를 알 수 없는 앱 허용"을 한 번 켜야 합니다)', '설치된 "muyi 일정" 앱을 열고, [위젯 코드 만들기]의 [코드만 복사]로 복사한 코드를 붙여넣어 [저장]합니다.', '홈 화면을 길게 눌러 위젯 → "muyi 일정"을 추가합니다.', '위젯을 누르면 CRM 캘린더가 열립니다. 30분마다 자동 갱신되고, 날짜 숫자를 누르면 바로 갱신됩니다.'].map((t) => el('li', { text: t }))),
+          el('ol', {}, ['갤럭시 Chrome에서 muyi.co.kr/admin 로그인 → [폰 위젯]에서 [갤럭시 앱(APK) 받기]를 누르고, 받은 파일을 눌러 설치합니다. ("출처를 알 수 없는 앱 허용"을 한 번 켜야 합니다)', '설치된 "muyi 일정" 앱을 열고, [위젯 코드 만들기]의 [코드만 복사]로 복사한 코드를 붙여넣어 [저장]합니다.', '홈 화면을 길게 눌러 위젯 → "muyi 일정"을 추가합니다.', '크기는 작게(2x2)·중간(4x2)·크게(4x4) 중에서 고르세요. 약 15분마다 자동 갱신하고, 위젯을 누르면 새로고침한 뒤 CRM 캘린더가 열립니다.'].map((t) => el('li', { text: t }))),
           el('div', { className: 'wg-btns' }, [apk])]),
       );
     };
