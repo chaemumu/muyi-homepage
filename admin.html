@@ -1399,7 +1399,7 @@ function showPage(p, { push = true } = {}) {
     const go = () => window.CRM_IMPORT.mount($('importBody'));
     if (window.CRM_IMPORT) go(); else { const x = document.createElement('script'); x.src = '/assets/crm-import.js?v=3'; x.onload = go; x.onerror = () => toast('가져오기 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
   }
-  if (p === 'quotes') loadScript('/assets/crm-quote.js?v=4').then(() => window.CRM_QUOTE.mount($('quotesBody'))).catch(() => toast('견적서 화면을 불러오지 못했습니다'));
+  if (p === 'quotes') loadScript('/assets/crm-quote.js?v=5').then(() => window.CRM_QUOTE.mount($('quotesBody'))).catch(() => toast('견적서 화면을 불러오지 못했습니다'));
   if (p === 'renew') loadScript('/assets/crm-renew.js?v=2').then(() => window.CRM_RENEW.mount($('renewBody'))).catch(() => toast('재계약 화면을 불러오지 못했습니다'));
   if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
