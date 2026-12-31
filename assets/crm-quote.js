@@ -1,9 +1,12 @@
 // ── 견적서: 작성 · 자동 계산 · PDF 저장(인쇄) · 업체 문서함 보관 + 작성자 명함 ──
-// 화면: window.CRM_QUOTE.open({ co }) · 업체 상세의 견적서 목록 window.CRM_QUOTE.section(co)
+// 화면: 사이드바 [견적서] window.CRM_QUOTE.mount(box) (목록 + 작성) · window.CRM_QUOTE.open({ co?, doc?, onSaved }) — 업체 없이도 작성 가능
 // 저장: documents(kind='견적서', data.mode='quote'). 작성자 명함은 admins.card_title/card_phone/card_email (RPC set_admin_card)
 // admin.html의 sb·el·me·toast 사용
 (function () {
   const css = `
+.qt-top{display:flex;gap:8px;margin-bottom:10px}.qt-top .fi{flex:1}.qt-cores{display:flex;flex-wrap:wrap;gap:6px}.qt-cores:empty{display:none}
+.pm-layer{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:grid;place-items:center;padding:16px}.pm{background:var(--surface);border-radius:14px;width:min(520px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}.pm-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}.pm-h h3{font-size:16px;font-weight:700;margin:0}.pm-b{overflow-y:auto;flex:1;padding:12px 20px 20px;display:grid;gap:6px;align-content:start}.pm-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--line)}
+.qt-layer{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;display:grid;place-items:center;padding:16px}
 .qt-wrap{width:min(1180px,100%);height:min(900px,100%);background:var(--surface);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
 .qt-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .qt-h h3{margin:0;font-size:15px;flex:1}
@@ -88,43 +91,50 @@
   }
   function docHtml(q, origin) {
     const c = calc(q), main = q.items.filter((i) => !i.opt), opts = q.items.filter((i) => i.opt);
-    const rows = (arr) => arr.map((i, k) => `<tr><td class="c">${k + 1}</td><td><b>${esc(i.name)}</b>${i.desc ? `<div class="d">${esc(i.desc)}</div>` : ''}</td><td class="r">${fmt(n0(i.price))}</td><td class="c">${fmt(n0(i.qty))}</td><td class="r">${fmt(c.line(i))}</td></tr>`).join('');
-    const head = '<thead><tr><th>No</th><th>항목</th><th>단가</th><th>수량</th><th>공급가액</th></tr></thead>';
+    const rows = (arr) => arr.map((i, k) => `<tr><td class="n">${String(k + 1).padStart(2, '0')}</td><td><b>${esc(i.name)}</b>${i.desc ? `<div class="d">${esc(i.desc)}</div>` : ''}</td><td class="r">${fmt(n0(i.price))}</td><td class="r">${fmt(n0(i.qty))}</td><td class="r">${fmt(c.line(i))}</td></tr>`).join('');
+    const head = '<thead><tr><th class="n">No</th><th>항목</th><th class="r">단가</th><th class="r">수량</th><th class="r">공급가액</th></tr></thead>';
     const d = q.discount || {}, discLabel = d.mode === 'pct' ? `할인 (${n0(d.val)}%)` : '할인';
-    const terms = [['계약기간', q.terms.period], ['결제 조건', q.terms.payment], ['포함 사항', q.terms.include], ['불포함 사항', q.terms.exclude]].filter((r) => r[1]);
+    const terms = [['계약기간', q.terms.period], ['결제 조건', q.terms.payment], ['포함 사항', q.terms.include], ['불포함 사항', q.terms.exclude], ['입금 계좌', ISSUER.bank]].filter((r) => r[1]);
     const notes = lines(q.terms.notes);
     return `<div class="q-doc">
-<div class="q-top"><img src="${origin}/assets/logo/muyi-mark.svg" alt="muyi" class="q-brand"><div class="q-ttl"><h1>견 적 서</h1><div>견적번호 ${esc(q.no)}</div></div></div>
-<table class="q-info"><tr><th>수신</th><td>${esc(q.to)}</td><th>견적일</th><td>${esc(q.date)}</td></tr>
-<tr><th>발신</th><td>${esc(ISSUER.corp)} 대표 ${esc(ISSUER.rep)}</td><th>유효기간</th><td>${esc(q.valid)} (발행일로부터 ${n0(q.validDays)}일)</td></tr>
-<tr><th>사업자번호</th><td>${esc(ISSUER.brn)}</td><th>문의</th><td>${esc(ISSUER.tel)} / ${esc(ISSUER.mail)}</td></tr></table>
-${q.title ? `<div class="q-pj"><b>견적 제목</b> ${esc(q.title)}</div>` : ''}
-<table class="q-t">${head}<tbody>${rows(main) || '<tr><td colspan="5" class="c">항목 없음</td></tr>'}</tbody></table>
-<table class="q-sum"><tr><th>공급가액</th><td>${fmt(c.supply)}원</td></tr>${c.disc ? `<tr><th>${esc(discLabel)}${d.reason ? ` · ${esc(d.reason)}` : ''}</th><td>-${fmt(c.disc)}원</td></tr><tr><th>할인 후 공급가액</th><td>${fmt(c.net)}원</td></tr>` : ''}<tr><th>부가세 (10%)</th><td>${fmt(c.vat)}원</td></tr><tr class="tot"><th>합계 (VAT 포함)</th><td>${fmt(c.total)}원</td></tr></table>
+<div class="q-top"><img src="${origin}/assets/logo/muyi-mark.svg" alt="muyi" class="q-brand"><span class="q-en">QUOTATION</span></div>
+<h1 class="q-h1">견적서</h1>
+<div class="q-meta"><div><span>견적번호</span><b>${esc(q.no)}</b></div><div><span>견적일</span><b>${esc(q.date)}</b></div><div><span>유효기간</span><b>${esc(q.valid)}</b><small>발행일로부터 ${n0(q.validDays)}일</small></div></div>
+<div class="q-pt"><div><span>수신</span><b class="to">${esc(q.to)}</b></div><div><span>발신</span><b>${esc(ISSUER.corp)}</b><small>대표 ${esc(ISSUER.rep)} · 사업자번호 ${esc(ISSUER.brn)}</small><small>문의 ${esc(ISSUER.tel)} / ${esc(ISSUER.mail)}</small></div></div>
+${q.title ? `<div class="q-pj">${esc(q.title)}</div>` : ''}
+<table class="q-t">${head}<tbody>${rows(main) || '<tr><td colspan="5" class="n">항목 없음</td></tr>'}</tbody></table>
+<div class="q-sumw"><table class="q-sum"><tr><th>공급가액</th><td>${fmt(c.supply)}원</td></tr>${c.disc ? `<tr><th>${esc(discLabel)}${d.reason ? ` · ${esc(d.reason)}` : ''}</th><td>-${fmt(c.disc)}원</td></tr><tr><th>할인 후 공급가액</th><td>${fmt(c.net)}원</td></tr>` : ''}<tr><th>부가세 (10%)</th><td>${fmt(c.vat)}원</td></tr></table>
+<div class="q-tot"><span>합계 (VAT 포함)</span><b>${fmt(c.total)}원</b></div></div>
 ${opts.length ? `<div class="q-h">선택 옵션 <small>(합계에 포함되지 않음 · VAT 별도)</small></div><table class="q-t">${head}<tbody>${rows(opts)}</tbody></table>` : ''}
-${terms.length ? `<div class="q-h">계약 조건</div><table class="q-tm">${terms.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`).join('')}<tr><th>입금 계좌</th><td>${esc(ISSUER.bank)}</td></tr></table>` : `<div class="q-h">입금 계좌</div><div class="q-p">${esc(ISSUER.bank)}</div>`}
-${notes.length ? `<div class="q-h">참고 사항</div><ul class="q-n">${notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+${terms.length ? `<div class="q-h">계약 조건</div><div class="q-tm">${terms.map(([k, v]) => `<div><span>${k}</span><p>${esc(v).replace(/\n/g, '<br>')}</p></div>`).join('')}</div>` : ''}
+${notes.length ? `<ul class="q-n">${notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
 <div class="q-foot">${esc(ISSUER.corp)} · ${esc(ISSUER.addr)}</div>
 ${cardHtml(q.author, origin)}</div>`;
   }
-  const DOC_CSS = `.q-doc{--b:#1E10C7;background:#fff;color:#18181B;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:12px;line-height:1.55;padding:30px 34px;max-width:794px;margin:0 auto;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.q-doc *{box-sizing:border-box}.q-top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--b);padding-bottom:12px}
-.q-brand{height:30px}.q-ttl{text-align:right}.q-ttl h1{margin:0;font-size:26px;letter-spacing:6px;color:var(--b)}.q-ttl div{font-size:11px;color:#52525B}
-.q-info,.q-t,.q-sum,.q-tm{width:100%;border-collapse:collapse;margin-top:12px}.q-info th,.q-info td,.q-tm th,.q-tm td{border:1px solid #D4D4D8;padding:6px 9px;text-align:left;vertical-align:top}
-.q-info th,.q-tm th{background:#F4F4F8;width:84px;font-weight:700;white-space:nowrap}.q-pj{margin-top:12px;font-size:13px}.q-pj b{color:var(--b);margin-right:6px}
-.q-t th{background:var(--b);color:#fff;padding:7px 8px;font-weight:700}.q-t td{border-bottom:1px solid #E4E4E7;padding:7px 8px;vertical-align:top}.q-t .c{text-align:center;width:36px}.q-t .r{text-align:right;white-space:nowrap}
-.q-t th:nth-child(3),.q-t th:nth-child(5){width:96px}.q-t th:nth-child(4){width:52px}.q-t .d{color:#71717A;font-size:11px;margin-top:2px}
-.q-sum{width:56%;margin-left:auto}.q-sum th{text-align:left;font-weight:600;padding:5px 9px;background:#F4F4F8;border:1px solid #D4D4D8}.q-sum td{text-align:right;padding:5px 9px;border:1px solid #D4D4D8;white-space:nowrap}
-.q-sum .tot th,.q-sum .tot td{background:var(--b);color:#fff;font-size:14px;font-weight:700}
-.q-h{margin-top:16px;font-weight:700;font-size:13px;color:var(--b)}.q-h small{font-weight:400;color:#71717A}.q-p{margin-top:4px}.q-n{margin:6px 0 0;padding-left:18px;color:#3F3F46}
-.q-foot{margin-top:14px;padding-top:8px;border-top:1px solid #E4E4E7;font-size:10.5px;color:#71717A;text-align:center}
+  const DOC_CSS = `.q-doc{--b:#1E10C7;--g:#8A8A93;--l:#E8E8EE;background:#fff;color:#16161A;font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:12px;line-height:1.6;padding:44px 48px 36px;max-width:794px;margin:0 auto;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.q-doc *{box-sizing:border-box}.q-top{display:flex;justify-content:space-between;align-items:center}.q-brand{height:26px}.q-en{font-size:11px;letter-spacing:4px;color:var(--g);font-weight:600}
+.q-h1{margin:26px 0 22px;font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-1px;color:var(--b)}
+.q-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:14px 0;border-top:1px solid var(--l);border-bottom:1px solid var(--l)}
+.q-meta span,.q-pt span{display:block;font-size:10.5px;color:var(--g);margin-bottom:2px}.q-meta b{font-size:13px}.q-meta small,.q-pt small{display:block;color:var(--g);font-size:10.5px}
+.q-pt{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;margin-top:18px}.q-pt b{font-size:13px}.q-pt .to{font-size:18px;line-height:1.35;letter-spacing:-.3px}
+.q-pj{margin-top:16px;padding:9px 14px;background:#F5F5FB;border-radius:8px;font-weight:600;color:var(--b)}
+.q-t{width:100%;border-collapse:collapse;margin-top:20px}.q-t th{font-size:10.5px;font-weight:600;color:var(--g);text-align:left;padding:0 6px 8px;border-bottom:1.5px solid #16161A}
+.q-t td{padding:11px 6px;border-bottom:1px solid var(--l);vertical-align:top}.q-t .n{width:34px;color:var(--g);font-size:11px}.q-t .r{text-align:right;white-space:nowrap}
+.q-t th:nth-child(3),.q-t th:nth-child(5){width:96px}.q-t th:nth-child(4){width:50px}.q-t .d{color:var(--g);font-size:10.5px;margin-top:2px}
+.q-sumw{display:flex;flex-direction:column;align-items:flex-end;margin-top:16px;gap:10px}
+.q-sum{width:54%;border-collapse:collapse}.q-sum th{text-align:left;font-weight:500;color:var(--g);padding:4px 6px}.q-sum td{text-align:right;padding:4px 6px;white-space:nowrap}
+.q-tot{width:54%;display:flex;justify-content:space-between;align-items:center;background:var(--b);color:#fff;border-radius:12px;padding:14px 18px}.q-tot span{font-size:12px;opacity:.85}.q-tot b{font-size:22px;letter-spacing:-.5px}
+.q-h{margin-top:22px;font-weight:700;font-size:12px}.q-h small{font-weight:400;color:var(--g)}
+.q-tm{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--l);border:1px solid var(--l);border-radius:10px;overflow:hidden}.q-tm div{background:#fff;padding:9px 12px}.q-tm div:last-child:nth-child(odd){grid-column:1/-1}.q-tm span{font-size:10.5px;color:var(--g)}.q-tm p{margin:1px 0 0}
+.q-n{margin:12px 0 0;padding-left:16px;color:var(--g);font-size:10.5px}
+.q-foot{margin-top:16px;font-size:10px;color:var(--g);text-align:center}
 .q-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;break-inside:avoid}
-.q-cl,.q-cr{border-radius:14px;min-height:132px;position:relative;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.q-cl,.q-cr{border-radius:14px;min-height:128px;position:relative;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .q-cl{background:#1E10C7;padding:22px 22px;display:flex;flex-direction:column;justify-content:center;gap:8px}.q-cl b{font-size:16px;line-height:1.4}.q-cl span{font-size:11px;opacity:.85;line-height:1.5}
 .q-cr{background:#1F3FD0}.q-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-bottom:30px}.q-c b{font-size:19px}.q-c span{font-size:11px}.q-c strong{font-size:14px}
 .q-cr em{position:absolute;left:16px;right:12px;bottom:10px;font-style:normal;font-size:11px}.q-cr em small{display:block;margin-top:4px;font-size:7px;line-height:1.35;opacity:.95}.q-cr em i{font-style:normal;opacity:.7}
 .q-lg{position:absolute;right:16px;top:14px;width:23px;height:84px}.q-lg img{position:absolute;left:50%;top:50%;width:84px;transform:translate(-50%,-50%) rotate(-90deg)}
-@media (max-width:520px){.q-doc{padding:16px 14px}.q-card{grid-template-columns:1fr}}`;
+@media (max-width:520px){.q-doc{padding:22px 16px}.q-h1{font-size:30px}.q-meta,.q-pt,.q-tm,.q-card{grid-template-columns:1fr}.q-sum,.q-tot{width:100%}}`;
 
   function printDoc(q) {
     const origin = location.origin, f = document.createElement('iframe');
@@ -140,6 +150,18 @@ ${cardHtml(q.author, origin)}</div>`;
   const textOf = (q) => { const c = calc(q); return [`견적번호 ${q.no} · ${q.date} · 유효 ${q.valid}`, `수신 ${q.to}`, q.title, ...q.items.map((i) => `${i.opt ? '[옵션] ' : ''}${i.name} ${fmt(n0(i.price))} × ${fmt(n0(i.qty))} = ${fmt(c.line(i))}`), `공급가액 ${fmt(c.supply)} 할인 ${fmt(c.disc)} 부가세 ${fmt(c.vat)} 합계 ${fmt(c.total)}`, `작성 ${q.author?.name || ''} ${q.author?.title || ''} ${q.author?.phone || ''} ${q.author?.email || ''}`].filter(Boolean).join('\n'); };
 
   // ── 작성자 명함 ──
+  // 이미지(PNG) 저장: 문서 HTML을 SVG(foreignObject)로 그려 캔버스 → PNG (외부 라이브러리 없음)
+  async function imageDoc(q) {
+    const origin = location.origin, toData = async (u) => { const b = await (await fetch(u)).blob(); return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); };
+    let html = docHtml(q, origin);
+    for (const u of new Set(html.match(/src="[^"]+\.svg"/g) || [])) html = html.split(u).join(`src="${await toData(u.slice(5, -1))}"`);
+    const W = 794, host = document.createElement('div'); host.style.cssText = `position:fixed;left:-9999px;top:0;width:${W}px`; host.innerHTML = `<style>${DOC_CSS}</style>${html}`; document.body.append(host);
+    const root = host.querySelector('.q-doc'), H = root.offsetHeight, xml = new XMLSerializer().serializeToString(root); host.remove();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><style xmlns="http://www.w3.org/1999/xhtml">${DOC_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</style>${xml}</foreignObject></svg>`;
+    const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.scale(2, 2); x.drawImage(img, 0, 0);
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `견적서_${q.no}.png`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
   async function myAdmin() {
     const { data } = await sb.from('admins').select('*').eq('user_id', me).maybeSingle();
     return data || { user_id: me, name: window.admins?.[me] || '' };
@@ -169,15 +191,17 @@ ${cardHtml(q.author, origin)}</div>`;
   }
 
   // ── 작성 화면 ──
-  async function open({ co, doc, onSaved }) {
+  async function open({ co = null, doc, onSaved }) {
+    if (!co && doc?.company_id) { const r = await sb.from('companies').select('id,name,rep_name').eq('id', doc.company_id).maybeSingle(); co = r.data || null; }
     const author0 = await myAdmin();
     const saved = doc?.data?.quote;
-    const { data: prev } = await sb.from('documents').select('id,data').eq('company_id', co.id).eq('kind', '견적서');
-    const today = ymd(), base = `MUYI-${today.slice(2).replace(/-/g, '')}-${String(co.name || '').replace(/[\s()（）\[\]·.,'"/\\]/g, '')}`;
-    const used = new Set((prev || []).map((d) => d.data?.quote?.no).filter(Boolean));
-    let no = base; for (let k = 2; used.has(no); k++) no = `${base}-${k}`;
-    const rep = co.rep_name ? `${co.name} ${co.rep_name} 대표님` : co.name;
-    const q = saved ? JSON.parse(JSON.stringify(saved)) : { no, date: today, validDays: 14, to: `${rep} 귀하`, title: '', items: [{ name: '', desc: '', price: 0, qty: 1, opt: false }], discount: { mode: 'none', val: 0, reason: '' }, terms: { period: '', payment: '계약 시 전액 선결제 (세금계산서 발행)', include: '', exclude: '네이버 비즈머니(광고 실집행비)·촬영 교통비는 별도입니다.', notes: DEFAULT_NOTES } };
+    const today = ymd(), noBase = (name) => `MUYI-${today.slice(2).replace(/-/g, '')}${name ? '-' + String(name).replace(/[\s()（）\[\]·.,'"/\\]/g, '') : ''}`;
+    const { data: prev } = await sb.from('documents').select('id,data').eq('kind', '견적서').like('title', `%${noBase('').slice(0, 12)}%`);
+    const used = new Set((prev || []).filter((d) => d.id !== doc?.id).map((d) => d.data?.quote?.no).filter(Boolean));
+    const freeNo = (name) => { const base = noBase(name); let n = base; for (let k = 2; used.has(n); k++) n = `${base}-${k}`; return n; };
+    const toOf = (c) => (c ? `${c.rep_name ? `${c.name} ${c.rep_name} 대표님` : c.name} 귀하` : '');
+    const no = freeNo(co?.name), rep = '';
+    const q = saved ? JSON.parse(JSON.stringify(saved)) : { no, date: today, validDays: 14, to: toOf(co), title: '', items: [{ name: '', desc: '', price: 0, qty: 1, opt: false }], discount: { mode: 'none', val: 0, reason: '' }, terms: { period: '', payment: '계약 시 전액 선결제 (세금계산서 발행)', include: '', exclude: '네이버 비즈머니(광고 실집행비)·촬영 교통비는 별도입니다.', notes: DEFAULT_NOTES } };
     let author = cardOf(author0);
     const sync = () => { q.valid = addDays(q.date, n0(q.validDays)); q.author = saved && !doc.__fresh ? q.author || author : author; };
     if (saved) q.author = saved.author; // 저장된 견적서는 작성 당시 명함 유지
@@ -210,8 +234,14 @@ ${cardHtml(q.author, origin)}</div>`;
     const validSel = el('select', { className: 'fi' }, [7, 14, 30].map((v) => el('option', { value: v, text: `${v}일`, selected: n0(q.validDays) === v })));
     validSel.addEventListener('change', () => { q.validDays = Number(validSel.value); redraw(); });
     const dateIn = el('input', { className: 'fi', type: 'date', value: q.date }); dateIn.addEventListener('input', () => { if (dateIn.value) { q.date = dateIn.value; redraw(); } });
+    const coLabel = el('span', { className: 'hint' }), coQ = el('input', { className: 'fi', placeholder: '업체명 검색 (선택 — 없으면 아래 수신에 직접 입력)' }), coRes = el('div', { className: 'qt-cores' });
+    const showCo = () => { coLabel.textContent = co ? `연결 업체: ${co.name} (업체 문서함에도 보관)` : '연결 업체 없음 — 수신란에 직접 입력해 작성합니다'; };
+    const pickCo = (c) => { const wasAuto = !q.to || q.to === toOf(co); co = c; if (c && wasAuto) q.to = toOf(c); if (!saved && c) q.no = freeNo(c.name); coRes.replaceChildren(); coQ.value = ''; showCo(); redraw(); toTo.value = q.to; toNo.value = q.no; };
+    let coT; coQ.addEventListener('input', () => { clearTimeout(coT); const v = coQ.value.trim().replace(/[%,()]/g, ''); if (!v) { coRes.replaceChildren(); return; } coT = setTimeout(async () => { const { data } = await sb.from('companies').select('id,name,rep_name').ilike('name', `%${v}%`).limit(8); coRes.replaceChildren(...(data || []).map((c) => el('button', { className: 'btn sm', type: 'button', text: c.name + (c.rep_name ? ` · ${c.rep_name}` : ''), onclick: () => pickCo(c) })), ...(co ? [el('button', { className: 'btn sm ghost', type: 'button', text: '연결 해제', onclick: () => pickCo(null) })] : [])); }, 200); });
+    const toNo = inp('no'), toTo = inp('to');
     const ed = el('div', { className: 'qt-ed' }, [
-      el('div', { className: 'qt-sec' }, [el('div', { className: 'qt-t', text: '견적 정보' }), el('div', { className: 'qt-g2' }, [el('label', { className: 'qt-lb' }, ['견적번호', inp('no')]), el('label', { className: 'qt-lb' }, ['견적일', dateIn]), el('label', { className: 'qt-lb' }, ['유효기간', validSel]), el('label', { className: 'qt-lb' }, ['수신', inp('to')])]), el('label', { className: 'qt-lb' }, ['견적 제목 (선택)', inp('title', { placeholder: '예: 네이버 플레이스 1개월 운영' })])]),
+      el('div', { className: 'qt-sec' }, [el('div', { className: 'qt-t', text: '업체 (선택)' }), coQ, coRes, coLabel]),
+      el('div', { className: 'qt-sec' }, [el('div', { className: 'qt-t', text: '견적 정보' }), el('div', { className: 'qt-g2' }, [el('label', { className: 'qt-lb' }, ['견적번호', toNo]), el('label', { className: 'qt-lb' }, ['견적일', dateIn]), el('label', { className: 'qt-lb' }, ['유효기간', validSel]), el('label', { className: 'qt-lb' }, ['수신', toTo])]), el('label', { className: 'qt-lb' }, ['견적 제목 (선택)', inp('title', { placeholder: '예: 네이버 플레이스 1개월 운영' })])]),
       itemsBox,
       el('div', { className: 'qt-sec' }, [el('div', { className: 'qt-t', text: '할인' }), el('div', { className: 'qt-g2' }, [dMode, inp('val', { inputMode: 'numeric', placeholder: '값' }, q.discount)]), inp('reason', { placeholder: '할인 사유 (예: 첫 계약 프로모션)' }, q.discount)]),
       sumBox,
@@ -225,44 +255,56 @@ ${cardHtml(q.author, origin)}</div>`;
     ]);
     warn.append(el('span', { text: '내 명함 정보가 없어 견적서 하단 명함이 비어 있습니다.' }), el('button', { className: 'btn sm', type: 'button', text: '명함 입력', onclick: () => cardModal(author0, (a) => { Object.assign(author0, a); author = cardOf(author0); redraw(); }) }));
     const close = () => layer.remove();
-    const saveBtn = el('button', { className: 'btn', type: 'button', text: '저장' }), pdfBtn = el('button', { className: 'btn primary', type: 'button', text: 'PDF 저장' });
+    const saveBtn = el('button', { className: 'btn', type: 'button', text: '저장' }), pdfBtn = el('button', { className: 'btn primary', type: 'button', text: 'PDF 저장' }), imgBtn = el('button', { className: 'btn', type: 'button', text: '이미지 저장' });
     async function save() {
       if (!q.items.some((i) => i.name.trim() && !i.opt)) { toast('견적 항목을 하나 이상 입력해 주세요'); return false; }
       if (!String(q.no).trim()) { toast('견적번호가 필요합니다'); return false; }
       q.items = q.items.filter((i) => i.name.trim() || n0(i.price));
       redraw();
       const c = calc(q), row = { title: `견적서 ${q.no}`, body: textOf(q), data: { mode: 'quote', quote: q, total: c.total, supply: c.supply } };
-      saveBtn.disabled = pdfBtn.disabled = true;
+      saveBtn.disabled = pdfBtn.disabled = imgBtn.disabled = true;
       let error;
-      if (doc?.id) ({ error } = await sb.from('documents').update(row).eq('id', doc.id));
-      else { const r = await sb.from('documents').insert({ company_id: co.id, kind: '견적서', created_by: me, ...row }).select('id').single(); error = r.error; if (r.data?.id) doc = { id: r.data.id, data: row.data }; }
-      saveBtn.disabled = pdfBtn.disabled = false;
-      if (error) { toast('저장하지 못했습니다: ' + error.message); return false; }
-      await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `견적서 ${q.no} 저장 (합계 ${fmt(c.total)}원, VAT 포함)` });
-      toast('견적서를 업체 문서함에 저장했습니다'); onSaved?.(); return true;
+      if (doc?.id) ({ error } = await sb.from('documents').update({ ...row, company_id: co?.id || null }).eq('id', doc.id));
+      else { const r = await sb.from('documents').insert({ company_id: co?.id || null, kind: '견적서', created_by: me, ...row }).select('id').single(); error = r.error; if (r.data?.id) doc = { id: r.data.id, data: row.data }; }
+      saveBtn.disabled = pdfBtn.disabled = imgBtn.disabled = false;
+      if (error) { toast(/null value|not-null|company_id/i.test(error.message) && !co ? '업체 없이 저장하려면 DB 설정(SQL)이 먼저 필요합니다 — 업체를 연결하거나 관리자에게 문의하세요' : '저장하지 못했습니다: ' + error.message); return false; }
+      if (co) await sb.from('company_events').insert({ company_id: co.id, actor: me, kind: 'system', body: `견적서 ${q.no} 저장 (합계 ${fmt(c.total)}원, VAT 포함)` });
+      toast(co ? '견적서를 저장했습니다 (업체 문서함에도 보관)' : '견적서를 저장했습니다'); onSaved?.(); return true;
     }
     saveBtn.onclick = save;
+    imgBtn.onclick = async () => { if (!(await save())) return; try { await imageDoc(q); } catch (e) {  toast('이미지를 만들지 못했습니다 — PDF 저장을 이용해 주세요'); } };
     pdfBtn.onclick = async () => { if (await save()) printDoc(q); };
-    const layer = el('div', { className: 'pm-layer' }, el('div', { className: 'qt-wrap' }, [
-      el('div', { className: 'qt-h' }, [el('h3', { text: `${co.name} · 견적서` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', title: '닫기', onclick: close })]),
+    const layer = el('div', { className: 'qt-layer' }, el('div', { className: 'qt-wrap' }, [
+      el('div', { className: 'qt-h' }, [el('h3', { text: `${co ? co.name + ' · ' : ''}견적서` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', title: '닫기', onclick: close })]),
       el('div', { className: 'qt-body' }, [ed, el('div', { className: 'qt-pv-wrap', style: 'display:contents' }, [style, pv])]),
-      el('div', { className: 'qt-f' }, [el('span', { className: 'hint', text: 'PDF 저장: 업체 문서함에 저장한 뒤 인쇄 창이 열립니다. 대상을 "PDF로 저장"으로 고르세요.' }), el('button', { className: 'btn', type: 'button', text: '닫기', onclick: close }), saveBtn, pdfBtn])]));
+      el('div', { className: 'qt-f' }, [el('span', { className: 'hint', text: 'PDF 저장: 저장한 뒤 인쇄 창이 열립니다. 대상을 "PDF로 저장"으로 고르세요.' }), el('button', { className: 'btn', type: 'button', text: '닫기', onclick: close }), saveBtn, imgBtn, pdfBtn])]));
     layer.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    document.body.append(layer); drawItems(); redraw();
+    document.body.append(layer); drawItems(); showCo(); redraw();
   }
 
-  // ── 업체 상세의 견적서 목록 ──
-  function section(co) {
-    const box = el('div', { className: 'dr-sec qt-list' }), list = el('div');
-    const load = async () => {
-      const { data } = await sb.from('documents').select('id,title,created_at,data').eq('company_id', co.id).eq('kind', '견적서').order('created_at', { ascending: false });
-      const rows = (data || []).filter((d) => d.data?.mode === 'quote');
-      list.replaceChildren(...(rows.length ? rows.map((d) => el('div', { className: 'dc-row' }, [el('b', { text: d.data.quote?.no || d.title }), el('span', { className: 'sub', text: `${fmt(d.data.total)}원(VAT 포함) · ${String(d.created_at).slice(0, 10)}` }),
-        el('button', { className: 'btn sm', type: 'button', text: '열기', onclick: () => open({ co, doc: d, onSaved: load }) })])) : [el('div', { className: 'hint', text: '작성한 견적서가 없습니다' })]));
+  // ── 사이드바 [견적서] 목록 ──
+  function mount(box) {
+    const list = el('div', { className: 'qt-list' }), q = el('input', { className: 'fi', placeholder: '견적번호·수신·업체 검색' });
+    let rows = [];
+    const draw = () => {
+      const k = q.value.trim().toLowerCase();
+      const v = rows.filter((d) => !k || `${d.data.quote?.no} ${d.data.quote?.to} ${d.__co || ''}`.toLowerCase().includes(k));
+      list.replaceChildren(...(v.length ? v.map((d) => el('div', { className: 'dc-row' }, [el('b', { text: d.data.quote?.no || d.title }),
+        el('span', { className: 'sub', text: `${d.data.quote?.to || ''}${d.__co ? ' · ' + d.__co : ''} · ${fmt(d.data.total)}원(VAT 포함) · ${String(d.created_at).slice(0, 10)}` }),
+        el('button', { className: 'btn sm', type: 'button', text: '열기', onclick: () => open({ doc: d, onSaved: load }) })])) : [el('div', { className: 'hint', text: rows.length ? '검색 결과가 없습니다' : '작성한 견적서가 없습니다 — [+ 견적서 작성]으로 시작하세요' })]));
     };
-    box.append(el('div', { className: 'sec-t', text: '견적서' }), list, el('button', { className: 'btn', type: 'button', text: '+ 견적서 작성', onclick: () => open({ co, onSaved: load }) }));
-    load(); return box;
+    async function load() {
+      const { data } = await sb.from('documents').select('id,title,created_at,company_id,data').eq('kind', '견적서').order('created_at', { ascending: false }).limit(500);
+      rows = (data || []).filter((d) => d.data?.mode === 'quote');
+      const ids = [...new Set(rows.map((d) => d.company_id).filter(Boolean))], names = {};
+      for (let i = 0; i < ids.length; i += 100) { const r = await sb.from('companies').select('id,name').in('id', ids.slice(i, i + 100)); (r.data || []).forEach((c) => { names[c.id] = c.name; }); }
+      rows.forEach((d) => { d.__co = names[d.company_id] || ''; });
+      draw();
+    }
+    q.addEventListener('input', draw);
+    box.replaceChildren(el('div', { className: 'qt-top' }, [q, el('button', { className: 'btn primary', type: 'button', text: '+ 견적서 작성', onclick: () => open({ onSaved: load }) })]), list);
+    load();
   }
 
-  window.CRM_QUOTE = { open, section, cardModal, calc, PRICES };
+  window.CRM_QUOTE = { open, mount, cardModal, calc, PRICES };
 })();

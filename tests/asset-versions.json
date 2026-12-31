@@ -1,7 +1,7 @@
 {
   "assets/crm-accounts.js": {
-    "v": 6,
-    "hash": "f81fce2453108c9d"
+    "v": 7,
+    "hash": "dc03aee602275a96"
   },
   "assets/crm-ai.js": {
     "v": 3,
@@ -40,8 +40,8 @@
     "hash": "4f7cf546f5d9d4b9"
   },
   "assets/crm-companies.js": {
-    "v": 40,
-    "hash": "40d063a9045770d2"
+    "v": 41,
+    "hash": "9de7d3b28683e698"
   },
   "assets/crm-import.js": {
     "v": 3,
@@ -52,8 +52,8 @@
     "hash": "4b93a17cb2bfc302"
   },
   "assets/crm-quote.js": {
-    "v": 1,
-    "hash": "3f8d8bce52fec130"
+    "v": 4,
+    "hash": "34f0f042219fa0af"
   },
   "assets/crm-renew.js": {
     "v": 2,

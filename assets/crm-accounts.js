@@ -125,7 +125,7 @@
     const cards = {}; try { (await sb.from('admins').select('*')).data?.forEach((a) => { cards[a.user_id] = a; }); } catch { /* 명함 칸 없음 */ }
     const cardBtn = (u) => el('button', { className: 'btn', text: cards[u.user_id]?.card_phone || cards[u.user_id]?.card_email ? '명함 수정' : '명함 입력', onclick: () => {
       const go = () => window.CRM_QUOTE.cardModal(cards[u.user_id] || { user_id: u.user_id, name: u.name }, () => mount(box));
-      if (window.CRM_QUOTE) go(); else loadScript('/assets/crm-quote.js?v=1').then(go).catch(() => toast('명함 화면을 불러오지 못했습니다')); } });
+      if (window.CRM_QUOTE) go(); else loadScript('/assets/crm-quote.js?v=4').then(go).catch(() => toast('명함 화면을 불러오지 못했습니다')); } });
     const rows = users.map((u) => el('tr', {}, [
       el('td', { className: 'name' }, [el('strong', { text: u.name || '-' }), u.confirmed ? null : el('span', { className: 'ac-wait', text: '가입 대기' })]),
       el('td', { text: u.email || '-' }),
