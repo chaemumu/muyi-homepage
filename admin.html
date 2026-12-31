@@ -1402,7 +1402,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'inflow') loadScript('/assets/crm-inflow.js?v=1').then(() => window.CRM_INFLOW.mount($('inflowBody'))).catch(() => toast('문의 유입 성과 화면을 불러오지 못했습니다'));
   if (p === 'ai') loadScript('/assets/crm-ai.js?v=3').then(() => window.CRM_AI.mount($('aiBody'))).catch(() => toast('AI 노출 화면을 불러오지 못했습니다'));
   if (p === 'check') loadScript('/assets/crm-check.js?v=6').then(() => window.CRM_CHECK.mount($('checkBody'))).catch(() => toast('누락 점검 화면을 불러오지 못했습니다'));
-  if (p === 'widget') loadScript('/assets/crm-widget.js?v=1').then(() => window.CRM_WIDGET.mount($('widgetBody'))).catch(() => toast('폰 위젯 화면을 불러오지 못했습니다'));
+  if (p === 'widget') loadScript('/assets/crm-widget.js?v=2').then(() => window.CRM_WIDGET.mount($('widgetBody'))).catch(() => toast('폰 위젯 화면을 불러오지 못했습니다'));
   if (p === 'vault') loadScript('/assets/crm-vault.js?v=1').then(() => window.CRM_VAULT.mount($('vaultBody'))).catch(() => toast('계정 보관함 화면을 불러오지 못했습니다'));
   if (p === 'accounts') loadScript('/assets/crm-accounts.js?v=6').then(() => window.CRM_ACCOUNTS.mount($('accountsBody'))).catch(() => toast('계정 관리 화면을 불러오지 못했습니다'));
 }
