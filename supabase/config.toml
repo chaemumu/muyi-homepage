@@ -18,3 +18,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.notify-alert]
 verify_jwt = false
+[functions.widget-events]
+verify_jwt = false
