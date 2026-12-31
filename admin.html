@@ -166,6 +166,7 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
 .tbl th{position:sticky;top:0;text-align:left;font-size:12px;font-weight:500;color:var(--t3);padding:0 12px;height:36px;border-bottom:1px solid var(--line-strong);background:var(--muted);white-space:nowrap}
 .tbl td{padding:0 12px;height:46px;border-bottom:1px solid var(--line-2);white-space:nowrap;color:var(--t2)}
 .tbl td:last-child,.tbl td.src{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:701px){#list td.src{max-width:210px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}}
 .tbl tbody tr{cursor:pointer;transition:background .1s}
 .tbl tbody tr:hover td{background:var(--surface-2)}
 .tbl tbody tr:last-child td{border-bottom:0}
