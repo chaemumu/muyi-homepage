@@ -22,10 +22,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 브라우저용 글꼴 등(apt, 22MB)은 우분투 서버가 느린 날 8분 넘게 걸려서 받아 둔 파일을 다시 씀 (2026-12-31~)
+      #  설치하는 것은 예전과 같음. 저장해 둔 게 없거나(실행 컴퓨터 이미지가 바뀐 때) 설치에 실패하면 예전처럼 새로 받음
+      - name: 실행 컴퓨터 버전
+        id: img
+        run: echo "v=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/apt-debs
+          key: apt-playwright-1.63.0-${{ steps.img.outputs.v }}
       - name: Playwright 설치
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
-          npx playwright install --with-deps chromium
+          if ls ~/apt-debs/*.deb >/dev/null 2>&1 && sudo dpkg -i ~/apt-debs/*.deb; then
+            echo "저장해 둔 글꼴 사용"
+          else
+            sudo apt-get clean
+            echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99keep >/dev/null
+            npx playwright install-deps chromium
+            mkdir -p ~/apt-debs && cp /var/cache/apt/archives/*.deb ~/apt-debs/ || echo "저장할 파일 없음"
+          fi
+          npx playwright install chromium
       - name: 문법 확인
         run: for f in assets/*.js scripts/*.js tests/*.js tests/cases/*.js; do node --check "$f"; done
       - name: 테스트
