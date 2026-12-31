@@ -41,7 +41,8 @@
     { "source": "/insights/pre-opening-marketing-checklist.html", "destination": "/insights/pre-opening-marketing-checklist", "permanent": true },
     { "source": "/insights/shortform-views-to-visits.html", "destination": "/insights/shortform-views-to-visits", "permanent": true },
     { "source": "/insights/naver-review-reply.html", "destination": "/insights/naver-review-reply", "permanent": true },
-    { "source": "/insights/marketing-agency-checklist.html", "destination": "/insights/marketing-agency-checklist", "permanent": true }
+    { "source": "/insights/marketing-agency-checklist.html", "destination": "/insights/marketing-agency-checklist", "permanent": true },
+    { "source": "/insights/k-beauty-export-voucher-2027.html", "destination": "/insights/k-beauty-export-voucher-2027", "permanent": true }
   ],
   "rewrites": [
     { "source": "/local-business", "destination": "/local-business.html" },
@@ -58,7 +59,8 @@
     { "source": "/insights/pre-opening-marketing-checklist", "destination": "/insights/pre-opening-marketing-checklist.html" },
     { "source": "/insights/shortform-views-to-visits", "destination": "/insights/shortform-views-to-visits.html" },
     { "source": "/insights/naver-review-reply", "destination": "/insights/naver-review-reply.html" },
-    { "source": "/insights/marketing-agency-checklist", "destination": "/insights/marketing-agency-checklist.html" }
+    { "source": "/insights/marketing-agency-checklist", "destination": "/insights/marketing-agency-checklist.html" },
+    { "source": "/insights/k-beauty-export-voucher-2027", "destination": "/insights/k-beauty-export-voucher-2027.html" }
   ],
   "headers": [
     {

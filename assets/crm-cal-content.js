@@ -40,6 +40,7 @@
   const timeOf = (x) => { const v = x && x.id && times[x.id]; return v && v.s ? v : null; };
   const tmTxt = (x) => { const v = timeOf(x); return v ? v.s + (v.e ? '~' + v.e : '') : ''; };
   const shortT = (t) => (/:00$/.test(t) ? +t.slice(0, 2) + '시' : t); // 좁은 막대에서 제목이 덜 가리게: 14:00 → 14시
+  const isoWk = (d) => { const t = new Date(d + 'T00:00:00Z'), n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - j) / 864e5 - 3 + ((j.getUTCDay() + 6) % 7)) / 7); }; // 월요일 기준 주차 (폰 앱 달력 왼쪽에 작게)
   const IS_PHONE = () => document.documentElement.dataset.app === '1' && matchMedia('(max-width:720px)').matches; // 설치 앱(폰)에서만
   const bySt = (x) => timeOf(x)?.s || ''; // 같은 날은 시간 없는 일정 먼저, 그다음 이른 시간부터
   const markCat = () => (curCal() === BASE_CAL ? '' : (curKey() === TWO_KEYS[1] ? TWO_CAL : curKey()) + '/') + '전체'; // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
@@ -242,7 +243,7 @@
       const segs = items.filter((x) => x.starts_on <= wd[6] && x.ends_on >= wd[0]).map((x) => ({ x, a: Math.max(0, wd.indexOf(x.starts_on < wd[0] ? wd[0] : x.starts_on)), b: wd.indexOf(x.ends_on > wd[6] ? wd[6] : x.ends_on) }))
         .sort((p, q) => p.a - q.a || (q.b - q.a) - (p.b - p.a) || bySt(p.x).localeCompare(bySt(q.x)));
       const lanes = []; segs.forEach((g) => { let l = lanes.findIndex((end) => end < g.a); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = g.b; g.l = l; });
-      const row = el('div', { className: 'ct-week' }); row.style.setProperty('--n', Math.max(2, lanes.length)); // 숨기지 않고 모두 펼침: 많은 주는 칸이 늘어남 (2026-12-28~)
+      const row = el('div', { className: 'ct-week' }); row.dataset.wk = isoWk(wd[1]); row.style.setProperty('--n', Math.max(2, lanes.length)); // 숨기지 않고 모두 펼침: 많은 주는 칸이 늘어남 (2026-12-28~)
       wd.forEach((d, i) => {
         const c = el('div', { className: 'ct-day' + (monthOf(d) !== S.month ? ' out' : '') + (d === today ? ' today now' : '') }, [dayNum(d)]);
         c.style.gridColumn = `${i + 1}`; c.dataset.d = d;
@@ -429,7 +430,31 @@
       const seg = el('div', { className: 'cal-seg ct-two' }, TWO.map((n, i) => el('button', { type: 'button', className: i === curSub() ? 'on' : '', text: n, onclick: () => { S.csub = i; S.ccol = ''; S.mmTop = 0; try { localStorage.setItem(SUB_LS, String(i)); } catch {} draw(); } })));
       mbar.classList.add('two'); mbar.append(el('div', { className: 'ct-two-r' }, [mbar.querySelector('.btn'), seg].filter(Boolean)));
     }
-    return [el('div', { className: 'cal-top ct-top' }, [calSeg, alBtn, chWrap]), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [mbar, S.ccol ? timeline() : grid]), side])];
+    // 폰 앱 (2026-12-31~): 이름·색 탭이 자리를 많이 차지해 한 줄 버튼 + 아래 시트로 (원래 탭 버튼을 대신 눌러 주므로 동작은 그대로), 달은 위쪽 칩으로 고름
+    let fbar = null, mchips = null;
+    if (IS_PHONE()) {
+      const sheet = (title, src, foot) => {
+        const rows = [...src.children].filter((b) => b.tagName === 'BUTTON').map((b) => {
+          const n = b.querySelector('.n'), dot = el('i', { className: 'fl-dot' }), c = b.style.getPropertyValue('--c');
+          if (c) dot.style.background = c; else dot.classList.add('none');
+          return el('button', { type: 'button', className: 'fl-row' + (b.classList.contains('on') ? ' on' : ''), onclick: () => { P.close(); b.click(); } }, [dot, el('span', { className: 'fl-t', text: b.title || b.textContent.replace(/\d+$/, '').trim() || '전체' }), n ? el('small', { text: n.textContent }) : null]);
+        });
+        if (src === chSeg && S.ccol) rows.unshift(el('button', { type: 'button', className: 'fl-row', onclick: () => { P.close(); src.querySelector('button.on')?.click(); } }, [el('i', { className: 'fl-dot none' }), el('span', { className: 'fl-t', text: '전체 보기 (색 모음 끄기)' })]));
+        const P = popup(title, rows, [foot, el('span', { className: 'sp' }), el('button', { className: 'btn ghost', type: 'button', text: '닫기', onclick: () => P.close() })].filter(Boolean));
+        P.layer.classList.add('ct-sheet-l'); P.layer.addEventListener('click', (e) => { if (e.target === P.layer) P.close(); });
+      };
+      const nameTxt = viewAll() ? '전체' : cal, colB = chSeg.querySelector('button.on'), colTxt = S.ccol ? (colB?.title || '색') : '색 전체';
+      const fb = (cls, kids, fn) => el('button', { type: 'button', className: 'fl-btn' + cls, onclick: fn }, kids);
+      fbar = el('div', { className: 'ct-fbar' }, [
+        fb('', [el('span', { text: '👤 ' + nameTxt }), el('b', { text: '▾' })], () => sheet('누구 캘린더를 볼까요', calSeg)),
+        used.length ? fb(S.ccol ? ' on' : '', [S.ccol ? Object.assign(el('i', { className: 'fl-dot' }), { style: `background:${S.ccol}` }) : null, el('span', { text: colTxt }), el('b', { text: '▾' })].filter(Boolean), () => sheet('색으로 모아 보기', chSeg, el('button', { className: 'btn ghost', type: 'button', text: '색 이름 붙이기', onclick: (e) => { e.currentTarget.closest('.pm-layer').remove(); nameBtn.click(); } }))) : null,
+      ].filter(Boolean));
+      const [cy, cm0] = S.month.split('-').map(Number), mo = (k) => new Date(Date.UTC(cy, cm0 - 1 + k, 1)).toISOString().slice(0, 7);
+      mchips = el('div', { className: 'ct-mchips' }, [el('button', { type: 'button', className: 'mc' + (S.month === monthOf(today) ? ' now' : ''), text: '오늘', onclick: () => { S.month = monthOf(today); draw({ quiet: true }); } }),
+        ...Array.from({ length: 14 }, (_, i) => mo(i - 4)).map((m) => el('button', { type: 'button', className: 'mc' + (m === S.month ? ' on' : ''), text: +m.slice(5) + '월' + (m.slice(0, 4) !== today.slice(0, 4) && m.slice(5) === '01' ? ' ' + m.slice(0, 4) : ''), onclick: () => { S.month = m; draw({ quiet: true }); } }))]);
+      requestAnimationFrame(() => { const a = mchips.querySelector('.on'); if (a) mchips.scrollLeft = a.offsetLeft - mchips.clientWidth / 2 + a.offsetWidth / 2; });
+    }
+    return [el('div', { className: 'cal-top ct-top' }, [calSeg, alBtn, chWrap, fbar].filter(Boolean)), el('div', { className: 'cal-wrap' }, [el('div', { className: 'card cal-card' }, [mbar, mchips, S.ccol ? timeline() : grid].filter(Boolean)), side])];
   }
   // 지호 [체크리스트] 달력의 일정 = 색 + 체크리스트만 (2026-12-28~). 저장: 메모 칸에 줄마다 '[ ] 할 일' / '[x] 할 일', 제목 = 첫 줄(+ 외 N). 날짜는 누른 칸, 옮기기는 끌기
   //  이 형식이 아닌 예전 일정은 원래 창으로 열림(내용이 가려지거나 바뀌지 않게)
@@ -486,6 +511,8 @@
     ], [del, el('span', { className: 'sp' }), el('button', { className: 'btn primary', type: 'button', text: isNew ? '등록' : '저장', onclick: save })].filter(Boolean));
     P.layer.firstChild.classList.add('ct-pm', 'li-pm'); if (isNew) box.querySelector('input').focus();
   }
+  // 스터디 메모 양식 (2026-12-31~): 📢 모두에게 + 제목이 딱 '스터디' + 분홍인 일정에만. 새 일정은 양식째 저장, 있던 일정은 오늘 이후·빈 메모만 창에 채워 보이고 적어야 저장됨(지난 기록은 그대로)
+  const STUDY_N = CALS.map((n) => `[${n}]`).join('\n\n'), STUDY = [STUDY_N, '---------------------------------------------------------------------------------------', STUDY_N].join('\n\n'), STUDY_C = '#C026D3';
   // 콘텐츠 등록·수정 창
   // copy = 기존 일정 복사(2026-12-18~): 제목·색·나만 보기·담당·링크·메모·기간 길이 그대로 · 날짜만 고르면 새 일정
   function itemModal(x, copy) { if (!x.id) { const m = myCal(), no = !copy && viewAll() ? '[전체]에서는 보기만 됩니다. 내 캘린더 탭에서 등록해 주세요' : !m ? '내 캘린더가 없는 계정이라 일정을 만들 수 없습니다' : !copy && !canAdd() ? `일정은 내 캘린더(${m})에서만 만들 수 있습니다. 다른 캘린더에는 [공개 범위]에서 공유해 주세요` : ''; if (no) { toast(no); return; } }
@@ -504,9 +531,16 @@
     const twoBtns = cal !== TWO_CAL || view !== TWO_CAL ? [] : TWO.map((n, i) => el('button', { type: 'button', className: 'chip ct-sub', text: n, onclick: () => { sub = i; paintSub(); } }));
     const paintSub = () => twoBtns.forEach((b, i) => b.classList.toggle('on', i === sub)); paintSub();
     let hide = copy ? !!x.hide : isMine(x), col = (isNew && x.color !== SHARED_DEF && x.color) || barColor(x); // 색 탭에서 등록하면 그 색으로 시작
+    let study = false, grow = () => {}; // 양식 조건이 맞는 순간 한 번 채우고, 어긋나면 손대지 않은 양식만 지움 (적은 메모는 안 건드림)
+    const paintStudy = () => {
+      const on = share && col === STUDY_C && F.title.value.trim() === '스터디' && (isNew || (!noDay(x) && x.ends_on >= todayKst())), v = F.memo.value.trim(); if (on === study) return; study = on;
+      if (on && !v) F.memo.value = STUDY; else if (!on && v === STUDY && x.memo !== STUDY) F.memo.value = '';
+      grow();
+    };
+    F.title.addEventListener('input', paintStudy);
     const ch = x.channel || ''; // 채널은 더 안 고름 (예전 일정의 값은 그대로 둠)
     const colBox = el('div', { className: 'ct-cols' });
-    const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
+    const paintCol = () => colBox.replaceChildren(...COLORS.map(([c, n]) => { const b = el('button', { type: 'button', className: 'ct-col' + (col === c ? ' on' : ''), title: n, onclick: () => { col = c; paintCol(); paintStudy(); } }); b.setAttribute('aria-label', n); b.style.setProperty('--c', c); return b; }));
     paintCol();
     // 나만 보기: 새 일정이거나 내가 담당(또는 담당 없음)인 일정만 — 다른 사람 일정을 숨기지 못하게
     const canHide = isNew || isMine(x) || (cal === view && (!x.owner || x.owner === me) && (!isAll(x) || isMaster));
@@ -517,7 +551,7 @@
     const toBtns = isAll(x) && !canAll ? [] : CALS.filter((k) => k !== view).map((k) => el('button', { type: 'button', className: 'chip ct-to', text: k, disabled: k === cal, title: k === cal ? '처음 등록한 캘린더' : `${k} 캘린더에도 보이기`, onclick: () => { if (to.has(k)) to.delete(k); else { to.add(k); hide = share = false; } paintHide(); } }));
     const shOf = () => ({ to: CALS.filter((k) => to.has(k)), col });
     if (!canHide) hideBtn.title = '내가 담당인 일정만 숨길 수 있습니다';
-    const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; };
+    const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; paintStudy(); };
     paintHide();
     // 링크 여러 개 (2026-12-30~): content_items.link 한 칸에 줄마다 하나, 제목이 있으면 `제목<탭>주소`. 화면엔 제목만(없으면 주소) 보이고 누르면 새 탭. 주소(http·www)가 아닌 글은 글로만 보임
     const lk0 = String(x.link || '').split(/\n|[^\S\t\n]+(?=https?:\/\/)/).map((v) => v.trim()).filter(Boolean), lks = [...lk0], lkCut = (v) => { const k = v.lastIndexOf('\t'); return k < 0 ? ['', v] : [v.slice(0, k).trim(), v.slice(k + 1).trim()]; };
@@ -601,7 +635,7 @@
       if (!nd && !F.s.value) { err.textContent = '시작일을 고르세요'; return; }
       if (!nd && T.on && !T.s.value) { err.textContent = '시작 시간을 고르거나 [없음]을 누르세요'; return; }
       if (!nd && T.on && T.e.value && endOf() === F.s.value && T.e.value <= T.s.value) { err.textContent = '끝 시간이 시작 시간보다 늦어야 합니다'; return; }
-      const row = { title, channel: ch || null, status: x.id ? x.status || '기획' : '기획', starts_on: nd ? NO_DAY : F.s.value, ends_on: nd ? NO_DAY : endOf(), owner: F.owner.value || null, owner_name: F.owner.value ? admins[F.owner.value] : null, link: lkVal(), memo: F.memo.value.trim() || null };
+      const row = { title, channel: ch || null, status: x.id ? x.status || '기획' : '기획', starts_on: nd ? NO_DAY : F.s.value, ends_on: nd ? NO_DAY : endOf(), owner: F.owner.value || null, owner_name: F.owner.value ? admins[F.owner.value] : null, link: lkVal(), memo: (!isNew && !x.memo && F.memo.value.trim() === STUDY ? '' : F.memo.value.trim()) || null };
       if (isNew && R.kind !== '없음') {
         const ds = dates(), span = dayDiff(row.ends_on, row.starts_on);
         if (!ds.length || ds.length > REP_MAX) { err.textContent = !ds.length ? '반복할 요일·날짜와 종료일을 확인하세요' : `한 번에 ${REP_MAX}개까지 등록할 수 있습니다`; return; }
@@ -708,7 +742,7 @@
     P.layer.firstChild.classList.add('ct-pm');
     // 메모칸: 기본 8줄, 길면 내용만큼 늘어나 다 보임 (2026-12-28~). 넘치면 창 안에서 스크롤
     const mm = F.memo, body = mm.closest('.pm-b'); mm.classList.add('ct-memo');
-    const grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
+    grow = () => { const y = body.scrollTop; mm.style.height = 'auto'; mm.style.height = mm.scrollHeight + mm.offsetHeight - mm.clientHeight + 'px'; body.scrollTop = y; };
     mm.addEventListener('input', grow); grow();
     if (copy && !nd) F.s.focus(); else F.title.focus();
     F.title.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });

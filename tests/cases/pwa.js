@@ -61,6 +61,13 @@ module.exports = [
       const m0 = await q.locator('.cal-mbar b').innerText();
       await q.evaluate(() => { const g = document.querySelector('.ct-grid'), mk = (x) => new Touch({ identifier: 1, target: g, clientX: x, clientY: 300 }); g.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(300)], bubbles: true })); g.dispatchEvent(new TouchEvent('touchend', { changedTouches: [mk(100)], bubbles: true })); });
       await q.waitForTimeout(900); assert.notEqual(await q.locator('.cal-mbar b').innerText(), m0);
+      // 이름·색 필터: 한 줄 버튼 → 시트 → 고르면 원래 탭이 눌림
+      await q.locator('.fl-btn').first().click(); await q.waitForTimeout(300);
+      assert.match(await q.locator('.ct-sheet-l .pm-h h3').innerText(), /캘린더/);
+      await q.locator('.ct-sheet-l .fl-row', { hasText: '채원' }).click(); await q.waitForTimeout(900);
+      assert.match(await q.locator('.fl-btn').first().innerText(), /채원/);
+      assert.ok(await q.locator('.ct-mchips .mc.on').count() === 1 && await q.locator('.ct-week[data-wk]').count() >= 5, '달 칩 · 주차 번호');
+      assert.equal(await q.evaluate(() => getComputedStyle(document.querySelector('.ct-cals')).display), 'none');
       await q.context().close();
       // PC
       const d = await adminPage(browser, base, { hash: '#content', viewport: { width: 1280, height: 900 }, now, data });
