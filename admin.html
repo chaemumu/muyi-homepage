@@ -824,8 +824,8 @@ function firstResponse(r) {
 const fmtMin = (m) => m == null ? '-' : m < 60 ? `${m}분` : m < 1440 ? `${Math.round(m / 60 * 10) / 10}시간` : `${Math.round(m / 1440 * 10) / 10}일`;
 
 // 유입 = '어떤 채널로 알게 됐나' → '어떤 경로로 들어왔나'. 광고 UTM·클릭ID가 있으면 자동, 직접 등록은 등록할 때 고른 값(meta.channel·route)
-const ROUTE_LABEL = { 'local-business': '소상공인 페이지 폼', 'local-business-diagnosis': '무료진단 폼', 'shortform-order': '숏폼 의뢰 폼', 'index-b2b-contact': '메인 문의 폼',
-  'expo-event': '박람회 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 계정 진단 신청', 'public-sector': '공공기관 페이지 폼', manual: '직접 등록' };
+const ROUTE_LABEL = { 'local-business': '소상공인 페이지 · 문의', 'local-business-diagnosis': '소상공인 페이지 · 무료 진단 신청', 'shortform-order': '스튜디오 페이지 · 촬영 상담 신청', 'index-b2b-contact': '메인 페이지 · 하단 문의하기',
+  'expo-event': '박람회 페이지 · 인스타 홍보 신청', 'expo-diagnosis': '박람회 페이지 · 계정 진단 신청', 'public-sector': '공공기관 페이지 · 제안 요청', manual: '직접 등록' };
 // 폼마다 홈페이지 어느 화면·어느 버튼에서 들어오는지 (문의 상세 '유입 경로'에 표시)
 const ROUTE_WHERE = { 'index-b2b-contact': '메인 페이지(www.muyi.co.kr) 맨 아래 [문의하기] 칸', 'local-business-diagnosis': '소상공인 페이지(/local-business) 업종별 화면의 [무료 진단 신청] 칸', 'local-business': '소상공인 페이지(/local-business) 문의 칸',
   'shortform-order': '스튜디오 페이지(/studio) [촬영 상담 신청] 칸', 'public-sector': '공공기관 페이지(/public-sector) [제안 요청] 칸', 'expo-event': '박람회 이벤트 페이지(/expo-event) 인스타그램 홍보 신청', 'expo-diagnosis': '박람회 이벤트 페이지 계정 진단 신청', manual: '문의함에서 직접 등록' };

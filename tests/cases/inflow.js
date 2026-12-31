@@ -31,7 +31,7 @@ module.exports = [
       const p = await adminPage(browser, base, { data: { contacts }, hash: '#inflow' });
       await p.waitForSelector('.if-tbl');
       const t = await p.innerText('#inflowBody');
-      assert.match(t, /메타 광고/); assert.match(t, /네이버 검색/); assert.match(t, /\(미확인\)/); assert.match(t, /무료진단 폼/);
+      assert.match(t, /메타 광고/); assert.match(t, /네이버 검색/); assert.match(t, /\(미확인\)/); assert.match(t, /무료 진단 신청/);
       assert.equal(await p.locator('#inflowBody .kpi-val').first().innerText(), '5');
       assert.equal((await writes(p)).length, 0);
       assert.deepEqual(p.errors, []); await p.context().close();
