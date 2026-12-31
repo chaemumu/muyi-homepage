@@ -57,16 +57,16 @@ const LB_CSS = `<style>
 .gd-q{font-size:clamp(1.25rem,2.8vw,1.7rem);font-weight:800;letter-spacing:-.02em;line-height:1.35;color:var(--text);word-break:keep-all;margin-bottom:1rem}
 .gd-a{position:relative;padding:1.15rem 1.3rem 1.15rem 1.5rem;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line-str);color:var(--text);line-height:1.8;word-break:keep-all}
 .gd-a::before{content:'';position:absolute;left:0;top:.9rem;bottom:.9rem;width:3px;border-radius:3px;background:var(--brand)}
-.gd-a b{display:block;font-size:.76rem;letter-spacing:.06em;color:var(--brand);margin-bottom:.3rem}
+.gd-a b{display:block;font-size:.76rem;letter-spacing:.06em;color:var(--brand-tx);margin-bottom:.3rem}
 .gd-steps{list-style:none;counter-reset:g;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);margin:1.6rem 0 1.2rem}
 .gd-steps li{counter-increment:g;padding:1.1rem .9rem 1.1rem 0;border-bottom:1px solid var(--line);transition:color var(--dur) var(--ease)}
-.gd-steps li::before{content:'0' counter(g);display:block;font-weight:800;font-size:.74rem;letter-spacing:.14em;color:var(--brand);margin-bottom:.35rem}
+.gd-steps li::before{content:'0' counter(g);display:block;font-weight:800;font-size:.74rem;letter-spacing:.14em;color:var(--brand-tx);margin-bottom:.35rem}
 .gd-steps b{display:block;font-size:.98rem;color:var(--text);margin-bottom:.25rem}
 .gd-steps span{font-size:.86rem;color:var(--text-sub);line-height:1.65;word-break:keep-all}
-.gd-steps li:hover b{color:var(--brand)}
+.gd-steps li:hover b{color:var(--brand-tx)}
 .gd-meta{font-size:.88rem;color:var(--text-sub);line-height:1.8;word-break:keep-all;margin-bottom:.5rem}
 .gd-meta b{color:var(--text)}
-.gd-meta a{color:var(--brand)}
+.gd-meta a{color:var(--brand-tx)}
 .gd-p .faq-l{margin-top:1.2rem}
 .gd-cta{margin-top:1.6rem}
 @media (max-width:760px){.gd-steps{grid-template-columns:repeat(2,1fr)}}
@@ -76,7 +76,7 @@ const LB_CSS = `<style>
 #studio.st-band{padding:clamp(2.6rem,6vw,4.2rem) var(--pad);background:linear-gradient(120deg,rgba(238,78,0,.14),rgba(238,78,0,0) 60%),var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .st-band-in{display:flex;align-items:center;justify-content:space-between;gap:1.2rem 2rem;flex-wrap:wrap}
 .st-band-q{font-size:clamp(1.35rem,3.4vw,2.1rem);font-weight:900;letter-spacing:-.03em;line-height:1.3;color:var(--text);word-break:keep-all;text-wrap:balance}
-.st-band-q b{color:var(--brand)}
+.st-band-q b{color:var(--brand-tx)}
 .st-band-p{margin-top:.5rem;font-size:clamp(.9rem,1.7vw,1rem);color:var(--text-sub);word-break:keep-all}
 .st-band .btn{flex-shrink:0}
 .st-band .btn-arrow{transition:transform var(--dur) var(--ease)}
@@ -91,11 +91,11 @@ const lbPanel = (p, i) => {
         <h3 class="gd-q">${esc(p.q)}</h3>
         <p class="gd-a"><b>짧은 답</b>${esc(p.answer)}</p>
         <ol class="gd-steps">${p.steps.map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join('')}</ol>
-        <p class="gd-meta"><b>비용</b> 무료 진단 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/studio#kinds">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
+        <p class="gd-meta"><b>비용</b> 플레이스 진단서 0원 · 매체 광고비 대부분 월 10만 원대부터 · 숏폼 올인원 29.7만원부터(VAT 포함) · 브랜드 홍보영상 198만원부터(VAT 포함) · <a href="/studio#kinds">영상 비용 자세히</a> · 대행 수수료는 진단 후 안내</p>
 ${cases.length ? `        <p class="gd-meta"><b>관련 사례</b> ${cases.map((c) => esc(c.name)).join(' · ')}</p>\n` : ''}${p.extra ? `        <p class="gd-meta">${esc(p.extra)}</p>\n` : ''}        <div class="faq-l">
 ${p.faq.filter(([q]) => !LB_HAVE.has(q)).map(([q, a]) => `          <div class="faq-i"><button class="faq-q" type="button" aria-expanded="false">${esc(q)}<span class="faq-ic"></span></button><div class="faq-a"><div class="faq-a-in">${esc(a)}</div></div></div>`).join('\n')}
         </div>
-        <a class="btn btn-primary gd-cta" href="#cta" data-biz="${esc(p.biz)}">${esc(p.label)} 무료 진단 신청<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn-primary gd-cta" href="#cta" data-biz="${esc(p.biz)}">${esc(p.label)} 진단서 무료로 받기<svg class="btn-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
       </article>`;
 };
 
@@ -103,7 +103,6 @@ const LB_SECTION = () => `<!-- ═══════════ S05-B. 업종�
 <section id="guide" class="sec">
   <div class="wrap">
     <div class="sec-head mid rise">
-      <span class="eyebrow dsp">Guide</span>
       <h2 class="sec-h2 dsp">업종별로 무엇부터 해야 할까요?</h2>
       <p class="sec-p">업종마다 손님이 가게를 고르는 경로가 다릅니다. 업종을 누르면 muyi가 실제로 하는 순서와 비용을 보여드립니다.</p>
     </div>
@@ -117,7 +116,7 @@ ${PAGES.map(lbPanel).join('\n')}
 </section>`;
 
 const LB_JS = `<script>
-/* 업종별 가이드 탭: 주소 #guide-<업종> 으로 바로 열림 · [무료 진단 신청] = 폼으로 이동 + 업종 미리 선택 */
+/* 업종별 가이드 탭: 주소 #guide-<업종> 으로 바로 열림 · [진단서 무료로 받기] = 신청 화면 열기 + 업종 미리 선택 */
 (function(){
   var tabs=document.querySelectorAll('#guide [data-g]');
   function show(slug,push){
@@ -134,9 +133,10 @@ const LB_JS = `<script>
   if(m&&show(m[1])){var sec=document.getElementById('guide');setTimeout(function(){sec.scrollIntoView();},0);}
   document.querySelectorAll('#guide .gd-cta').forEach(function(a){a.addEventListener('click',function(e){
     var cta=document.getElementById('cta');if(!cta)return;
-    e.preventDefault();cta.scrollIntoView({behavior:'smooth'});
+    e.preventDefault();
     var b=a.dataset.biz&&document.querySelector('#bizGrid .biz-b[data-biz="'+a.dataset.biz+'"]');
     if(b&&!b.classList.contains('sel'))b.click();
+    if(window.muyiApply)muyiApply();else cta.scrollIntoView();
   });});
 })();
 </script>`;

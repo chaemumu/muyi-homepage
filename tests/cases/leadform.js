@@ -85,24 +85,62 @@ module.exports = [
     },
   },
   {
-    name: "로컬: '통화 없이'를 고르면 받을 방법을 묻고, 업종 화면(?biz=cafe)에서도 표시가 message 맨 앞 + 영업일 2일 안내",
+    name: '로컬: 첫 화면 상호명 → 신청 화면(#apply)으로 이어지고, 뒤로가기·X·Esc로 닫으면 보던 자리로 · 첫 화면 안에 신청 버튼',
+    run: async ({ browser, base }) => {
+      for (const vp of [MO, { width: 360, height: 640 }, { width: 430, height: 932 }, PC]) {
+        const p = await open(browser, base + '/local-business.html?utm_source=google', vp);
+        assert.ok(await p.evaluate(() => document.querySelector('#heroForm .fsub').getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${vp.width}x${vp.height}`);
+        const on = () => p.evaluate(() => document.documentElement.classList.contains('apply'));
+        await p.fill('#h-store', '무이식당 가산점'); await p.click('#heroForm .fsub');
+        assert.equal(await on(), true);
+        assert.equal(await p.inputValue('#f-store'), '무이식당 가산점');
+        assert.equal(await p.innerText('#apStore'), '무이식당 가산점');
+        assert.match(p.url(), /\?utm_source=google#apply$/, '광고 값 유지');
+        assert.ok(await p.evaluate(() => document.getElementById('hero').inert && document.getElementById('hd').inert), '뒤 화면은 탭 이동에서 빠짐');
+        await p.goBack(); assert.equal(await on(), false);
+        await p.evaluate(() => scrollTo({ top: 1500, behavior: 'instant' })); await click(p, '#diag .sh-ct a'); assert.equal(await on(), true);
+        await p.click('#apX'); await p.waitForFunction(() => !document.documentElement.classList.contains('apply'));
+        assert.equal(await p.evaluate(() => Math.round(scrollY)), 1500, '보던 자리로');
+        await click(p, '.hd-cta'); await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.documentElement.classList.contains('apply'));
+        assert.ok(!p.err, p.err);
+        await p.context().close();
+      }
+      const d = await open(browser, base + '/local-business.html#apply', MO); // 광고·문자에서 바로 여는 주소
+      assert.equal(await d.isVisible('#apX'), true); await d.click('#apX');
+      assert.equal(new URL(d.url()).hash, ''); assert.equal(await d.isVisible('#h-store'), true);
+      await d.context().close();
+      const lp = await open(browser, base + '/local-business.html?lp=1', MO);
+      assert.ok(await lp.evaluate(() => { const r = document.getElementById('form').getBoundingClientRect(); return r.width > 300 && r.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }), '?lp=1 폼 폭');
+      await lp.context().close();
+    },
+  },
+  {
+    name: "로컬: 기본은 '통화 없이'(표시가 message 맨 앞) · 이메일이면 번호는 선택 · 설명 통화를 고르면 번호 필수 + 표시 없음",
     run: async ({ browser, base }) => {
       const p = await open(browser, base + '/local-business.html?biz=cafe', MO);
-      await p.waitForSelector('#step2.on');
-      assert.equal(await p.locator('#rpBox').isVisible(), false);
-      const fill = async () => { await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-nocall'); await click(p, '#f-agree'); };
-      await fill();
-      assert.equal(await p.locator('#rpBox').isVisible(), true);
-      assert.equal(await p.evaluate(() => document.getElementById('ctTime').hidden), true);
+      await p.fill('#h-store', '테스트'); await p.click('#heroForm .fsub'); await click(p, '#f-agree');
+      await click(p, '#sbtn'); assert.match(await p.locator('#fst').innerText(), /휴대폰/, '문자로 받으면 번호 필수');
       await click(p, '#rpGrid [data-rp="이메일"]'); await click(p, '#sbtn');
       assert.match(await p.locator('#fst').innerText(), /이메일/, '이메일을 골랐는데 주소가 없으면 막음');
       assert.equal(p.posts.length, 0);
       await p.fill('#f-email', 'a@example.com'); await click(p, '#sbtn');
       await p.waitForSelector('#muyi-success-overlay');
-      assert.ok(p.posts[0].message.startsWith('[통화 없이 리포트만 요청] [받을 방법: 이메일]'), p.posts[0].message);
-      assert.equal(p.posts[0].email, 'a@example.com');
-      assert.match(await p.locator('#muyi-success-overlay').innerText(), /전화는 드리지 않습니다[\s\S]*영업일 기준 2일 안에 이메일로/);
-      assert.equal(await p.locator('#rpBox').isVisible(), false, '다음 신청을 위해 원래대로');
+      assert.ok(p.posts[0].message.startsWith('[통화 없이 리포트만 요청] [받을 방법: 이메일] [카페·디저트 화면]'), p.posts[0].message);
+      assert.equal(p.posts[0].email, 'a@example.com'); assert.equal(p.posts[0].phone, ''); assert.equal(p.posts[0].industry, '음식점·카페');
+      assert.match(await p.locator('#muyi-success-overlay').innerText(), /영업일 기준 2일 안에 이메일로[\s\S]*전화는 드리지 않습니다/);
+      await p.click('.dn-x'); await p.waitForFunction(() => !document.documentElement.classList.contains('apply'));
+      assert.equal(await p.inputValue('#h-store'), '');
+
+      await p.fill('#h-store', '테스트2'); await p.click('#heroForm .fsub');
+      assert.equal(await p.isVisible('#f-email'), false, '다음 신청을 위해 원래대로');
+      assert.equal(await p.isVisible('#ctTime'), false);
+      await click(p, '#f-call'); assert.equal(await p.isVisible('#ctTime'), true);
+      await click(p, '#ctGrid [data-ct="언제든"]'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); await click(p, '#sbtn');
+      await p.waitForSelector('#muyi-success-overlay');
+      assert.ok(p.posts[1].message.startsWith('[진단서 + 설명 통화 요청] [받을 방법: 문자·카카오톡]'), p.posts[1].message);
+      assert.match(p.posts[1].message, /\[통화 편한 시간\] 언제든/); assert.doesNotMatch(p.posts[1].message, /통화 없이/);
+      assert.match(await p.locator('#muyi-success-overlay').innerText(), /24시간 안에/);
+      assert.ok(!p.err, p.err);
       await p.context().close();
     },
   },
@@ -110,7 +148,7 @@ module.exports = [
     name: '메타 제공은 선택 동의: 체크 안 하면 픽셀 Lead 없음 + consents.meta=false, 체크하면 같은 event_id로 전송 (로컬·메인·스튜디오)',
     run: async ({ browser, base }) => {
       const cases = {
-        '/local-business.html?biz=cafe': async (p) => { await p.waitForSelector('#step2.on'); await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); },
+        '/local-business.html?biz=cafe': async (p) => { await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); },
         '/index.html': async (p) => { await click(p, '#ctTypeGrid .ct-chip-b'); await click(p, '#ctNext'); await p.evaluate(() => { document.querySelector('#form [name=name]').value = '테스트'; document.querySelector('#form [name=phone]').value = '010-0000-0000'; }); },
         '/studio.html': async (p) => { await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); },
       };
@@ -185,11 +223,12 @@ module.exports = [
     },
   },
   {
-    name: '로컬 모바일: 업종을 고르면 신청 버튼이 첫 화면 안, 사례 설명이 보임',
+    name: '로컬 모바일: 신청 화면을 열면 신청 버튼까지 한 화면 · [수정]으로 상호명 고치기 · 사례 설명이 보임',
     run: async ({ browser, base }) => {
       const p = await open(browser, base + '/local-business.html', MO);
-      await p.locator('#bizGrid .biz-b').first().click();
+      await p.fill('#h-store', '테스트'); await p.click('#heroForm .fsub');
       await p.waitForFunction(() => { const r = document.getElementById('sbtn').getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }, null, { timeout: 5000 });
+      assert.equal(await p.isVisible('#f-store'), false); await p.click('#apStore'); assert.equal(await p.isVisible('#f-store'), true);
       assert.notEqual(await p.evaluate(() => getComputedStyle(document.querySelector('.cs-d')).display), 'none');
       await p.context().close();
     },
