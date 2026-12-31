@@ -19,25 +19,9 @@ const CLICK_KEYS = ['fbclid', 'gclid', 'fbp', 'fbc'];
 const META_PIXEL_ID = '1587710412407596';
 const META_GRAPH_VERSION = 'v23.0';
 
-// AI 1차 통화 대기열: 여기서는 예약만 하고, 실제 발신은 call-dispatch(매분 크론)가 한다.
-// 광고 랜딩 폼만 대상. '통화 없이 리포트만' 요청한 사람은 절대 걸지 않는다.
-const AI_CALL_SOURCES = ['local-business-diagnosis'];
+// '통화 없이 리포트만' 신청 표시(로컬 폼이 message 맨 앞에 붙임). 알림 메일에 전화 금지·발송 기한을 적는다.
+// AI 1차 통화 예약은 2026-12-31 기능 중단으로 제거 — 새 문의는 call_status를 쓰지 않는다.
 const NO_CALL_MARK = '[통화 없이 리포트만 요청]';
-
-// 발신 가능 시간: KST 09:00~20:00. 그 밖이면 다음 09:00으로 미룬다.
-function nextCallSlot(d = new Date()) {
-  const k = new Date(d.getTime() + 9 * 3600e3), h = k.getUTCHours();
-  if (h >= 9 && h < 20) return d;
-  const t = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 0, 0, 0)); // 09:00 KST
-  if (h >= 20) t.setUTCDate(t.getUTCDate() + 1);
-  return t;
-}
-
-function aiCallQueue(source?: string, phone?: string, message?: string) {
-  if (!source || !AI_CALL_SOURCES.includes(source) || !phone) return {};
-  if (String(message || '').startsWith(NO_CALL_MARK)) return { call_status: 'skipped' };
-  return { call_status: 'queued', call_scheduled_at: nextCallSlot().toISOString() };
-}
 
 function pickStrings(src: unknown, keys: string[], max: number) {
   const out: Record<string, string> = {};
@@ -182,7 +166,7 @@ function buildEmailHtml(p: EmailPayload) {
         <tr><td style="padding:32px 32px 8px">
           <span style="display:inline-block;padding:4px 10px;border-radius:6px;background:${p.brand.accentBg};color:${p.brand.color};font:700 12px/1 -apple-system,'Noto Sans KR',sans-serif">${escapeHtml(p.type || '일반 문의')}</span>
           <h1 style="margin:14px 0 4px;font:800 22px/1.35 -apple-system,'Noto Sans KR',sans-serif;color:#151726;letter-spacing:-.02em">${escapeHtml(p.name)}님이 문의했어요</h1>
-          <p style="margin:0;font:500 14px/1.6 -apple-system,'Noto Sans KR',sans-serif;color:#8a8fa3">영업일 기준 24시간 내에 연락주세요.</p>
+          <p style="margin:0;font:500 14px/1.6 -apple-system,'Noto Sans KR',sans-serif;color:#8a8fa3">${String(p.message || '').startsWith(NO_CALL_MARK) ? '전화하지 말고, 영업일 기준 2일 안에 리포트를 보내주세요.' : '영업일 기준 24시간 내에 연락주세요.'}</p>
         </td></tr>
 
         <tr><td style="padding:8px 32px 0">
@@ -399,7 +383,6 @@ Deno.serve(async (req: Request) => {
     const { data: inserted, error: insertError } = await supabase.from('contacts').insert({
       name, email: email || null, phone: phone || null, type: type || null,
       message: message || '', source: source || null,
-      ...aiCallQueue(source, phone, message),
       meta: {
         duration: duration || null, budget: budget || null, org: org || null, files: files || null,
         ...(Object.keys(cleanUtm).length ? { utm: cleanUtm } : {}),
@@ -415,8 +398,8 @@ Deno.serve(async (req: Request) => {
       await alertFail('문의 DB 저장 실패 (CRM 미등록)', insertError.message || JSON.stringify(insertError), lead);
     }
 
-    // 픽셀이 심어진 폼(event_id를 보내는 폼)만 서버 전환을 보낸다
-    if (eventId) {
+    // 픽셀이 심어진 폼(event_id를 보내는 폼)만 서버 전환을 보낸다. 메타 제공(선택 동의)에 동의하지 않은 문의는 보내지 않는다
+    if (eventId && consents?.meta !== false) {
       await sendMetaLead(req, { eventId, pageUrl, phone, email, click: cleanClick, source });
     }
 

@@ -85,21 +85,103 @@ module.exports = [
     },
   },
   {
-    name: "로컬: '통화 없이'를 고르면 전화·녹음 동의가 빠지고, 업종 화면(?biz=cafe)에서도 표시가 message 맨 앞",
+    name: "로컬: '통화 없이'를 고르면 받을 방법을 묻고, 업종 화면(?biz=cafe)에서도 표시가 message 맨 앞 + 영업일 2일 안내",
     run: async ({ browser, base }) => {
       const p = await open(browser, base + '/local-business.html?biz=cafe', MO);
       await p.waitForSelector('#step2.on');
-      assert.equal(await p.locator('#agreeCall').isVisible(), true);
-      await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000');
-      await click(p, '#f-nocall');
-      assert.equal(await p.evaluate(() => document.getElementById('agreeCall').hidden && document.getElementById('ctTime').hidden), true);
-      await click(p, '#f-agree'); await click(p, '#sbtn');
+      assert.equal(await p.locator('#rpBox').isVisible(), false);
+      const fill = async () => { await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-nocall'); await click(p, '#f-agree'); };
+      await fill();
+      assert.equal(await p.locator('#rpBox').isVisible(), true);
+      assert.equal(await p.evaluate(() => document.getElementById('ctTime').hidden), true);
+      await click(p, '#rpGrid [data-rp="이메일"]'); await click(p, '#sbtn');
+      assert.match(await p.locator('#fst').innerText(), /이메일/, '이메일을 골랐는데 주소가 없으면 막음');
+      assert.equal(p.posts.length, 0);
+      await p.fill('#f-email', 'a@example.com'); await click(p, '#sbtn');
       await p.waitForSelector('#muyi-success-overlay');
-      assert.equal(p.posts.length, 1);
-      assert.ok(p.posts[0].message.startsWith('[통화 없이 리포트만 요청]'), p.posts[0].message);
-      assert.match(await p.locator('#muyi-success-overlay').innerText(), /전화는 드리지 않을게요/);
-      assert.equal(await p.evaluate(() => document.getElementById('agreeCall').hidden), false, '다음 신청을 위해 원래대로');
+      assert.ok(p.posts[0].message.startsWith('[통화 없이 리포트만 요청] [받을 방법: 이메일]'), p.posts[0].message);
+      assert.equal(p.posts[0].email, 'a@example.com');
+      assert.match(await p.locator('#muyi-success-overlay').innerText(), /전화는 드리지 않습니다[\s\S]*영업일 기준 2일 안에 이메일로/);
+      assert.equal(await p.locator('#rpBox').isVisible(), false, '다음 신청을 위해 원래대로');
       await p.context().close();
+    },
+  },
+  {
+    name: '메타 제공은 선택 동의: 체크 안 하면 픽셀 Lead 없음 + consents.meta=false, 체크하면 같은 event_id로 전송 (로컬·메인·스튜디오)',
+    run: async ({ browser, base }) => {
+      const cases = {
+        '/local-business.html?biz=cafe': async (p) => { await p.waitForSelector('#step2.on'); await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); },
+        '/index.html': async (p) => { await click(p, '#ctTypeGrid .ct-chip-b'); await click(p, '#ctNext'); await p.evaluate(() => { document.querySelector('#form [name=name]').value = '테스트'; document.querySelector('#form [name=phone]').value = '010-0000-0000'; }); },
+        '/studio.html': async (p) => { await p.fill('#f-store', '테스트'); await p.fill('#f-phone', '01000000000'); await click(p, '#f-agree'); },
+      };
+      for (const [url, fill] of Object.entries(cases)) for (const ok of [false, true]) {
+        const p = await open(browser, base + url, MO);
+        await p.evaluate(() => { window.__fb = []; window.fbq = (...a) => window.__fb.push(a); });
+        assert.equal(await p.evaluate(() => document.getElementById('f-meta').checked), false, url + ' 미리 체크돼 있으면 안 됨');
+        await fill(p); if (ok) await click(p, '#f-meta');
+        await click(p, '#sbtn'); await p.waitForFunction(() => document.querySelector('#muyi-success-overlay,#fst.ok'));
+        const lead = (await p.evaluate(() => window.__fb)).filter((a) => a[1] === 'Lead');
+        assert.equal(p.posts[0].consents.meta, ok, url);
+        assert.equal(lead.length, ok ? 1 : 0, url);
+        if (ok) assert.equal(lead[0][3].eventID, p.posts[0].event_id);
+        await p.context().close();
+      }
+    },
+  },
+  {
+    name: '메인: 광고로 들어온 문의에 UTM·클릭ID·페이지 주소가 함께 저장됨, 채널톡에는 이름·연락처·내용을 안 보냄',
+    run: async ({ browser, base }) => {
+      const p = await open(browser, base + '/index.html?utm_source=meta&utm_campaign=b2b&fbclid=abc&gclid=xyz', MO);
+      await p.evaluate(() => { window.__ch = []; window.ChannelIO = (...a) => window.__ch.push(a); });
+      await click(p, '#ctTypeGrid .ct-chip-b'); await click(p, '#ctNext');
+      await p.evaluate(() => { document.querySelector('#form [name=name]').value = '홍길동'; document.querySelector('#form [name=phone]').value = '010-0000-0000'; document.querySelector('#form [name=message]').value = '비밀내용'; });
+      await click(p, '#sbtn'); await p.waitForSelector('#muyi-success-overlay');
+      const b = p.posts[0];
+      assert.deepEqual(b.utm, { utm_source: 'meta', utm_campaign: 'b2b' });
+      assert.equal(b.click.fbclid, 'abc'); assert.equal(b.click.gclid, 'xyz'); assert.match(b.click.fbc, /^fb\.1\.\d+\.abc$/);
+      assert.match(b.event_id, /^ix-/); assert.match(b.page_url, /utm_source=meta/);
+      assert.doesNotMatch(JSON.stringify(await p.evaluate(() => window.__ch)), /홍길동|0000|비밀내용/);
+      await p.context().close();
+    },
+  },
+  ...[['3D 파일 차단', /three-r128/], ['움직임 파일 차단', /gsap-3/], ['3D 기능(WebGL) 꺼짐', null], ['3D 코드 실행 오류', 'throw']].flatMap(([why, block]) => [PC, MO].map((vp) => ({
+    name: `메인 ${vp === PC ? 'PC' : '모바일'}: ${why} → 흰 화면 없이 세로 스크롤 화면, 문의까지 접수`,
+    run: async ({ browser, base }) => {
+      const ctx = await browser.newContext({ viewport: vp });
+      const p = await ctx.newPage(), posts = [];
+      if (block === 'throw') await p.addInitScript(() => { Object.defineProperty(window, 'THREE', { get: () => { throw new Error('고장'); }, set() {} }); });
+      if (block === null) await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+      await p.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => {
+        if (/functions\/v1\/contact/.test(r.request().url()) && r.request().method() === 'POST') posts.push(1);
+        return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' });
+      });
+      if (block instanceof RegExp) await p.route(block, (r) => r.abort());
+      await p.goto(base + '/index.html');
+      await p.waitForFunction(() => { const l = document.getElementById('loader'); return !l || getComputedStyle(l).visibility === 'hidden'; }, null, { timeout: 4000 });
+      await p.locator('#enter-btn').click();
+      await p.waitForFunction(() => { const r = document.getElementById('form').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }, null, { timeout: 4000 });
+      await p.locator('#ctTypeGrid .ct-chip-b').first().click(); await p.locator('#ctNext').click();
+      await p.fill('#f-name', '테스트'); await p.fill('#f-phone', '01000000000');
+      await p.locator('#sbtn').click();
+      await p.waitForSelector('#muyi-success-overlay');
+      assert.equal(posts.length, 1);
+      assert.equal(new URL(p.url()).search, '', '이름·연락처가 주소창에 붙지 않음');
+      await ctx.close();
+    },
+  }))),
+  {
+    name: '개인정보처리방침: 네 곳이 같은 글을 쓰고 AI 전화·통화 녹음 문구가 없음, 스튜디오 [전문 보기]는 바로 열림',
+    run: async ({ browser, base }) => {
+      const seen = [];
+      for (const [url, openIt, box] of [['/index.html', () => openLegalModal('privacy'), '#legalContent'], ['/local-business.html#privacy', () => {}, '#legalBody'], ['/insights/index.html', () => document.querySelector('[data-legal=privacy]').click(), '#lmBody']]) {
+        const p = await open(browser, base + url, MO);
+        await p.waitForFunction(() => document.readyState === 'complete' && window.MUYI_PRIVACY);
+        await p.evaluate(openIt); await p.waitForFunction((b) => document.querySelector(b).textContent, box);
+        seen.push(await p.locator(box).innerText());
+        assert.doesNotMatch(await p.content(), /AI 상담원|통화 녹음/, url);
+        await p.context().close();
+      }
+      assert.match(seen[0], /선택 동의하신 경우만/); assert.equal(new Set(seen.map((t) => t.replace(/\s+/g, ''))).size, 1);
     },
   },
   {
