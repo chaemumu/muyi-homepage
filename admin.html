@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <title>문의함 — MUYI CRM</title>
 <link rel="icon" href="/assets/icons/crm-favicon.ico?v=1" sizes="48x48">
@@ -9,8 +9,10 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/crm-favicon-16.png?v=1">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/crm-favicon-192.png?v=1">
 <link rel="apple-touch-icon" href="/assets/icons/crm-apple-touch-icon.png?v=1">
-<link rel="manifest" href="/site.webmanifest?v=4">
-<script>(function(){var t;try{t=localStorage.getItem("crm-theme")}catch(e){}try{if(localStorage.getItem("crm-side-fold")==="1")document.documentElement.dataset.side="fold"}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
+<link rel="manifest" href="/crm.webmanifest?v=1">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#16161C" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MUYI CRM"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>(function(){var t;try{if(matchMedia("(display-mode: standalone)").matches||navigator.standalone)document.documentElement.dataset.app="1"}catch(e){}try{t=localStorage.getItem("crm-theme")}catch(e){}try{if(localStorage.getItem("crm-side-fold")==="1")document.documentElement.dataset.side="fold"}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")})()</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{
@@ -490,6 +492,71 @@ select.fi{appearance:none;padding-right:28px;background:var(--surface) url("data
   :root[data-side="fold"] .me-txt{display:none}
 }
 @media (max-width:900px){.sb-top{display:contents}.sb-fold{display:none}}
+
+/* ── 설치 앱 화면 (2026-12-31~): 홈 화면에 설치한 앱(html[data-app="1"])에서만 적용 — 캘린더(#content) 하나만 보임. 일반 브라우저·PC·체험단·문의함 화면은 그대로 ── */
+html[data-app="1"] .sb-nav,html[data-app="1"] .sb-search,html[data-app="1"] .topbar{display:none!important}
+/* 앱 = 캘린더(일정 보기)만: 메모·체크리스트·오늘 할 일(🔔 팝업)은 화면에서만 숨김 — 데이터·PC 화면은 그대로 */
+html[data-app="1"] .cal-wrap>.ck-side>.mm-card,html[data-app="1"] .cal-wrap>.ck-side>.ck-card,html[data-app="1"] .ct-al,html[data-app="1"] #al-box,html[data-app="1"] #al-fab{display:none!important}
+html[data-app="1"] .cal-wrap{grid-template-columns:minmax(0,1fr)}
+html[data-app="1"] #app{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+html[data-app="1"] #app .pg{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+@media (max-width:720px){
+  html[data-app="1"] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){font-size:16px!important} /* 16px 미만이면 아이폰이 입력할 때 화면을 확대함 */
+  html[data-app="1"] #app .icon-btn,html[data-app="1"] #app .cg-edit,html[data-app="1"] #app .al-x{min-width:40px;min-height:40px}
+  html[data-app="1"] #app .cal-mbar{height:52px}
+  html[data-app="1"] #app .cal-mbar b{font-size:17px}
+  html[data-app="1"] #app .cal-seg,html[data-app="1"] #app .ct-seg{max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html[data-app="1"] #app .cal-seg::-webkit-scrollbar,html[data-app="1"] #app .ct-seg::-webkit-scrollbar{display:none}
+  html[data-app="1"] #app .cal-seg button,html[data-app="1"] #app .ct-seg button{flex:none;min-height:40px;font-size:14px}
+  /* 콘텐츠 캘린더: 일정 막대 · 체크 · 칸 */
+  /* 구글 캘린더 월 보기처럼 꽉 차게: 가장자리까지 · 왼쪽 주차 번호 · 색을 채운 막대 여러 줄 · 날짜 가운데 */
+  html[data-app="1"] #app .pg{padding-left:0;padding-right:0;padding-top:4px}
+  html[data-app="1"] #app .cal-wrap>.cal-card{border-radius:0;border-left:0;border-right:0;box-shadow:none}
+  html[data-app="1"] #app .cal-top{padding:0 12px}
+  html[data-app="1"] #app .cal-mbar:not(.two){display:none}
+  html[data-app="1"] #app .ct-cals,html[data-app="1"] #app .ct-chw{display:none!important}
+  html[data-app="1"] #app .ct-grid{padding-left:26px;background:var(--surface-2)}
+  html[data-app="1"] #app .ct-week{min-height:max(96px,calc((100dvh - 250px)/6));grid-template-rows:26px repeat(var(--n,2),19px) minmax(6px,1fr)}
+  html[data-app="1"] #app .ct-week::before{content:attr(data-wk);position:absolute;left:-26px;top:0;width:26px;padding-top:7px;text-align:center;font-size:11px;font-weight:600;color:var(--t3)}
+  html[data-app="1"] #app .ct-day{padding:4px 1px}
+  html[data-app="1"] #app .ct-day .dn{font-size:13px;text-align:center}
+  html[data-app="1"] #app .ct-bar{height:18px;margin:1px 2px;padding:0 4px;font-size:10.5px;font-weight:600;border-radius:4px}
+  html[data-app="1"] #app .ct-bar:not([data-sh]){background:var(--c);color:#fff}
+  html[data-app="1"] #app .ct-bar.cont-l{margin-left:0;border-radius:0 4px 4px 0}
+  html[data-app="1"] #app .ct-bar.cont-r{margin-right:0;border-radius:4px 0 0 4px}
+  html[data-app="1"] #app .ct-bar.cont-l.cont-r{border-radius:0}
+  /* 한 줄 필터 버튼 + 달 칩 */
+  html[data-app="1"] .ct-fbar{display:flex;gap:8px;padding:6px 0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  html[data-app="1"] .fl-btn{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px solid var(--line-strong);border-radius:20px;background:var(--surface);color:var(--t1);font:inherit;font-size:14px;font-weight:700}
+  html[data-app="1"] .fl-btn b{font-size:11px;color:var(--t3)}
+  html[data-app="1"] .fl-btn.on{border-color:var(--accent);background:var(--accent-50);color:var(--accent)}
+  html[data-app="1"] .fl-dot{flex:none;display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--t4)}
+  html[data-app="1"] .fl-dot.none{background:none;border:1.5px solid var(--line-strong)}
+  html[data-app="1"] .ct-mchips{display:flex;gap:8px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;background:var(--surface)}
+  html[data-app="1"] .ct-mchips::-webkit-scrollbar,html[data-app="1"] .ct-fbar::-webkit-scrollbar{display:none}
+  html[data-app="1"] .ct-mchips .mc{flex:none;height:38px;padding:0 16px;border:1.5px solid var(--line-strong);border-radius:19px;background:var(--surface);color:var(--t1);font:inherit;font-size:14px;font-weight:700}
+  html[data-app="1"] .ct-mchips .mc.on{border-color:var(--accent);background:var(--accent-50);color:var(--accent)}
+  html[data-app="1"] .ct-mchips .mc.now:not(.on){color:var(--accent)}
+  html[data-app="1"] .pm-layer.ct-sheet-l .fl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 6px;border:0;border-radius:10px;background:none;color:var(--t1);font:inherit;font-size:16px;text-align:left}
+  html[data-app="1"] .pm-layer.ct-sheet-l .fl-row.on{background:var(--accent-50);color:var(--accent);font-weight:800}
+  html[data-app="1"] .pm-layer.ct-sheet-l .fl-row .fl-t{flex:1}
+  html[data-app="1"] .pm-layer.ct-sheet-l .fl-row small{color:var(--t3);font-size:13px}
+  html[data-app="1"] #app .ck-row,html[data-app="1"] #app .cs-row{min-height:44px}
+  html[data-app="1"] #app .ck{position:relative}
+  html[data-app="1"] #app .ck::after{content:"";position:absolute;inset:-10px}
+  /* 날짜를 누르면 아래에서 올라오는 그날 일정 시트 (구글 캘린더처럼) */
+  html[data-app="1"] .pm-layer.ct-sheet-l{place-items:end stretch;align-items:end}
+  html[data-app="1"] .pm-layer.ct-sheet-l .pm{height:auto;max-height:72vh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);animation:ctUp .18s ease-out}
+  html[data-app="1"] .pm-layer.ct-sheet-l .pm-b{gap:8px;overflow-y:auto}
+  html[data-app="1"] .pm-layer.ct-sheet-l .tl-c{min-height:52px;padding:10px 14px}
+  html[data-app="1"] .pm-layer.ct-sheet-l .tl-c b{font-size:15px}
+  html[data-app="1"] .pm-layer.ct-sheet-l .tl-c small{font-size:13px}
+  @keyframes ctUp{from{transform:translateY(32px);opacity:.5}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){html[data-app="1"] .pm-layer.ct-sheet-l .pm{animation:none}}
+  /* 일정 추가 = 화면 아래 떠 있는 둥근 버튼 (스크롤해도 바로 누름) */
+  html[data-app="1"] #app .cal-wrap>.ck-side>.btn.primary{position:fixed;z-index:30;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;place-items:center;width:58px;height:58px;padding:0;border-radius:18px;font-size:0;box-shadow:0 6px 18px rgba(30,16,199,.35)}
+  html[data-app="1"] #app .cal-wrap>.ck-side>.btn.primary::before{content:"+";font-size:32px;font-weight:400;line-height:1}
+}
 </style>
 </head>
 <body>
@@ -697,10 +764,14 @@ const AUTH_TYPE = new URLSearchParams(location.hash.slice(1)).get('type');
 let deepLead = new URLSearchParams(location.search).get('lead');
 // Public (anon) key — same as the site forms. Access is enforced by RLS: only users listed in public.admins can read/update.
 const SB_URL = 'https://pacyhanuwuizcxwoggen.supabase.co', SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhY3loYW51d3VpemN4d29nZ2VuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTI2NDgsImV4cCI6MjA5MTI4ODY0OH0.oe39KUtwr-mZ4OsqWQT6Y3USpigQpD825IM14mIFEaY';
+// 홈 화면에 설치한 앱(2026-12-31~)에서만 로그인 유지(localStorage) — 폰은 열 때마다 로그인하기 어려움. 일반 브라우저는 그대로 탭을 닫으면 로그아웃
+const IS_APP = document.documentElement.dataset.app === '1';
 const sb = supabase.createClient(SB_URL, SB_KEY,
-  { auth: { storage: window.sessionStorage } }); // 브라우저(탭)를 닫으면 로그아웃
-// 예전 버전이 localStorage에 남긴 로그인 정보 정리
-try { localStorage.removeItem('sb-pacyhanuwuizcxwoggen-auth-token'); } catch {}
+  { auth: { storage: IS_APP ? window.localStorage : window.sessionStorage } }); // 브라우저(탭)를 닫으면 로그아웃
+// 예전 버전이 localStorage에 남긴 로그인 정보 정리 (설치 앱은 그 자리를 쓰므로 지우지 않음)
+if (!IS_APP) try { localStorage.removeItem('sb-pacyhanuwuizcxwoggen-auth-token'); } catch {}
+// 앱 설치 조건용 서비스 워커(저장 없음·네트워크만, crm-sw.js)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/crm-sw.js', { scope: '/admin' }).catch(() => {});
 
 const STATUSES = ['신규', '부재', '상담중', '계약', '종료', '광고'];
 const STATUS_COLOR = { 신규: 'var(--accent)', 부재: '#D97706', 상담중: '#EE4E00', 계약: '#16A34A', 종료: '#A1A1AA', 광고: '#71717A' };
@@ -828,7 +899,7 @@ const handOff = (hash) => !authCh || !hash ? Promise.resolve(false) : new Promis
 });
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session && location.hash.length > 1 && !AUTH_TYPE && await handOff(location.hash.slice(1))) {
+  if (!session && !IS_APP && location.hash.length > 1 && !AUTH_TYPE && await handOff(location.hash.slice(1))) {
     document.body.replaceChildren(Object.assign(document.createElement('div'), { className: 'handoff', textContent: '이미 열려 있는 CRM 탭에서 열었습니다. 이 탭은 닫아도 됩니다.' }));
     return;
   }
@@ -1379,6 +1450,7 @@ const lastPage = {
   set: (p) => { if (me) try { localStorage.setItem(lastPage.key(), p); } catch {} },
 };
 function showPage(p, { push = true } = {}) {
+  if (IS_APP && p !== 'content') { p = 'content'; push = false; } // 설치 앱은 캘린더 하나만 (2026-12-31~)
   if (p === 'today') { window.__calTab = 'side'; p = 'calendar'; }
   if (!PAGES.includes(p)) p = 'calendar';
   if (MASTER_PAGES.includes(p) && !isMaster) { p = 'calendar'; push = false; }
@@ -1395,7 +1467,7 @@ function showPage(p, { push = true } = {}) {
   if (p === 'leads' || p === 'clients') {
     loadScript('/assets/crm-companies.js?v=41').then(() => window.CRM_COMPANIES.mount($('pg-' + p), p)).catch(() => toast('업체 화면을 불러오지 못했습니다'));
   }
-  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=138').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
+  if (p === 'calendar' || p === 'content') loadScript('/assets/crm-calendar.js?v=139').then(() => { if (page === p) window.CRM_CALENDAR.mount($(p === 'content' ? 'contentBody' : 'calBody'), p === 'content' ? 'content' : null); }).catch(() => toast('화면을 불러오지 못했습니다'));
   if (p === 'settle') {
     const go = () => window.CRM_SETTLE.mount($('settleBody'));
     if (window.CRM_SETTLE) go(); else { $('settleBody').replaceChildren(skelList()); const x = document.createElement('script'); x.src = '/assets/crm-settle.js?v=14'; x.onload = go; x.onerror = () => toast('정산 화면을 불러오지 못했습니다'); document.head.appendChild(x); }
