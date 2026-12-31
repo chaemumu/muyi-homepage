@@ -287,6 +287,7 @@
 @keyframes ckPop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @keyframes ckBit{0%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r))}}
 @media (prefers-reduced-motion:reduce){.ck-cheer b{animation:none}}
+.cal-wrap>.ck-side .has-ic .mm-row{grid-template-columns:18px minmax(0,1fr) auto 20px!important}.mm-ic{font-size:15px;line-height:24px;text-align:center;white-space:nowrap}.mm-list:not(.has-ic) .mm-ic{display:none}.mm-row.done .mm-ic{opacity:.45}
 @keyframes calFlash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}
 .rn-chip[draggable=true]{cursor:grab}
 .cp-lead{display:flex;gap:6px;align-items:center}
@@ -1050,7 +1051,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=57');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=45', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=46', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');

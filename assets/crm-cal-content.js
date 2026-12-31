@@ -376,27 +376,30 @@
       drafts[key] = ''; t.value = ''; S.memoFocus = true; draw({ quiet: true });
     });
     memoIn.placeholder = '메모 입력'; memoIn.setAttribute('aria-label', '메모 입력'); memoIn.addEventListener('input', () => { drafts[key] = memoIn.value; });
+    // 맨 앞 이모지는 줄 오른쪽 끝에 보임 (2026-12-31~, 저장은 예전처럼 제목 맨 앞). 이모지만 적은 메모는 그대로
+    const cutIcon = (t) => { const m = t.match(/^((?:\p{RI}{2}|\p{Extended_Pictographic}[\uFE0F\p{EMod}]?(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{EMod}]?)*))\s*(\S[^]*)$/u); return m ? [m[1], m[2]] : ['', t]; };
     const memoLine = (x) => {
-      const show = () => rich(x.title);
-      const txt = el('button', { type: 'button', className: 'mm-t', title: ICONS.find(([k]) => x.title.startsWith(k))?.[1] || '', onclick: () => {
+      const ic = el('span', { className: 'mm-ic' });
+      const show = () => { const [e, b] = cutIcon(x.title); ic.replaceChildren(...(e ? rich(e) : [])); ic.title = [...ICONS, ...HEARTS].find(([k]) => k === e)?.[1] || ''; ic.hidden = false; return rich(b); };
+      const txt = el('button', { type: 'button', className: 'mm-t', onclick: () => {
         let fin = false;
         const end = async (save) => {
           if (fin) return; fin = true; const v = lines(t.value).join(' ');
-          if (!save || !v || v === x.title) { box.replaceWith(txt); return; }
+          if (!save || !v || v === x.title) { ic.hidden = false; box.replaceWith(txt); return; }
           const { error } = await sb.from('content_items').update({ title: v }).eq('id', x.id);
           if (error) { toast('저장 실패: ' + error.message); fin = false; return; }
-          x.title = v; txt.replaceChildren(...show()); box.replaceWith(txt);
+          x.title = v; txt.replaceChildren(...show()); box.replaceWith(txt); mmList.classList.toggle('has-ic', !!mmList.querySelector('.mm-ic:not(:empty)'));
         };
         const t = area(x.title, () => end(true)); t.setAttribute('aria-label', '메모 수정');
         t.addEventListener('blur', () => { if (document.hasFocus()) end(true); }); t.addEventListener('keydown', (e) => { if (e.key === 'Escape') end(false); });
-        const box = picker(t); txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+        const box = picker(t); ic.hidden = true; txt.replaceWith(box); fit(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
       } }, show());
       // 공유·모두에게 메모는 › 창의 [삭제]에서 (다른 캘린더에서도 지워지므로)
       const del = isAll(x) || sharedTo(x).length ? null : el('button', { type: 'button', className: 'mm-b mm-x', text: '✕', title: '삭제', onclick: () => { bs.classList.add('ask'); bs.replaceChildren(el('span', { className: 'mm-q', text: '삭제할까요?' }), el('button', { type: 'button', className: 'mm-yes', text: '삭제', onclick: async (e) => { e.currentTarget.disabled = true; const { error } = await sb.from('content_items').delete().in('id', [x.id]); if (error) { toast('삭제 실패: ' + error.message); bs.classList.remove('ask'); bs.replaceChildren(...[del, more].filter(Boolean)); return; } draw({ quiet: true }); } }), el('button', { type: 'button', className: 'mm-no', text: '취소', onclick: () => { bs.classList.remove('ask'); bs.replaceChildren(...[del, more].filter(Boolean)); } })); bs.querySelector('.mm-no').focus(); } });
       del?.setAttribute('aria-label', '메모 삭제');
       const more = el('button', { type: 'button', className: 'mm-b mm-go', text: '›', title: '날짜 설정 · 자세히', onclick: () => itemModal(x) }); more.setAttribute('aria-label', '날짜 설정 · 자세히');
       const bs = el('div', { className: 'mm-bs' }, [del, more].filter(Boolean));
-      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, bs]);
+      return el('div', { className: 'cs-row mm-row' + (isDone(x) ? ' done' : '') }, [ckBtn(x), txt, bs, ic]);
     };
     const focus = S.memoFocus; S.memoFocus = false;
     const newHide = !focus && !drafts[key];
@@ -406,7 +409,7 @@
     const toMemo = (e) => { if (e.target.closest('button, textarea')) return; newRow.hidden = false; fit(memoIn); memoIn.focus(); };
     const nDone = memos.filter(isDone).length; if (!nDone) S.mmDone = false; // 완료만 보기: 완료한 메모가 없으면 꺼짐
     const mmShow = S.mmDone ? memos.filter(isDone) : memos;
-    const mmList = el('div', { className: 'mm-list', onscroll: () => { S.mmTop = mmList.scrollTop; } }, mmShow.length ? mmShow.map(memoLine) : [el('div', { className: 'cs-empty', text: '메모가 없습니다' })]);
+    const mmList = el('div', { className: 'mm-list' + (mmShow.some((x) => cutIcon(x.title)[0]) ? ' has-ic' : ''), onscroll: () => { S.mmTop = mmList.scrollTop; } }, mmShow.length ? mmShow.map(memoLine) : [el('div', { className: 'cs-empty', text: '메모가 없습니다' })]);
     const doneBtn = !nDone ? null : el('button', { type: 'button', className: 'btn ghost sm mm-done' + (S.mmDone ? ' on' : ''), text: `완료 ${nDone}`, title: '완료한 메모만 보기 · 다시 누르면 전체', onclick: (e) => { e.stopPropagation(); S.mmDone = !S.mmDone; S.mmTop = 0; draw({ quiet: true }); } });
     doneBtn?.setAttribute('aria-pressed', String(!!S.mmDone));
     const memoCard = el('div', { className: 'card cs-card mm-card', title: '두 번 클릭 = 메모 입력', ondblclick: toMemo }, [el('div', { className: 'cs-h' }, [el('h3', { text: '메모', title: '나만 볼 수 있습니다' }), memos.length ? el('span', { className: 'n', text: memos.filter((x) => !isDone(x)).length }) : null, doneBtn].filter(Boolean)), mmList, newRow]);
