@@ -76,6 +76,10 @@ module.exports = [
       }
       // /case-studies → /#cases: 메인이 이 주소로 서비스별 사례 화면을 엶 (화면 자체는 three.js CDN이 필요해 여기선 연결만 확인)
       assert.match(read('index.html'), /function openCases\(\)\{if\(location\.hash==='#cases'\)setTimeout\(function\(\)\{goto\(S\.SVC\);\}/);
+      // 기업 칼럼 버튼(/#contact) → 메인 문의 폼 화면이 바로 열림. 기업 글 CTA는 전부 이 주소
+      assert.match(read('index.html'), /function openContact\(\)\{if\(location\.hash==='#contact'\)setTimeout\(function\(\)\{goto\(S\.CT\);\}/);
+      assert.equal(read('index.html').split('openContact();').length - 1, 2, 'PC·모바일 양쪽에서 호출');
+      for (const a of require('../../scripts/landings-data.js').ARTICLES.filter((x) => x.tags.includes('b2b'))) assert.equal(a.cta.href, '/#contact', a.slug);
     },
   },
   {

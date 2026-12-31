@@ -261,7 +261,7 @@ const kdate = (d) => d.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, y, m, dd) => `${
 function midBanner(html, a) {
   const at = html.split('<h2 id=').slice(0, 3).join('<h2 id=').length;
   if ((html.match(/<h2 id=/g) || []).length < 3) return html;
-  const ban = `<a class="mid-cta" href="${a.cta.href}"><img src="${charImg('문아', '기본', true)}" width="320" height="320" alt="" loading="lazy" decoding="async"><span><small>${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</small><b>${esc(a.cta.h)}</b><em>${esc(a.cta.label)} →</em></span></a>`;
+  const ban = `<a class="mid-cta" href="${a.cta.href}"><img src="${charImg('문아', '기본', true)}" width="320" height="320" alt="" loading="lazy" decoding="async"><span><small>${a.cta.href === '/#contact' ? '전략 미팅' : '무료 진단'}</small><b>${esc(a.cta.h)}</b><em>${esc(a.cta.label)} →</em></span></a>`;
   return html.slice(0, at) + ban + '\n' + html.slice(at);
 }
 
@@ -281,7 +281,7 @@ function articlePage(a) {
   return head({ title, desc: a.desc, keywords: a.keywords, url, og: a.og, ogAlt: m.title, type: 'article', graph, wa: WA.main, light: true, extra }) + `<div id="prog" aria-hidden="true"></div>
 <header id="hd">
   ${logo(true)}
-  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/insights">칼럼</a><a class="hd-link opt" href="/local-business">소상공인</a><a class="hd-cta" href="${a.cta.href}">${a.cta.href === '/' ? '전략 미팅' : '무료 진단'}</a></nav>
+  <nav class="hd-r" aria-label="주요 메뉴"><a class="hd-link opt" href="/insights">칼럼</a><a class="hd-link opt" href="/local-business">소상공인</a><a class="hd-cta" href="${a.cta.href}">${a.cta.href === '/#contact' ? '전략 미팅' : '무료 진단'}</a></nav>
 </header>
 <main id="main">
 <article>

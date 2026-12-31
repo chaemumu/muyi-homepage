@@ -3796,6 +3796,8 @@ document.addEventListener('keydown',function(e){
   }
   /* 옛 /case-studies 주소(/#cases) → 첫 화면이 준비된 뒤 서비스별 사례 화면으로 */
   function openCases(){if(location.hash==='#cases')setTimeout(function(){goto(S.SVC);},SCROLL_MODE?200:700);}
+  /* 기업 칼럼 [전략 미팅 신청](/#contact) → 첫 화면이 준비된 뒤 문의 폼으로 */
+  function openContact(){if(location.hash==='#contact')setTimeout(function(){goto(S.CT);},SCROLL_MODE?200:700);}
   function showHero(){
     var ld=document.getElementById('loader');
     if(ld){ld.classList.add('out');}
@@ -3804,7 +3806,7 @@ document.addEventListener('keydown',function(e){
     if(nav)nav.classList.add('nav-dark');
     setTimeout(function(){
       if(ld&&ld.parentNode)ld.parentNode.removeChild(ld);
-      if(SCROLL_MODE){initScrollMode();animHero();openCases();return;}
+      if(SCROLL_MODE){initScrollMode();animHero();openCases();openContact();return;}
       var ph=document.getElementById('p-hero');
       if(!ph)return;
       ph.style.display='flex';
@@ -3816,6 +3818,7 @@ document.addEventListener('keydown',function(e){
       update3D(S.HERO);
       updateProg(S.HERO);
       openCases();
+      openContact();
     },400);
   }
   setTimeout(showHero,600);
