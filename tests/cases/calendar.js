@@ -1103,15 +1103,19 @@ module.exports = [
     },
   },
   {
-    name: '캘린더 링크: 저장된 링크는 바로가기 · 추가할 때마다 새 입력칸 · 고치기·지우기 · 안전한 주소만 링크 · 안 바꾸면 그대로 저장',
+    name: '캘린더 링크: 저장된 링크는 바로가기 · 제목이 있으면 제목만 · 추가할 때마다 새 입력칸 · 고치기·지우기 · 안전한 주소만 링크 · 안 바꾸면 그대로 저장',
     async run({ browser, base }) {
       const D = '2026-12-10', it = (id, title, link) => ({ id, title, link, status: '기획', starts_on: D, ends_on: D, owner: 'u1' });
-      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { ...AS('유기림'), content_items: [it('a', '하나', 'https://drive.google.com/x'), it('c', '여럿', 'https://drive.google.com/x\nwww.muyi.co.kr\nhttps://b.com/2\nhttps://c.com/3'), it('b', '글자', 'javascript:alert(1)')] } });
-      await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm'), inp = pm.locator('.ct-lk-in input'), open = async (t) => { await p.locator('.ct-bar', { hasText: t }).click(); await inp.waitFor(); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(800); return (await writes(p, 'content_items')).pop().payload.link; };
+      const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { ...AS('유기림'), content_items: [it('a', '하나', 'https://drive.google.com/x'), it('c', '여럿', 'https://drive.google.com/x\nwww.muyi.co.kr\nhttps://b.com/2\nhttps://c.com/3'), it('t', '제목', `촬영 기획안\t${base}/robots.txt\nhttps://b.com/2`), it('b', '글자', 'javascript:alert(1)')] } });
+      await p.waitForSelector('.ct-grid'); const pm = p.locator('.ct-pm'), inp = pm.locator('.ct-lk-in input').last(), tt = pm.locator('.ct-lk-t'), open = async (t) => { await p.locator('.ct-bar', { hasText: t }).click(); await inp.waitFor(); }, save = async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(800); return (await writes(p, 'content_items')).pop().payload.link; };
       await open('하나'); const a = pm.locator('.ct-lk a'); assert.deepEqual([await a.getAttribute('href'), await a.getAttribute('target'), await a.getAttribute('rel')], ['https://drive.google.com/x', '_blank', 'noopener noreferrer']);
       await inp.fill('www.muyi.co.kr'); await inp.press('Enter'); assert.equal(await a.count(), 2); assert.equal(await a.nth(1).getAttribute('href'), 'https://www.muyi.co.kr/'); assert.equal(await inp.inputValue(), '');
       await inp.fill('https://b.com/2'); await pm.locator('.ct-lk-in button').click(); await inp.fill('https://c.com/3'); assert.equal(await save(), 'https://drive.google.com/x\nwww.muyi.co.kr\nhttps://b.com/2\nhttps://c.com/3', '적다 만 것도 같이 저장');
-      await open('여럿'); assert.equal(await a.count(), 4); await pm.locator('.ct-lk').nth(1).locator('button', { hasText: '✕' }).click(); await pm.locator('.ct-lk').first().locator('button').first().click(); assert.equal(await inp.inputValue(), 'https://drive.google.com/x'); await inp.fill('https://a.com/1'); await inp.press('Enter'); assert.equal(await save(), 'https://b.com/2\nhttps://c.com/3\nhttps://a.com/1');
+      await open('여럿'); assert.equal(await a.count(), 4); await pm.locator('.ct-lk').nth(1).locator('button', { hasText: '✕' }).click(); await pm.locator('.ct-lk').first().locator('button').first().click(); assert.equal(await inp.inputValue(), 'https://drive.google.com/x'); await inp.fill('https://a.com/1'); await inp.press('Enter'); assert.equal(await save(), 'https://a.com/1\nhttps://b.com/2\nhttps://c.com/3', '고친 링크는 제자리');
+      // 제목: 제목만 보이고 누르면 주소로 · 고치기 · 제목만 바꿔도 저장
+      await open('제목'); assert.deepEqual(await a.allInnerTexts(), ['촬영 기획안', 'b.com/2']); assert.equal(await a.first().getAttribute('href'), base + '/robots.txt'); const [pop] = await Promise.all([p.context().waitForEvent('page'), a.first().click()]); assert.equal(pop.url(), base + '/robots.txt'); await pop.close();
+      await tt.fill('드라이브'); await tt.press('Enter'); assert.equal(await a.count(), 2, '주소 없이 제목만으론 추가 안 됨'); await inp.fill('https://d.com/4'); await inp.press('Enter'); assert.deepEqual(await a.allInnerTexts(), ['촬영 기획안', 'b.com/2', '드라이브']); assert.deepEqual([await tt.inputValue(), await inp.inputValue()], ['', '']);
+      await pm.locator('.ct-lk').first().locator('button').first().click(); assert.deepEqual([await tt.inputValue(), await inp.inputValue()], ['촬영 기획안', base + '/robots.txt']); await tt.fill('최종 기획안'); assert.equal(await save(), `최종 기획안\t${base}/robots.txt\nhttps://b.com/2\n드라이브\thttps://d.com/4`);
       await open('글자'); assert.equal(await a.count(), 0, '주소가 아니면 글로만'); assert.equal(await pm.locator('.ct-lk').innerText().then((t) => t.includes('javascript')), true); assert.equal(await save(), 'javascript:alert(1)');
       assert.deepEqual(p.errors, []); await p.context().close();
     },

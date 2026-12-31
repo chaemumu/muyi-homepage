@@ -486,18 +486,21 @@
     if (!canHide) hideBtn.title = '내가 담당인 일정만 숨길 수 있습니다';
     const paintHide = () => { toBtns.forEach((b) => b.classList.toggle('on', to.has(b.textContent) || b.textContent === cal)); hideBtn.classList.toggle('on', hide); allBtn?.classList.toggle('on', share); if (hide) F.owner.value = me; F.owner.disabled = hide; };
     paintHide();
-    // 링크 여러 개 (2026-12-30~): content_items.link 한 칸에 줄마다 하나. 추가하면 바로가기가 되고 아래에 빈 입력칸이 또 생김. 주소(http·www)가 아닌 글은 글로만 보임
-    const lk0 = String(x.link || '').split(/\n|\s+(?=https?:\/\/)/).map((v) => v.trim()).filter(Boolean), lks = [...lk0];
+    // 링크 여러 개 (2026-12-30~): content_items.link 한 칸에 줄마다 하나, 제목이 있으면 `제목<탭>주소`. 화면엔 제목만(없으면 주소) 보이고 누르면 새 탭. 주소(http·www)가 아닌 글은 글로만 보임
+    const lk0 = String(x.link || '').split(/\n|[^\S\t\n]+(?=https?:\/\/)/).map((v) => v.trim()).filter(Boolean), lks = [...lk0], lkCut = (v) => { const k = v.lastIndexOf('\t'); return k < 0 ? ['', v] : [v.slice(0, k).trim(), v.slice(k + 1).trim()]; };
     const urlOf = (v) => { const u = /^https?:\/\/\S+$/i.test(v) ? v : /^(www\.\S+|[\w-]+(\.[\w-]+)+\/\S*)$/i.test(v) ? 'https://' + v : ''; try { return u ? new URL(u).href : ''; } catch { return ''; } };
-    const lkBox = el('div', { className: 'ct-lks' }), lkIn = f('input', { placeholder: '링크를 붙여 넣으세요 (기획안·드라이브·업로드)' }); lkIn.setAttribute('aria-label', '링크 추가');
-    const addLk = () => { const v = lkIn.value.trim(); if (!v) return; lks.push(...v.split(/\s+(?=https?:\/\/)/)); lkIn.value = ''; paintLk(); lkIn.focus(); };
-    const paintLk = () => { lkBox.replaceChildren(...lks.map((v, i) => { const u = urlOf(v), t = v.replace(/^https?:\/\/(www\.)?/i, '');
+    const lkBox = el('div', { className: 'ct-lks' }), lkTt = f('input', { placeholder: '제목', className: 'fi ct-lk-t' }), lkIn = f('input', { placeholder: '링크' }); lkTt.setAttribute('aria-label', '링크 제목'); lkIn.setAttribute('aria-label', '링크 추가');
+    let lkAt = -1; // 고치는 중인 링크가 있던 자리
+    const lkNew = () => { const t = lkTt.value.replace(/\s+/g, ' ').trim(), vs = lkIn.value.trim().split(/\s+(?=https?:\/\/)/).filter(Boolean); return !vs.length ? (t ? [t] : []) : vs.map((v, i) => (t && !i ? t + '\t' + v : v)); };
+    const lkPut = () => { lks.splice(lkAt < 0 ? lks.length : lkAt, 0, ...lkNew()); lkAt = -1; lkTt.value = lkIn.value = ''; };
+    const addLk = () => { if (!lkIn.value.trim()) return lkIn.focus(); lkPut(); paintLk(); lkTt.focus(); };
+    const paintLk = () => { lkBox.replaceChildren(...lks.map((v, i) => { const [n, a] = lkCut(v), u = urlOf(a), t = n || a.replace(/^https?:\/\/(www\.)?/i, '');
       const b = (text, title, onclick) => { const e = el('button', { type: 'button', className: 'mm-b', text, title, onclick }); e.setAttribute('aria-label', title); return e; };
-      return el('div', { className: 'ct-lk' }, [u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', title: v, text: '↗ ' + t }) : el('span', { title: v, text: t }), b('✎', '링크 수정', () => { const keep = lkIn.value.trim(); lks.splice(i, 1, ...(keep ? [keep] : [])); lkIn.value = v; paintLk(); lkIn.focus(); }), b('✕', '링크 지우기', () => { lks.splice(i, 1); paintLk(); })]); }),
-      el('div', { className: 'ct-lk-in' }, [lkIn, el('button', { type: 'button', className: 'chip', text: '추가', onclick: addLk })])); };
-    lkIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addLk(); } });
-    lkIn.addEventListener('paste', (e) => { const ls = (e.clipboardData?.getData('text') || '').split(/\s+/).filter(Boolean); if (lkIn.value.trim() || !ls.length || !ls.every(urlOf)) return; e.preventDefault(); lkIn.value = ls.join(' '); if (ls.length > 1) lks.push(...ls), lkIn.value = '', paintLk(), lkIn.focus(); else addLk(); });
-    const lkVal = () => { const v = [...lks, ...(lkIn.value.trim() ? [lkIn.value.trim()] : [])]; return v.join('\n') === lk0.join('\n') ? x.link || null : v.join('\n') || null; };
+      return el('div', { className: 'ct-lk' }, [u ? el('a', { href: u, target: '_blank', rel: 'noopener noreferrer', title: a, text: t }) : el('span', { title: a, text: n ? `${n} · ${a}` : t }), b('✎', '링크 수정', () => { lkPut(); const k = lks.indexOf(v); lks.splice(k, 1); lkAt = k; [lkTt.value, lkIn.value] = [n, a]; paintLk(); lkTt.focus(); }), b('✕', '링크 지우기', () => { lks.splice(i, 1); if (i < lkAt) lkAt--; paintLk(); })]); }),
+      el('div', { className: 'ct-lk-in' }, [lkTt, lkIn, el('button', { type: 'button', className: 'chip', text: '추가', onclick: addLk })])); };
+    [lkTt, lkIn].forEach((e) => e.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); addLk(); } }));
+    lkIn.addEventListener('paste', (e) => { const ls = (e.clipboardData?.getData('text') || '').split(/\s+/).filter(Boolean); if (lkIn.value.trim() || ls.length < 2 || !ls.every(urlOf)) return; e.preventDefault(); lkIn.value = ls.join(' '); addLk(); });
+    const lkVal = () => { const v = [...lks]; v.splice(lkAt < 0 ? v.length : lkAt, 0, ...lkNew()); return v.join('\n') === lk0.join('\n') ? x.link || null : v.join('\n') || null; };
     paintLk();
     let ok = isDone(x);
     const okBox = isNew ? null : el('button', { type: 'button', className: 'chip ct-ok' + (ok ? ' on' : ''), text: '✓', title: '완료', onclick: () => { ok = !ok; okBox.classList.toggle('on', ok); okBox.setAttribute('aria-pressed', ok); } }); if (okBox) { okBox.setAttribute('aria-label', '완료'); okBox.setAttribute('aria-pressed', ok); }
