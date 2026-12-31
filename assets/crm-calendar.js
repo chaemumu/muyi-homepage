@@ -281,6 +281,12 @@
 .pm-layer.dragging .pm{opacity:.18}
 .cal-day.drop{outline:2px dashed var(--accent);outline-offset:-3px;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
 .cal-day.flash{animation:calFlash 1.6s ease-out 2}
+.ck-cheer{position:fixed;inset:0;z-index:2600;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+.ck-cheer>*{grid-area:1/1}.ck-cheer b{z-index:1;padding:14px 24px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 36px rgba(0,0,0,.18);font-size:20px;font-weight:700;white-space:nowrap;animation:ckPop 2.4s ease both}
+.ck-cheer i{width:9px;height:14px;border-radius:2px;opacity:0;animation:ckBit 2s cubic-bezier(.15,.7,.35,1) var(--d) both}
+@keyframes ckPop{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}20%,82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes ckBit{0%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 160px)) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.ck-cheer b{animation:none}}
 @keyframes calFlash{0%{box-shadow:inset 0 0 0 3px var(--accent)}100%{box-shadow:inset 0 0 0 3px transparent}}
 .rn-chip[draggable=true]{cursor:grab}
 .cp-lead{display:flex;gap:6px;align-items:center}
@@ -1044,7 +1050,7 @@
   const campLib = () => loadScript('/assets/crm-camp.js?v=56');
   const calMods = {}; // 분리된 탭 파일(crm-cal-*.js): 이 복사본의 헬퍼·상태(CRM_CAL)를 넘겨 한 번만 만듦
   const calLib = (src, k) => loadScript(src).then(() => calMods[k] || (calMods[k] = window.CRM_CAL_MODS[k](CRM_CAL)));
-  const contentLib = () => calLib('/assets/crm-cal-content.js?v=40', 'content');
+  const contentLib = () => calLib('/assets/crm-cal-content.js?v=41', 'content');
   const contractLib = () => calLib('/assets/crm-cal-contract.js?v=6', 'contract');
   const sideLib = () => calLib('/assets/crm-cal-side.js?v=5', 'side');
   const recruitLib = () => calLib('/assets/crm-cal-recruit.js?v=8', 'recruit');
