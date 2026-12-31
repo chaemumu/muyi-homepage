@@ -91,7 +91,7 @@
     m='['+landing+' 페이지]'+(m?' '+m:'');
     var body={name:s,store:s,phone:phone.value.trim(),message:m,type:industry,industry:industry,source:'local-business-diagnosis',
       event_id:'lbi-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),page_url:location.href};
-    if(window.muyiAttribution){var a=window.muyiAttribution();body.utm=a.utm;body.click=a.click;}
+    if(window.muyiAttribution){var a=window.muyiAttribution();body.utm=a.utm;body.click=a.click;body.trace=a.trace;}
     sbtn.disabled=true;sbtn.textContent='전송 중...';
     fetch(API,{method:'POST',headers:{'Content-Type':'application/json','apikey':KEY},body:JSON.stringify(body)})
     .then(function(r){
