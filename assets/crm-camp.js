@@ -356,8 +356,8 @@ textarea.ca-txt{width:100%;min-height:200px;margin-top:8px;font-family:inherit;f
 .ca-sec b:has(+.ca-when){margin-right:0}
 .ca-sec .ca-when{margin-right:auto}
 .ca-hpm{width:min(720px,100%)!important;height:auto!important;max-height:calc(var(--vh,100vh) - 32px)}
-.ca-hist{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
-.ca-hist pre{margin:0;max-height:180px;overflow:auto;white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.55;color:var(--t2)}
+.ca-hpm .ca-body{align-content:start;grid-auto-rows:max-content}.ca-old{align-content:start;display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.ca-old pre{margin:0;font-weight:400;max-height:180px;overflow:auto;white-space:pre-wrap;font-family:inherit;font-size:12px;line-height:1.55;color:var(--t2)}
 textarea.ca-msg{width:100%;height:calc(var(--ph) - 300px);min-height:260px;resize:none;font-family:inherit;font-size:13px;line-height:1.6;white-space:pre-wrap}
 textarea.ca-g{width:100%;min-height:220px;font-family:inherit;font-size:13px;line-height:1.55}
 textarea.ca-g.sm{min-height:100px}
@@ -377,7 +377,8 @@ textarea.ca-g.sm{min-height:100px}
 .ca-imgbox{display:grid;place-items:center;background:var(--surface-2);border-radius:12px;padding:12px}
 .ca-big{height:calc(var(--ph) - 270px);max-width:100%;aspect-ratio:1080/1350;object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.1)}
 .ca-tbl .cphone{white-space:nowrap}
-.ca-ver{padding:8px 10px;border-radius:10px;background:var(--accent-50);flex-wrap:wrap}.ca-ver>b{white-space:nowrap}
+.ca-ver{padding:8px 10px;border-radius:10px;background:var(--accent-50)}.ca-ver>b{white-space:nowrap}.ca-ver .ca-sname{flex:1 1 0;min-width:84px}.ca-ver .ca-when{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ca-ver .btn{flex:none}
+@media (max-width:600px){.ca-ver{flex-wrap:wrap;gap:6px}.ca-ver .ca-sname{flex:1 1 56px;min-width:56px}.ca-ver .btn{padding-left:9px;padding-right:9px}.ca-ver .ca-when{order:9;flex:1 0 100%}}
 .ca-ver>b{margin-right:0!important}
 .ca-kw{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);font-size:13px}
 .ca-kw span{display:inline-flex;gap:6px;align-items:baseline}.ca-kw b{font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-50);border-radius:5px;padding:1px 6px}
@@ -1422,30 +1423,41 @@ textarea.ca-g.sm{min-height:100px}
     const when = (t, by) => t ? `수정 ${kstShort(t)}${by && admins[by] ? ' · ' + admins[by] : ''}` : '아직 저장 안 됨';
     const meta = { brand: { at: gb.data?.updated_at, by: gb.data?.updated_by }, store: { at: gl.data?.[0]?.created_at, by: gl.data?.[0]?.created_by } };
     const metaB = el('small', { className: 'ca-when' }), metaS = el('small', { className: 'ca-when' });
-    const paintMeta = () => { metaB.textContent = when(meta.brand.at, meta.brand.by); metaS.textContent = when(meta.store.at, meta.store.by); };
+    const paintMeta = () => { metaB.textContent = when(meta.brand.at, meta.brand.by); metaS.textContent = when(meta.store.at, meta.store.by).replace('수정 ', ''); metaS.title = when(meta.store.at, meta.store.by); };
     paintMeta();
-    const history = async (kind) => {
-      const rows = kind === 'brand'
-        ? ((await sb.from('guide_history').select('body,saved_at,saved_by,archived_at').eq('brand', brandOf(co)).order('archived_at', { ascending: false }).limit(30)).data || []).map((h) => ({ body: h.body, at: h.saved_at || h.archived_at, by: h.saved_by }))
-        : ((await sb.from('guidelines').select('body,fields,created_at,created_by').eq('company_id', co.id).eq('kind', '체험단').order('created_at', { ascending: false }).limit(200)).data || []).filter((h) => (h.fields?.title || '기본') === S.storeTitle).slice(1).map((h) => ({ body: h.body, at: h.created_at, by: h.created_by }));
-      const target = kind === 'brand' ? bg : sg;
-      const H = layer([el('div', { className: 'pm-h' }, [el('h3', { text: `${kind === 'brand' ? brandOf(co) + ' 공통' : '지점 특이사항 · ' + S.storeTitle} · 이전 버전` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => H.close() })]),
-        el('div', { className: 'ca-body' }, rows.length ? rows.map((h) => el('div', { className: 'ca-hist' }, [el('div', { className: 'ca-sec' }, [el('b', { text: when(h.at, h.by).replace('수정 ', '') }), el('button', { className: 'btn sm', type: 'button', text: '이 버전 불러오기', onclick: () => { target.value = h.body || ''; target.dispatchEvent(new Event('input')); H.close(); toast('불러옴 — [저장]을 눌러야 적용됩니다'); } })]), el('pre', { text: h.body || '(빈 내용)' })]))
-          : [empty('ok', '보관된 이전 버전이 없어요', '저장할 때마다 바로 전 내용이 여기에 쌓입니다.')])]);
-      H.L.firstChild.classList.add('ca-hpm');
-    };
-    const delS = el('button', { className: 'btn sm ghost danger', type: 'button', text: '삭제', title: '지금 보고 있는 버전 삭제 (브랜드 공통 가이드는 그대로)', onclick: async () => {
-      const t = S.storeTitle, saved = !!notes.get(t);
-      if (!confirm(`'${t}' 버전을 삭제할까요?\n이 업체에 저장된 이 버전만 지워지고, ${brandOf(co)} 브랜드 공통 가이드는 그대로 남습니다. 되돌릴 수 없습니다.${saved && notes.size === 1 ? '\n(마지막 버전이라 삭제 후 빈 화면이 됩니다)' : ''}`)) return;
-      if (saved) { const r = await delGuideVersion(co, t); if (r.error) { toast('삭제 실패: ' + r.error.message); return; } }
-      notes.delete(t);
-      // 지우고 난 뒤: 남은 버전 중 가장 최근 것으로, 없으면 빈 '기본'
-      const next = [...notes.entries()].filter(([, g]) => g).sort((a, b) => String(b[1].created_at).localeCompare(String(a[1].created_at)))[0]?.[0] || [...notes.keys()][0] || '기본';
-      S.storeTitle = next; const g = notes.get(next) || null; S.storeGuide = g?.body || ''; const f = g?.fields || {};
+    // 버전 하나 보여주기 (금액·키워드·공통 포함) — 지운 뒤 남은 버전으로 옮길 때
+    const showVer = (t) => {
+      const g = notes.get(t) || null, f = g?.fields || {}; S.storeTitle = t; S.storeGuide = g?.body || '';
       ['price', 'must', 'opt'].forEach((k) => { if (f[k] != null) { info[k] = f[k]; infoF[k].value = f[k]; infoDirty = true; } });
       if (f.brand != null) { S.brandGuide = f.brand; bg.value = f.brand; }
-      saveInfo(); sg.value = S.storeGuide; paintNames(); guideOut.value = guideTxt(); meta.store = { at: g?.created_at, by: g?.created_by }; paintMeta(); toast(`'${t}' 버전 삭제${g ? ` — '${next}' 버전을 보여줍니다` : ''}`);
-    } });
+      saveInfo(); sg.value = S.storeGuide; paintNames(); guideOut.value = guideTxt(); meta.store = { at: g?.created_at, by: g?.created_by }; paintMeta();
+    };
+    // [이전 버전] 창: 하나씩 불러오기·삭제 (2026-12-31~, 바깥 [삭제]는 없앰). 지점 특이사항은 맨 위에 '지금 버전'도 나와서 여기서 지움 → 바로 전 내용이 지금 버전이 됨
+    const history = async (kind) => {
+      const brand = kind === 'brand', target = brand ? bg : sg, title = S.storeTitle;
+      let rows = brand
+        ? ((await sb.from('guide_history').select('id,body,saved_at,saved_by,archived_at').eq('brand', brandOf(co)).order('archived_at', { ascending: false }).limit(30)).data || []).map((h) => ({ id: h.id, body: h.body, at: h.saved_at || h.archived_at, by: h.saved_by }))
+        : ((await sb.from('guidelines').select('id,body,fields,created_at,created_by').eq('company_id', co.id).eq('kind', '체험단').order('created_at', { ascending: false }).limit(200)).data || []).filter((h) => (h.fields?.title || '기본') === title).map((h) => ({ id: h.id, body: h.body, at: h.created_at, by: h.created_by, g: h }));
+      const del = async (h, btn) => {
+        const now = !brand && h === rows[0];
+        if (!confirm(`${when(h.at, h.by).replace('수정 ', '')} ${now ? `'${title}' 지금 버전` : '이전 버전'}을 삭제할까요?\n${now ? (rows.length > 1 ? '바로 전에 저장한 내용이 지금 버전이 됩니다. ' : `저장된 내용이 이것뿐이라 '${title}' 버전이 목록에서 사라집니다. `) : ''}되돌릴 수 없습니다.`)) return;
+        btn.disabled = true; const { data, error } = await sb.from(brand ? 'guide_history' : 'guidelines').delete().eq('id', h.id).select('id');
+        if (error || !(data || []).length) { btn.disabled = false; toast(error ? '삭제 실패: ' + error.message : '삭제되지 않았습니다 (삭제 권한이 없거나 이미 지워진 버전)'); return; } // 권한이 없으면 오류 없이 0줄
+        rows = rows.filter((r) => r !== h);
+        if (now) {
+          if (rows.length) { notes.set(title, rows[0].g); showVer(title); }
+          else { notes.delete(title); showVer([...notes.entries()].filter(([, g]) => g).sort((a, b) => String(b[1].created_at).localeCompare(String(a[1].created_at)))[0]?.[0] || [...notes.keys()][0] || '기본'); H.close(); }
+        }
+        paint(); toast('버전 삭제됨');
+      };
+      const body = el('div', { className: 'ca-body' });
+      const paint = () => body.replaceChildren(...(rows.length ? rows.map((h, i) => el('div', { className: 'ca-old' }, [el('div', { className: 'ca-sec' }, [el('b', { text: when(h.at, h.by).replace('수정 ', '') + (!brand && !i ? ' · 지금 버전' : '') }),
+        !brand && !i ? null : el('button', { className: 'btn sm', type: 'button', text: '이 버전 불러오기', onclick: () => { target.value = h.body || ''; target.dispatchEvent(new Event('input')); H.close(); toast('불러옴 — [저장]을 눌러야 적용됩니다'); } }),
+        el('button', { className: 'btn sm ghost danger', type: 'button', text: '삭제', onclick: (e) => del(h, e.currentTarget) })].filter(Boolean)), el('pre', { text: h.body || '(빈 내용)' })]))
+        : [empty('ok', '보관된 이전 버전이 없어요', '저장할 때마다 바로 전 내용이 여기에 쌓입니다.')]));
+      const H = layer([el('div', { className: 'pm-h' }, [el('h3', { text: `${brand ? brandOf(co) + ' 공통' : '지점 특이사항 · ' + title} · 이전 버전` }), el('button', { className: 'icon-btn', type: 'button', text: '✕', onclick: () => H.close() })]), body]);
+      paint(); H.L.firstChild.classList.add('ca-hpm');
+    };
     const histBtn = (kind) => el('button', { className: 'btn sm ghost', type: 'button', text: '이전 버전', onclick: () => history(kind) });
     // 저장할 때 이름을 직접 정함 (같은 이름이면 그 특이사항의 새 버전, 이전 내용은 보관)
     const saveS = el('button', { className: 'btn sm primary', type: 'button', text: '버전 저장', title: '체험 금액·키워드·지점 특이사항·브랜드 공통을 한 버전으로 저장', onclick: async () => {
@@ -1461,7 +1473,7 @@ textarea.ca-g.sm{min-height:100px}
     } });
     panels.guide = el('div', { className: 'ca-panel ca-two' }, [
       el('div', { className: 'ca-col' }, [
-        el('div', { className: 'ca-sec ca-ver' }, [el('b', { text: '버전' }), sName, metaS, histBtn('store'), delS, saveS]),
+        el('div', { className: 'ca-sec ca-ver' }, [el('b', { text: '버전' }), sName, metaS, histBtn('store'), saveS]),
         el('div', { className: 'ca-sec' }, [el('b', { text: '업체 정보' }), el('small', { className: 'ca-when', text: '주소·예약 번호는 고치면 업체 정보에도 저장' })]),
         el('div', { className: 'ca-info' }, [el('label', { className: 'wide' }, [el('span', { className: 'lbl', text: '업체 주소' }), addrF]), el('label', {}, [el('span', { className: 'lbl', text: '예약 번호' }), telF]), el('label', {}, [el('span', { className: 'lbl', text: '체험 금액' }), infoF.price]), el('label', {}, [el('span', { className: 'lbl', text: '필수 키워드' }), infoF.must]), el('label', {}, [el('span', { className: 'lbl', text: '선택 키워드' }), infoF.opt])]),
         el('div', { className: 'ca-sec' }, [el('b', { text: '지점 특이사항' })]), sg,

@@ -75,24 +75,27 @@ module.exports = [
     },
   },
   {
-    name: '④ 가이드: [삭제] = 확인 창 → 그 버전 행만 삭제 · 브랜드 공통은 안 지움 · 남은 버전으로 전환',
+    name: '④ 가이드: 버전 줄은 한 줄·바깥 [삭제] 없음 · [이전 버전] 창에서 하나씩 삭제(확인 창) · 지금 버전을 지우면 바로 전 내용 · 마지막이면 남은 버전으로 · 권한 없으면 알림 · 공통도 삭제',
     async run({ browser, base }) {
-      const data = { ...DATA, guidelines: [
-        { id: 'g2', company_id: CO, kind: '체험단', body: '크리스마스 휴무', fields: { title: '크리스마스', brand: '공통 안내' }, created_at: '2026-11-26' },
-        { id: 'g1', company_id: CO, kind: '체험단', body: '기본 특이사항', fields: { title: '기본', brand: '공통 안내' }, created_at: '2026-11-20' }] }; // 최신순
+      const g = (id, body, title, at) => ({ id, company_id: CO, kind: '체험단', body, fields: { title, brand: '공통 안내' }, created_at: at });
+      const data = { ...DATA, guidelines: [g('g3', '휴무 새 글', '크리스마스', '2026-11-26'), g('g2', '휴무 옛 글', '크리스마스', '2026-11-24'), g('g1', '기본 특이사항', '기본', '2026-11-20')], // 최신순
+        guide_history: [{ id: 'h2', body: '공통 옛 글 2', saved_at: '2026-11-25', archived_at: '2026-11-26' }, { id: 'h1', body: '공통 옛 글 1', saved_at: '2026-11-22', archived_at: '2026-11-25' }] };
       const p = await adminPage(browser, base, { data, hash: '#calendar' });
-      await openCamp(p, ARGS); await tab(p, '블로거 가이드');
-      assert.equal(await p.locator('.ca-sname').inputValue(), '크리스마스');
-      let asked = ''; p.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
-      await p.locator('.ca-ver button', { hasText: '삭제' }).click(); await p.waitForTimeout(200);
-      assert.match(asked, /'크리스마스' 버전을 삭제할까요/); assert.match(asked, /공통 가이드는 그대로/);
-      assert.equal((await writes(p, 'guidelines')).length, 0, '취소하면 삭제 안 함');
-      p.once('dialog', (d) => d.accept());
-      await p.locator('.ca-ver button', { hasText: '삭제' }).click(); await p.waitForTimeout(400);
-      const w = await writes(p, 'guidelines'); assert.equal(w.length, 1); assert.equal(w[0].op, 'delete');
-      assert.equal((await writes(p, 'crm_settings')).filter((x) => String(x.payload?.key || '').startsWith('guide_brand')).length, 0, '브랜드 공통 건드리지 않음');
-      assert.equal(await p.locator('.ca-sname').inputValue(), '기본');
+      await openCamp(p, ARGS); await tab(p, '블로거 가이드'); const hist = p.locator('.ca-hpm .ca-old'), W = () => writes(p, 'guidelines'), sg = p.locator('.ca-panel:not([hidden]) textarea.ca-g.sm');
+      const say = async (l, ok) => { let m = ''; p.once('dialog', (d) => { m = d.message(); return ok ? d.accept() : d.dismiss(); }); await l.click(); await p.waitForTimeout(300); return m; }, del = (i) => hist.nth(i).locator('button', { hasText: '삭제' });
+      assert.deepEqual(await p.locator('.ca-ver button').allTextContents(), ['이전 버전', '버전 저장']);
+      const mid = await p.$$eval('.ca-ver > *', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })); assert.ok(Math.max(...mid) - Math.min(...mid) < 3, '한 줄 ' + mid); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200); const mm = await p.$$eval('.ca-ver > b, .ca-ver select, .ca-ver button', (l) => l.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; })); assert.ok(Math.max(...mm) - Math.min(...mm) < 3, '휴대폰도 한 줄 ' + mm); await p.setViewportSize({ width: 1360, height: 900 }); await p.waitForTimeout(200);
+      await p.locator('.ca-ver button', { hasText: '이전 버전' }).click(); await hist.first().waitFor(); assert.equal(await hist.count(), 2); assert.match(await hist.nth(0).innerText(), /지금 버전/); assert.deepEqual(await hist.nth(1).evaluate((e) => [getComputedStyle(e.querySelector('pre')).fontWeight, e.classList.contains('ca-hist')]), ['400', false], '본문은 보통 굵기 (이력 배지 스타일과 안 겹침)'); assert.deepEqual(await hist.nth(1).locator('button').allTextContents(), ['이 버전 불러오기', '삭제']);
+      assert.match(await say(del(1), false), /이전 버전을 삭제할까요/); assert.equal((await W()).length, 0, '취소하면 삭제 안 함');
+      // 권한이 없어 0줄이 지워지면 지운 척하지 않음
+      await p.evaluate(() => { const o = sb.from; window.__o = o; sb.from = (t) => (t === 'guidelines' ? { delete: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) } : o.call(sb, t)); });
+      await say(del(1), true); assert.equal(await hist.count(), 2); assert.match(await p.locator('body').innerText(), /삭제되지 않았습니다/); await p.evaluate(() => { sb.from = window.__o; });
+      assert.match(await say(del(0), true), /바로 전에 저장한 내용이 지금 버전/); let w = await W(); assert.deepEqual([w.length, w[0].op, w[0].filt.id], [1, 'delete', 'g3'], '그 줄만'); assert.equal(await sg.inputValue(), '휴무 옛 글'); assert.equal(await hist.count(), 1);
+      assert.match(await say(del(0), true), /목록에서 사라집니다/); assert.equal((await W())[1].filt.id, 'g2'); assert.equal(await p.locator('.ca-hpm').count(), 0); assert.equal(await p.locator('.ca-sname').inputValue(), '기본'); assert.equal(await sg.inputValue(), '기본 특이사항');
       assert.equal(await p.locator('.ca-sname option').count(), 2, "'기본' + '+ 새 버전'");
+      // 브랜드 공통: 지난 것만 지움, 지금 쓰는 공통은 그대로
+      await p.locator('.ca-panel:not([hidden]) button', { hasText: '이전 버전' }).last().click(); await hist.first().waitFor(); assert.equal(await hist.count(), 2); await say(del(0), true); assert.equal(await hist.count(), 1);
+      w = await writes(p, 'guide_history'); assert.deepEqual([w.length, w[0].op, w[0].filt.id], [1, 'delete', 'h2']); assert.equal((await writes(p, 'crm_settings')).filter((x) => String(x.payload?.key || '').startsWith('guide_brand')).length, 0, '브랜드 공통 건드리지 않음');
       assert.deepEqual(p.errors, []); await p.context().close();
     },
   },
