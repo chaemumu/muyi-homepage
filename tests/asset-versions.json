@@ -75,6 +75,10 @@
     "v": 1,
     "hash": "f7fe42004b810335"
   },
+  "assets/crm-widget.js": {
+    "v": 2,
+    "hash": "f45e9f61f7bd198d"
+  },
   "assets/lp.css": {
     "v": 3,
     "hash": "1624ce7612d17fab"
@@ -90,5 +94,9 @@
   "assets/muyi-track.js": {
     "v": 5,
     "hash": "1dde369e6c57696b"
+  },
+  "assets/widget/muyi-widget.js": {
+    "v": 1,
+    "hash": "ac0f3d3e931d3f18"
   }
 }
