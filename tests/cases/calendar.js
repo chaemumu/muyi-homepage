@@ -1080,6 +1080,27 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 스터디 메모: 모두에게 + 제목 스터디 + 분홍만 기본 양식 · 하나라도 다르면 없음 · 새 일정은 저장 · 있던 일정은 안 적으면 저장 안 함 · 지난 일정·적은 메모는 그대로',
+    async run({ browser, base }) {
+      const N = '[채원]\n\n[동환]\n\n[기림]\n\n[지호]', ST = N + '\n\n' + '-'.repeat(87) + '\n\n' + N, P = '#C026D3', it = (id, title, d, memo = null) => ({ id, title, memo, owner: 'u9', status: '기획', starts_on: d, ends_on: d });
+      const items0 = [it('a', '스터디', '2026-12-23'), it('b', '스터디', '2026-12-16'), it('c', '스터디', '2026-12-24', '준비물'), it('d', '스터디', '2026-12-25'), it('e', '스터디', '2026-12-26'), it('f', '스터디 준비', '2026-12-22')];
+      const set = { content_cal: { a: '모두', b: '모두', c: '모두', e: '모두', f: '모두' }, content_color: { a: P, b: P, c: P, d: P, e: '#16A34A', f: P }, content_done: {} };
+      const go = async (who) => { const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { ...who, content_items: items0.map((x) => ({ ...x })), crm_settings: Object.entries(set).map(([key, value]) => ({ key, value, updated_at: key })) } }); await p.waitForSelector('.ct-bar');
+        const pm = p.locator('.ct-pm'), mm = pm.locator('textarea'); return { p, pm, mm, items: () => writes(p, 'content_items'), save: async () => { await pm.locator('.btn.primary').click(); await p.waitForTimeout(600); }, close: async () => { await p.keyboard.press('Escape'); await p.waitForTimeout(300); },
+          open: async (d) => { await p.locator(`.ct-bar[title*="${d}"]`).first().click(); await mm.waitFor(); return mm.inputValue(); } }; };
+      const staff = async () => { const { p, pm, mm, items, save, close, open } = await go(AS('유기림'));
+        assert.equal(await open('2026-12-23'), ST); assert.ok(await mm.evaluate((e) => e.scrollHeight <= e.clientHeight + 1), '다 보임'); await pm.locator('.ct-ok').click(); await save(); assert.ok(!(await items()).some((w) => w.payload && w.payload.memo), '적지 않으면 양식은 저장 안 함');
+        await open('2026-12-23'); await mm.fill(ST.replace('[기림]', '[기림] 발표')); await save(); assert.equal((await items()).pop().payload.memo, ST.replace('[기림]', '[기림] 발표'));
+        for (const [d, v, why] of [['2026-12-16', '', '지난 기록'], ['2026-12-24', '준비물', '적은 메모'], ['2026-12-25', '', '모두에게 아님'], ['2026-12-26', '', '다른 색'], ['2026-12-22', '', '제목이 다름']]) { assert.equal(await open(d), v, why); await close(); }
+        assert.deepEqual(p.errors, []); await p.context().close(); };
+      const boss = async () => { const { p, pm, mm, items, save } = await go({ __rpc: { is_master: true }, admins: [{ user_id: 'u1', name: '대표' }] }); await p.locator('.ct-cals button', { hasText: '채원' }).click(); await p.waitForTimeout(500);
+        await p.locator('.cal-side .btn.primary').click(); await mm.waitFor(); const tt = pm.locator('input').first(), all = pm.locator('.ct-all'), pink = pm.locator('.ct-col[title="분홍"]'); await tt.fill('스터디'); await all.click(); assert.equal(await mm.inputValue(), '', '아직 분홍 아님'); await pink.click(); assert.equal(await mm.inputValue(), ST);
+        await all.click(); assert.equal(await mm.inputValue(), '', '모두에게를 끄면 지움'); await mm.fill('내 메모'); await all.click(); assert.equal(await mm.inputValue(), '내 메모', '적은 메모는 안 덮음'); await all.click(); await mm.fill(''); await all.click(); await save();
+        const w = (await items()).pop(); assert.deepEqual([w.op, [].concat(w.payload)[0].title, [].concat(w.payload)[0].memo], ['insert', '스터디', ST]); assert.deepEqual(p.errors, []); await p.context().close(); };
+      await Promise.all([staff(), boss()]);
+    },
+  },
+  {
     name: '캘린더 체크리스트 접기: 접고 펼치기 · 새로고침·다른 캘린더에서도 그대로 · 모두에게 일정은 달력에만',
     async run({ browser, base }) {
       const D = '2026-12-21', it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
