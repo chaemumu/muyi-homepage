@@ -213,7 +213,9 @@ module.exports = [
       assert.match(await page.textContent('#hero .rp'), /예시/); assert.match(await page.textContent('#diag .sec-p'), /예시입니다/);
       assert.deepEqual(await page.$$eval('#diag .sh-k b', (bs) => bs.map((b) => b.textContent)), ['01 노출력', '02 경쟁력', '03 전환력']);
       for (const v of Object.values(require('../../scripts/landings-data').VIEWS)) for (const t of v.sm) assert.match(t, /○○/, t);
-      for (const f of ['local-business.html', 'llms.txt']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /누수|30일 실행|경쟁사 3곳/, f);
+      const files = ['local-business.html', 'index.html', 'studio.html', 'llms.txt', ...fs.readdirSync(path.join(ROOT, 'insights')).filter((f) => f.endsWith('.html')).map((f) => 'insights/' + f)];
+      for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /누수 리포트|30일 (실행 )?체크리스트|경쟁사 3곳/, f);
+      assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'local-business.html'), 'utf8'), /누수|30일 실행/);
       await page.context().close();
     },
   },
