@@ -40,6 +40,7 @@
   const timeOf = (x) => { const v = x && x.id && times[x.id]; return v && v.s ? v : null; };
   const tmTxt = (x) => { const v = timeOf(x); return v ? v.s + (v.e ? '~' + v.e : '') : ''; };
   const shortT = (t) => (/:00$/.test(t) ? +t.slice(0, 2) + '시' : t); // 좁은 막대에서 제목이 덜 가리게: 14:00 → 14시
+  const IS_PHONE = () => document.documentElement.dataset.app === '1' && matchMedia('(max-width:720px)').matches; // 설치 앱(폰)에서만
   const bySt = (x) => timeOf(x)?.s || ''; // 같은 날은 시간 없는 일정 먼저, 그다음 이른 시간부터
   const markCat = () => (curCal() === BASE_CAL ? '' : (curKey() === TWO_KEYS[1] ? TWO_CAL : curKey()) + '/') + '전체'; // 칸 색·메모도 캘린더마다 따로 (기림 = 예전 그대로)
   const barColor = (x) => { if (!x.id) return CH_C[x.channel] || GRAY; const k = colKey(x); return k !== x.id ? colors[k] || SHARED_DEF : colors[x.id] || CH_C[x.channel] || GRAY; }; // 공유받은 일정(내 캘린더에서 본 것)은 처음엔 흰색 — 받은 사람이 자기 캘린더에서만 색을 골라 바꿈, 보낸 사람 색을 따라가지 않음
@@ -248,6 +249,7 @@
         markCell(c, { cal: 'content', cat: markCat(), day: d, color: 'var(--accent)', marks, noFill: true, onDbl: () => itemModal({ starts_on: d, ends_on: d }) });
         c.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.target.closest('.ct-bar, .mk-note, .mk-in')) return; e.preventDefault(); sel = { a: d, b: d }; grid.classList.add('dragging'); paintSel(); });
         c.addEventListener('pointerenter', () => { if (sel) { sel.b = d; paintSel(); } if (mv) { mv.to = d; paintMove(); } });
+        c.addEventListener('click', (e) => { if (IS_PHONE() && !S.ctSkip && !e.target.closest('.ct-bar, .mk-note, .mk-in')) daySheet(d); }); // 폰: 날짜를 누르면 그날 일정이 아래에서 올라옴 (PC는 그대로)
         row.append(c);
       });
       segs.forEach((g) => {
@@ -271,7 +273,7 @@
     const up = async () => {
       grid.classList.remove('dragging'); dropGhost();
       // 한 칸만 누름 = 아무 일 없음(두 번 클릭 = 등록), 여러 날을 끌면 = 등록 창
-      if (sel) { const [a, b] = [sel.a, sel.b].sort(); sel = null; paintSel(); if (a !== b) itemModal({ starts_on: a, ends_on: b }); return; }
+      if (sel) { const [a, b] = [sel.a, sel.b].sort(); sel = null; paintSel(); if (a !== b) { S.ctSkip = true; setTimeout(() => { S.ctSkip = false; }, 0); itemModal({ starts_on: a, ends_on: b }); } return; }
       if (mv) {
         const m = mv; mv = null; allCells().forEach((c) => c.classList.remove('pick'));
         const delta = m.to ? dayDiff(m.to, m.grab) : 0;
@@ -305,6 +307,17 @@
     document.removeEventListener('pointercancel', S.ctCancel || (() => {})); S.ctCancel = () => { dropGhost(); mv = null; sel = null; grid.classList.remove('dragging'); allCells().forEach((c) => c.classList.remove('pick')); }; document.addEventListener('pointercancel', S.ctCancel);
     document.removeEventListener('pointermove', S.ctMove || (() => {})); S.ctMove = moveStart; document.addEventListener('pointermove', moveStart);
     const grid = el('div', { className: 'ct-grid' }, [el('div', { className: 'ct-dows' }, dowRow()), ...weeks]);
+    // 폰 전용 (2026-12-31~): 날짜 탭 → 그날 일정 목록 시트 · 달력을 좌우로 쓸어 달 이동. 일정 계산·저장 코드는 그대로 (보기만 추가)
+    const daySheet = (d) => {
+      const list = data.filter((x) => !noDay(x) && x.starts_on <= d && x.ends_on >= d).sort((p, q) => bySt(p).localeCompare(bySt(q)));
+      const rows = list.length ? list.map((x) => { const b = el('button', { type: 'button', className: 'tl-c' + (isDone(x) ? ' done' : ''), onclick: () => { P.close(); itemModal(x); } }, [el('b', {}, rich(x.title)), el('small', { className: isLate(x) ? 'late' : '', text: [info(x, true, true), x.owner_name].filter(Boolean).join(' · ') })]); b.style.setProperty('--c', barColor(x)); return b; }) : [el('div', { className: 'cs-empty', text: '일정이 없습니다' })];
+      const add = canAdd() ? el('button', { className: 'btn primary', type: 'button', text: '+ 일정 추가', onclick: () => { P.close(); itemModal({ starts_on: d, ends_on: d }); } }) : null;
+      const P = popup(`${md(d)} (${DOW[dowOf(d)]})${d === today ? ' · 오늘' : ''}`, rows, [add, el('span', { className: 'sp' }), el('button', { className: 'btn ghost', type: 'button', text: '닫기', onclick: () => P.close() })].filter(Boolean));
+      P.layer.classList.add('ct-sheet-l'); P.layer.addEventListener('click', (e) => { if (e.target === P.layer) P.close(); });
+    };
+    let sx = 0, sy = 0;
+    grid.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    grid.addEventListener('touchend', (e) => { const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (!IS_PHONE() || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return; S.ctSkip = true; setTimeout(() => { S.ctSkip = false; }, 350); mbar.querySelectorAll('.icon-btn')[dx < 0 ? 1 : 0]?.click(); }, { passive: true });
     // 색 탭 = 타임라인: 날짜 순서로 위에서 아래로
     const dayName = (d) => `${md(d)} (${DOW[dowOf(d)]})`;
     const timeline = () => {
