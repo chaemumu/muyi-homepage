@@ -84,12 +84,16 @@
     "hash": "1624ce7612d17fab"
   },
   "assets/lp.js": {
-    "v": 2,
-    "hash": "9bc0ae33620f5512"
+    "v": 3,
+    "hash": "764083e23b5176a8"
   },
   "assets/muyi-monitor.js": {
     "v": 3,
     "hash": "a52402862dff8144"
+  },
+  "assets/muyi-privacy.js": {
+    "v": 2,
+    "hash": "ae88000c0ce9d227"
   },
   "assets/muyi-track.js": {
     "v": 5,

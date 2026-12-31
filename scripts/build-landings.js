@@ -9,7 +9,7 @@ const D = require('./landings-data');
 
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://www.muyi.co.kr';
-const V = { css: 3, js: 2, monitor: 3, track: 5 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
+const V = { css: 3, js: 3, monitor: 3, track: 5, privacy: 2 }; // /assets 캐시 버전 — 파일을 고치면 올리고 node scripts/asset-versions.js --write
 const WA = { local: '1ff7979f9735e70', main: '1ff79846bc86080' }; // 네이버 애널리틱스 사이트 ID
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -82,6 +82,7 @@ return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),
 </script>
 <script src="/assets/muyi-monitor.js?v=${V.monitor}"></script>
 <script src="/assets/muyi-track.js?v=${V.track}" defer></script>
+<script src="/assets/muyi-privacy.js?v=${V.privacy}" defer></script>
 <script src="/assets/lp.js?v=${V.js}" defer></script>
 </head>
 <body${light ? ' class="t-light"' : ''}>

@@ -208,6 +208,9 @@ UX:
 ### 페이지
 - 문의 폼이 있는 페이지: `index.html`, `public-sector.html`, `expo-event.html`, `local-business.html`, `studio.html`(영상 촬영 의뢰)
 - **페이지 통합(2026-12-22~)**: 업종별 랜딩 8개(`/local-business/<slug>`)·`/shortform-marketing`·`/case-studies` 삭제. 업종은 `/local-business?biz=`(fnb·cafe·franchise·clinic·beauty·fitness·pro·edu) 한 페이지에서 보여 줌 — 내용 `scripts/landings-data.js`(`INDUSTRIES`·`VIEWS`·`CLIENTS`) → `node scripts/build-landings.js`가 `local-business.html`의 `<!-- biz:start -->` 구간을 씀. 옛 주소는 vercel.json 301(업종 → `?biz=`, 숏폼 → `/studio`, 사례 → `/#cases` = 메인 서비스별 사례 화면). 업종별 별도 페이지를 다시 만들지 말 것
+- **메인 3D 안전장치(2026-12-31~)**: GSAP·Three.js는 `/assets/vendor/`(버전 고정, 자체 서버). 문의 폼 스크립트는 3D 코드보다 **앞의 별도 `<script>`** — 다시 합치지 말 것. 3D 파일 차단·WebGL 꺼짐·오류·5초 지연이면 `html.no-3d` + 모바일과 같은 세로 스크롤 화면(`NO3D`·`muyiStatic`). 확인 = `tests/cases/leadform.js`
+- **개인정보처리방침 원본 = `assets/muyi-privacy.js` 한 곳**(메인·로컬·스튜디오·칼럼 공용, 2026-12-31~). 수집 항목·보내는 곳이 바뀌면 같이 고칠 것. 메타 제공은 **선택 동의**(`f-meta`, 기본 해제): 동의한 문의만 픽셀 Lead·CAPI 전송(`consents.meta`, `contact`는 false면 안 보냄)
+- '통화 없이 리포트만' = 받을 방법(문자·카카오톡/이메일)을 묻고 "영업일 기준 2일 안" 안내. message 맨 앞 `[통화 없이 리포트만 요청] [받을 방법: …]`
 - 업종별 가이드(2026-11-27~, GEO·AEO용 — ai-visibility '추천' 질문 대응): `local-business` `#guide` 섹션(업종 탭, 주소 `#guide-<slug>`: restaurant·cafe·hair-salon·clinic·pilates·academy·franchise·naver-place) + `local-business` `#studio`(무이 스튜디오 영상 촬영: 촬영 종류·시작가·영상·FAQ + Service JSON-LD, 2026-11-27~, 내용 `STUDIO`). 영상 비용은 `/studio#kinds`. 가격은 시작가만 공개(숏폼 올인원 29.7만 · 브랜드 홍보영상 198만(둘 다 VAT 포함, 2026-12-22~)부터. 광고 영상·행사 스케치는 구성 재정비 중이라 가격·상품으로 쓰지 않음), 나머지는 '상담 후 안내'. **생성 구간**(`<!-- guide:… -->`): 내용은 `scripts/guides-data.js` → `node scripts/build-guides.js`(구간·FAQPage JSON-LD의 `#faq-g-` 질문만 다시 씀, 이미 있는 질문은 건너뜀). [무료 진단 신청] = 그 페이지 폼으로 이동 + 업종 버튼 선택. 공개된 사실·가격만 쓸 것(지어낸 수치 금지)
 - 칼럼 업종 분류(2026-12-21~): `landings-data.js` `ARTICLES[].tags`(키 = `TOPICS`) → `/insights` 업종 필터 + `local-business`(?biz=)·메인 문의 아래 '최신 칼럼 3개' 카드. 손으로 쓰는 두 페이지는 `<!-- insights:start -->` 구간만 `build-landings.js`가 씀. 규칙 `docs/weekly-column.md`
 - B2B 페이지(`b2b-marketing`)는 2026-12-03 삭제 → `/b2b-marketing`·`/enterprise`는 메인(/)으로 301. "엔터프라이즈" = 메인 페이지
@@ -258,7 +261,7 @@ UX:
 - AI 노출 모니터링(`assets/crm-ai.js`, 사이드바 관리 > AI 노출): Edge Function `ai-visibility`가 질문(`crm_settings 'ai_vis_questions'`)을 웹 검색 켠 ChatGPT·Gemini·Claude에 던져 '무이' 언급 여부·순위·인용 URL을 `ai_visibility`에 저장(RLS 읽기 `is_admin()`, 쓰기는 함수만). 모델·언급 정규식 `crm_settings 'ai_vis_config'`
   pg_cron 매주 월 KST 07:30 openai · 07:40 gemini · 07:50 claude → 08:10 `{report:true}` 마스터에게 카카오워크 1:1. 인증 = 헤더 `x-ai-vis-key`(`ai_vis_secret` 'cron', 서비스 역할만 읽음) 또는 관리자 로그인([지금 실행]). Secret `OPENAI_API_KEY`·`GEMINI_API_KEY` 없으면 그 엔진은 건너뜀
 - `naver-place`: 네이버 지도 URL → 업체명·주소·전화·업종 (관리자만, 저장 안 함)
-- 기타: `expo-gate`, `expo-copy`, `call-dispatch`(AI 1차 통화, 매분), `retell-webhook`, `capi-purchase`, `notify-assign`(담당 배정 1:1 알림), `daily-digest`(아침 요약 1:1), `meta-spend`
+- 기타: `expo-gate`, `expo-copy`, `call-dispatch`(AI 1차 통화 — **2026-12-31 기능 중단**, `contact`가 더는 예약하지 않음), `retell-webhook`, `capi-purchase`, `notify-assign`(담당 배정 1:1 알림), `daily-digest`(아침 요약 1:1), `meta-spend`
 - `push-crm`: 옛 CRM 연동, 410 비활성 — 대시보드에서 삭제 대상
 
 ### 코드 지도 (어디를 고치나 — 먼저 여기서 찾고, 파일은 그 함수 주변만 읽을 것)

@@ -5,6 +5,18 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GMHE5GQDBV"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GMHE5GQDBV');gtag('config','AW-11170573795');
 window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_B2B_LABEL='';window.MUYI_GADS_CONTACT_LABEL='l6LICKLijs8dEOPbxc4p';/* 구글 광고 전환 라벨: B2B 문의 · 전화·카톡 클릭 — 비어 있으면 안 보냄 */</script>
+<!-- Meta Pixel (PageView만. Lead는 접수 성공 + 선택 동의 때만) · 광고 유입 정보(UTM·클릭ID)를 세션에 저장해 문의와 함께 보냄 — local-business와 같은 규칙 -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1587710412407596');fbq('track','PageView');
+(function(){var UTM=['utm_source','utm_medium','utm_campaign','utm_content','utm_term'],q=new URLSearchParams(location.search),a={},hit=false;
+UTM.concat(['fbclid','gclid']).forEach(function(k){var v=q.get(k);if(v){a[k]=v;hit=true;}});
+if(hit){a.landed_at=Date.now();try{sessionStorage.setItem('muyi_attr',JSON.stringify(a));}catch(e){}}
+function ck(n){try{var m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):null;}catch(e){return null;}}
+window.muyiAttribution=function(){var s=a;if(!hit){try{s=JSON.parse(sessionStorage.getItem('muyi_attr')||'{}');}catch(e){s={};}}
+var utm={};UTM.forEach(function(k){if(s[k])utm[k]=s[k];});
+return {utm:utm,click:{fbclid:s.fbclid||null,gclid:s.gclid||null,fbp:ck('_fbp'),fbc:ck('_fbc')||(s.fbclid?'fb.1.'+s.landed_at+'.'+s.fbclid:null)}};};})();
+</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"><meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="facebook-domain-verification" content="zoafqvv7wnbt9r22ssh1773aowtxiz" />
 <title>마케팅 대행사 muyi | B2B·B2C 브랜드 전략 · 퍼포먼스 마케팅</title>
@@ -35,7 +47,6 @@ window.MUYI_GADS_ID='AW-11170573795';window.MUYI_GADS_B2B_LABEL='';window.MUYI_G
 <link rel="manifest" href="/site.webmanifest?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Noto+Sans+KR:wght@400;500;700;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
@@ -466,6 +477,27 @@ body.on-hover #cur-r{width:44px;height:44px;border:1.5px solid var(--c-brand);ba
 body.on-off #cur-r{border:1.5px dashed rgba(10,10,26,.3);background:none}
 body.cur-down #cur-r{width:34px;height:34px}
 body.on-text #cur-d,body.on-text #cur-r,body.cur-out #cur-d,body.cur-out #cur-r{opacity:0}
+
+/* 3D를 못 쓰는 환경: 모바일과 같은 세로 스크롤 화면을 PC 폭에 맞춤. 등장 효과로 숨겨 둔 글자는 처음부터 보이게 */
+html.no-3d,html.no-3d body{scroll-snap-type:none;cursor:auto}
+html.no-3d #cur-d,html.no-3d #cur-r{display:none}
+html.no-3d .prob-eye,html.no-3d .prob-title,html.no-3d .prob-sub,html.no-3d .prob-card,html.no-3d .prob-cta,html.no-3d .orbit-nav,html.no-3d .orbit-skip,html.no-3d .cli-hd,html.no-3d .svc-item{opacity:1;transform:none}
+
+@media(min-width:768px){
+  html.no-3d #nav{padding:.4rem 2.8rem}
+  html.no-3d .logo-img{height:96px}
+  html.no-3d body #p-hero{padding-top:110px;padding-bottom:5.5rem}
+  html.no-3d .h-title{font-size:clamp(2.6rem,min(6vw,9vh),6rem);line-height:1.06}
+  html.no-3d body .scroll-hint{display:none}
+  html.no-3d body #p-prob{min-height:auto;padding-bottom:4rem}
+  html.no-3d body #p-svc{position:relative;inset:auto;min-height:640px;padding:0}
+  html.no-3d .svc-list{padding-top:4rem;padding-bottom:4rem}
+  html.no-3d .svc-detail{padding:1rem 0 1.4rem;border-bottom:1px solid rgba(10,10,26,.08);font:400 .94rem/1.7 'Noto Sans KR','DM Sans',sans-serif;color:#0a0a1a;word-break:keep-all}
+  html.no-3d .svc-detail[hidden]{display:none}
+  html.no-3d .svc-d-lb{margin-top:.9rem;font-weight:700;color:var(--c-brand)}
+  html.no-3d .svc-d-name{font-weight:700}
+  html.no-3d .svc-d-cta{margin-top:1rem}
+}
 
 /* LOADER */
 #loader{position:fixed;inset:0;z-index:1000;background:#ffffff;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;transition:opacity .6s ease,visibility .6s ease;overflow:hidden}
@@ -1042,6 +1074,10 @@ body:not(.scroll-mode) #p-ct{position:absolute;inset:0;margin:0 auto;align-conte
 .ct-form-meta .ct-req-note{margin:0}
 .ct-form-note{display:inline-flex;align-items:center;gap:.3rem;margin:0 0 0 auto;font:600 .72rem/1.4 'Noto Sans KR','DM Sans',sans-serif;color:var(--c-brand);white-space:nowrap}
 .ct-form-note svg{width:13px;height:13px}
+.ct-pv{margin:.6rem 0 0;font:500 .76rem/1.55 'Noto Sans KR','DM Sans',sans-serif;color:rgba(10,10,26,.66);word-break:keep-all}
+.ct-pv button{background:none;border:0;padding:0;font:inherit;color:var(--c-brand);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.ct-pv-ck{display:flex;align-items:flex-start;gap:.55rem;cursor:pointer}
+.ct-pv-ck input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--c-brand);cursor:pointer}
 .ct-stats{display:flex;align-items:center;flex-wrap:wrap;gap:.9rem 1.6rem;padding-bottom:.5rem;margin-top:auto}
 .ct-stats-sep{width:1px;height:2.6rem;align-self:center;background:rgba(10,10,26,.14)}
 .ct-creds{margin-top:clamp(1rem,2.4vh,1.6rem)}
@@ -1459,6 +1495,7 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
 <script src="/assets/muyi-monitor.js?v=3"></script>
 <script>window.MUYI_NAVER_WA='1ff79846bc86080';window.MUYI_CLARITY_ID='znk8kp92ug';/* 네이버 애널리틱스: 엔터프라이즈(메인) 사이트 */</script>
 <script src="/assets/muyi-track.js?v=5" defer></script>
+<script src="/assets/muyi-privacy.js?v=2" defer></script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -2155,6 +2192,8 @@ select.fi:focus{border-color:rgba(30,16,199,.6);background:#eef1ff}
           <div class="fg"><label class="fl" for="f-email">이메일</label><input class="fi" id="f-email" type="email" name="email" placeholder="hello@brand.com" autocomplete="email"></div>
         </div>
         <div class="fg"><label class="fl" for="f-msg">프로젝트 내용</label><textarea class="ft" id="f-msg" name="message" placeholder="현재 상황이나 필요한 부분을 간단히 알려주세요"></textarea></div>
+        <p class="ct-pv">문의 답변을 위해 입력하신 내용을 접수일부터 1년간 보관합니다. <button type="button" onclick="openLegalModal('privacy')">개인정보처리방침</button></p>
+        <label class="ct-pv ct-pv-ck"><input type="checkbox" name="meta" id="f-meta"><span>(선택) 광고 성과 측정을 위해 암호화한 연락처와 접속 정보를 Meta에 제공하는 데 동의합니다.</span></label>
       </div>
 
       <div class="ct-step" data-step="3">
@@ -2292,9 +2331,366 @@ html.lp-only #insights{display:none!important}
 <button class="float-cta" id="float-cta" onclick="window._go('ct')">무료 진단 받기 <span class="h-arr"></span></button>
 </div><!-- /ui -->
 
-<!-- GSAP·Three.js: 첫 화면 렌더를 막지 않도록 본문 끝에서 로드 (실행 순서는 메인 스크립트 직전 유지) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- 안전장치: 3D·움직임 파일이 막히거나 늦거나 오류가 나도 흰 화면 대신 세로 스크롤 화면 + 문의 폼이 나오게 (3D 코드보다 먼저) -->
+<script>
+(function(){
+  function go(id){var el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+  window.S={SVC:'svc',CT:'ct'};
+  window.goto=window._go=function(s){go('p-'+s);};
+  window.muyiStatic=function(){
+    if(window.MUYI_READY||window.MUYI_STATIC)return;
+    window.MUYI_STATIC=true;
+    window.S={SVC:'svc',CT:'ct'};window.goto=window._go=function(s){go('p-'+s);};
+    document.documentElement.classList.add('scroll-mode','no-3d');document.body.classList.add('scroll-mode');
+    document.getElementById('nav').classList.add('nav-dark');
+    document.getElementById('loader').classList.add('out');
+    document.querySelectorAll('.cnt[data-to],.ct-stat-num').forEach(function(el){
+      el.textContent=Number(el.getAttribute('data-to')||el.getAttribute('data-target')).toLocaleString();el._counted=true;
+    });
+    if(location.hash==='#contact')go('p-ct');else if(location.hash==='#cases')go('p-svc');
+  };
+  document.addEventListener('click',function(e){
+    if(!window.MUYI_STATIC||window.MUYI_READY)return;
+    var b=e.target.closest('#enter-btn,#ct-nav,#explore-btn,#logo-btn,[data-go]');if(!b)return;
+    go(b.id==='logo-btn'?'p-hero':b.id==='explore-btn'?'p-prob':b.getAttribute('data-go')&&b.getAttribute('data-go')!=='contact'?'p-svc':'p-ct');
+  });
+  setTimeout(window.muyiStatic,5000);
+})();
+</script>
+<!-- 문의 폼: 3D 코드와 따로 실행 (3D가 멈춰도 접수됨) -->
+<script>
+// ── FORM ──
+
+// Phone auto-formatting: 000-0000-0000
+(function(){
+  var phoneInput=document.querySelector('[name=phone]');
+  if(!phoneInput)return;
+  phoneInput.addEventListener('input',function(){
+    var v=this.value.replace(/[^0-9]/g,'');
+    if(v.length<=3){this.value=v;}
+    else if(v.length<=7){this.value=v.slice(0,3)+'-'+v.slice(3);}
+    else{this.value=v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7,11);}
+  });
+})();
+
+// 성공 팝업
+function showSuccessPopup(name){
+  var overlay=document.createElement('div');
+  overlay.id='muyi-success-overlay';
+  overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:rgba(10,10,26,.55);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s';
+
+  var box=document.createElement('div');
+  box.style.cssText='background:#fff;border-radius:24px;padding:3rem 2.5rem 2.5rem;max-width:420px;width:100%;text-align:center;box-shadow:0 32px 80px rgba(10,10,26,.22);transform:translateY(24px) scale(.96);transition:transform .4s cubic-bezier(.34,1.56,.64,1)';
+
+  var icon=document.createElement('div');
+  icon.style.cssText='width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#1E10C7,#5B4DFF);display:flex;align-items:center;justify-content:center;margin:0 auto 1.6rem;font-size:2rem;color:#fff;box-shadow:0 8px 32px rgba(30,16,199,.3)';
+  icon.textContent='✓';
+
+  var ttl=document.createElement('h3');
+  ttl.style.cssText='font-family:Syne,"Noto Sans KR",sans-serif;font-size:1.5rem;font-weight:800;color:#0a0a1a;margin-bottom:.6rem;letter-spacing:-.03em';
+  ttl.textContent='문의가 접수되었습니다';
+
+  var sub=document.createElement('p');
+  sub.style.cssText='font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.92rem;color:rgba(10,10,26,.55);line-height:1.7;margin-bottom:2rem';
+  sub.innerHTML=(name?'<strong style="color:#1E10C7">'+name+'</strong>님, ':'')+'남겨주신 내용을 검토한 뒤 영업일 기준 24시간 이내 담당자가 연락드리겠습니다.<br>빠른 상담이 필요하시면 채널톡으로도 문의하실 수 있습니다.';
+
+  var btnWrap=document.createElement('div');
+  btnWrap.style.cssText='display:flex;flex-direction:column;gap:.75rem';
+
+  var chatBtn=document.createElement('button');
+  chatBtn.style.cssText='width:100%;padding:1rem;border-radius:12px;background:#1E10C7;color:#fff;border:none;cursor:pointer;font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.95rem;font-weight:700;transition:background .2s';
+  chatBtn.textContent='채널톡으로 문의하기';
+  chatBtn.onmouseenter=function(){this.style.background='#3428F0';};
+  chatBtn.onmouseleave=function(){this.style.background='#1E10C7';};
+  chatBtn.onclick=function(){
+    document.body.removeChild(overlay);
+    if(window.ChannelIO)ChannelIO('openChat');
+  };
+
+  var closeBtn=document.createElement('button');
+  closeBtn.style.cssText='width:100%;padding:.85rem;border-radius:12px;background:transparent;color:rgba(10,10,26,.45);border:1px solid rgba(10,10,26,.12);cursor:pointer;font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.88rem;transition:all .2s';
+  closeBtn.textContent='닫기';
+  closeBtn.onmouseenter=function(){this.style.background='rgba(10,10,26,.04)';};
+  closeBtn.onmouseleave=function(){this.style.background='transparent';};
+  closeBtn.onclick=function(){
+    overlay.style.opacity='0';
+    setTimeout(function(){if(overlay.parentNode)document.body.removeChild(overlay);},300);
+  };
+
+  btnWrap.appendChild(chatBtn);
+  btnWrap.appendChild(closeBtn);
+  box.appendChild(icon);box.appendChild(ttl);box.appendChild(sub);box.appendChild(btnWrap);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+
+  // 애니메이션 진입
+  requestAnimationFrame(function(){
+    overlay.style.opacity='1';
+    box.style.transform='translateY(0) scale(1)';
+  });
+
+  // 오버레이 클릭으로 닫기
+  overlay.addEventListener('click',function(e){
+    if(e.target===overlay)closeBtn.onclick();
+  });
+}
+
+// Form 유효성 검사 헬퍼
+function validateField(el,ok){
+  if(ok){el.classList.remove('invalid');}else{el.classList.add('invalid');}
+  return ok;
+}
+function showFormMsg(st,msg,type,autoClear){
+  st.textContent=msg;
+  st.className='fst '+(type==='ok'?'ok':'err');
+  if(autoClear)setTimeout(function(){st.textContent='';st.className='fst';},autoClear);
+}
+
+// CLIENTS — 분야 카드에 마우스를 올리면 그 분야 로고만 불이 켜진다
+(function(){
+  var rows=document.querySelector('.cl-rows');if(!rows)return;
+  var cards=document.querySelectorAll('.cli-case[data-cat]'),logos=rows.querySelectorAll('.cl-i');
+  var touch=window.matchMedia('(hover:none)').matches;
+  function light(cat){
+    rows.classList.toggle('is-filter',!!cat);
+    logos.forEach(function(l){l.classList.toggle('on',l.getAttribute('data-cat')===cat);});
+    cards.forEach(function(c){c.classList.toggle('on',c.getAttribute('data-cat')===cat);});
+  }
+  cards.forEach(function(c){
+    var cat=c.getAttribute('data-cat');
+    c.addEventListener('mouseenter',function(){if(!touch)light(cat);});
+    c.addEventListener('mouseleave',function(){if(!touch)light(null);});
+    /* 터치는 focus가 click보다 먼저 와서 켜자마자 꺼짐 → click으로만 켜고 끈다 */
+    c.addEventListener('focus',function(){if(!touch)light(cat);});
+    c.addEventListener('blur',function(){if(!touch)light(null);});
+    c.addEventListener('click',function(){if(touch)light(c.classList.contains('on')?null:cat);});
+  });
+  /* 광고 업종별 랜딩: ?cat=fnb|corp|gov|expo → 그 분야 로고를 켠 채로 시작 */
+  var c0=new URLSearchParams(location.search).get('cat');
+  if(c0&&document.querySelector('.cli-case[data-cat="'+c0.replace(/[^a-z]/g,'')+'"]'))light(c0.replace(/[^a-z]/g,''));
+})();
+
+// CONTACT — 스텝 폼 (문의종류 다중선택 → 담당자정보, 여기서 바로 제출 가능 → 기간·예산·첨부는 선택)
+(function(){
+  var form=document.getElementById('form');
+  if(!form)return;
+  var steps=Array.from(form.querySelectorAll('.ct-step'));
+  var stepper=document.querySelectorAll('#ctStepper li'),typeCount=document.getElementById('ctTypeCount');
+  var prevBtn=document.getElementById('ctPrev'),nextBtn=document.getElementById('ctNext'),subBtn=document.getElementById('sbtn'),moreBtn=document.getElementById('ctMore');
+  var fst=document.getElementById('fst');
+  var cur=1;
+  var reqNote=document.getElementById('ctReqNote');
+  var selectedTypes=[],selectedDur='',selectedBud='';
+
+  function stepValid(n){
+    if(n===1)return selectedTypes.length>0;
+    if(n===2){
+      var nm=form.querySelector('[name=name]').value.trim(),ph=form.querySelector('[name=phone]').value.replace(/[^0-9]/g,''),em=form.querySelector('[name=email]').value.trim();
+      return nm.length>0&&ph.length>=10&&(!em||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em));
+    }
+    return true;
+  }
+  function refreshNext(){
+    nextBtn.innerHTML='다음 <i>→</i>';
+    var ok=stepValid(cur);
+    nextBtn.classList.toggle('is-off',!ok);
+    nextBtn.setAttribute('aria-disabled',ok?'false':'true');
+    typeCount.textContent=selectedTypes.length?selectedTypes.length+'개 선택됨':'';
+  }
+  function showStep(n){
+    cur=n;
+    steps.forEach(function(s){s.classList.toggle('is-act',parseInt(s.dataset.step,10)===n);});
+    stepper.forEach(function(li){
+      var k=parseInt(li.getAttribute('data-s'),10);
+      li.classList.toggle('is-cur',k===n);
+      li.classList.toggle('is-done',k<n);
+      if(k===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
+    });
+    prevBtn.hidden=n===1;
+    if(reqNote)reqNote.style.visibility=n===2?'visible':'hidden';
+    nextBtn.style.display=n===1?'flex':'none';
+    subBtn.style.display=n===1?'none':'block';
+    moreBtn.hidden=n!==2;
+    fst.className='fst';fst.textContent='';
+    refreshNext();
+    if(n===2){var f=form.querySelector('[name=name]');if(f&&!f.value)setTimeout(function(){f.focus({preventScroll:true});},350);}
+  }
+  stepper.forEach(function(li){
+    li.querySelector('button').addEventListener('click',function(){
+      var k=parseInt(li.getAttribute('data-s'),10);
+      if(k<cur)showStep(k);
+    });
+  });
+  ['name','phone','email'].forEach(function(nm){
+    var el=form.querySelector('[name='+nm+']');if(el)el.addEventListener('input',refreshNext);
+  });
+
+  function toggleMulti(btn,list){
+    var v=btn.dataset.val;var i=list.indexOf(v);
+    if(i>=0){list.splice(i,1);btn.classList.remove('sel');}
+    else{list.push(v);btn.classList.add('sel');}
+  }
+  function selectSingle(btn,grid){
+    grid.querySelectorAll('.ct-chip-b').forEach(function(b){b.classList.remove('sel');});
+    btn.classList.add('sel');
+    return btn.dataset.val;
+  }
+  /* 선택 항목: 다시 누르면 해제 */
+  function pickOptional(btn,grid){
+    if(btn.classList.contains('sel')){btn.classList.remove('sel');return '';}
+    return selectSingle(btn,grid);
+  }
+
+  var typeGrid=document.getElementById('ctTypeGrid');
+  typeGrid.addEventListener('click',function(e){
+    var b=e.target.closest('.ct-chip-b');if(!b)return;
+    toggleMulti(b,selectedTypes);
+    refreshNext();
+  });
+  var durGrid=document.getElementById('ctDurGrid');
+  durGrid.addEventListener('click',function(e){
+    var b=e.target.closest('.ct-chip-b');if(!b)return;
+    selectedDur=pickOptional(b,durGrid);
+  });
+  var budGrid=document.getElementById('ctBudGrid');
+  budGrid.addEventListener('click',function(e){
+    var b=e.target.closest('.ct-chip-b');if(!b)return;
+    selectedBud=pickOptional(b,budGrid);
+  });
+
+  // 첨부파일 (선택, 최대 5개 · 총 10MB)
+  var fileInput=document.getElementById('f-file'),fileList=document.getElementById('ctFileList');
+  var ALLOWED_EXT=['png','jpg','jpeg','gif','pptx','xlsx','doc','docx','hwp','mp4'];
+  var MAX_TOTAL=10*1024*1024,MAX_FILES=5;
+  var pickedFiles=[];
+
+  function fmtSize(b){return b<1024*1024?Math.round(b/1024)+'KB':(b/1024/1024).toFixed(1)+'MB';}
+  function totalSize(){return pickedFiles.reduce(function(s,f){return s+f.size;},0);}
+  function renderFiles(){
+    fileList.innerHTML='';
+    pickedFiles.forEach(function(f,i){
+      var li=document.createElement('li');li.className='ct-file-item';
+      var nameSpan=document.createElement('span');nameSpan.textContent=f.name;
+      var sizeB=document.createElement('b');sizeB.textContent=fmtSize(f.size);
+      var rm=document.createElement('button');rm.type='button';rm.className='ct-file-rm';rm.setAttribute('aria-label','삭제');rm.textContent='×';
+      rm.onclick=function(){pickedFiles.splice(i,1);renderFiles();};
+      li.appendChild(nameSpan);li.appendChild(sizeB);li.appendChild(rm);
+      fileList.appendChild(li);
+    });
+  }
+  fileInput.addEventListener('change',function(){
+    var picked=Array.from(fileInput.files);
+    fileInput.value='';
+    for(var i=0;i<picked.length;i++){
+      var f=picked[i];
+      var ext=(f.name.split('.').pop()||'').toLowerCase();
+      if(ALLOWED_EXT.indexOf(ext)<0){showFormMsg(fst,f.name+'은(는) 지원하지 않는 형식입니다.','err',4000);continue;}
+      if(pickedFiles.length>=MAX_FILES){showFormMsg(fst,'첨부파일은 최대 '+MAX_FILES+'개까지 가능합니다.','err',4000);break;}
+      if(totalSize()+f.size>MAX_TOTAL){showFormMsg(fst,'첨부파일 총 용량은 10MB를 넘을 수 없습니다.','err',4000);continue;}
+      pickedFiles.push(f);
+    }
+    renderFiles();
+  });
+
+  prevBtn.addEventListener('click',function(){if(cur>1)showStep(cur-1);});
+  nextBtn.addEventListener('click',function(){
+    if(cur===1&&!selectedTypes.length){showFormMsg(fst,'문의 종류를 하나 이상 선택해주세요.','err',3000);return;}
+    showStep(2);
+  });
+  /* 담당자 정보 확인: 틀린 칸을 표시하고 false */
+  function checkContact(){
+    var nameEl=form.querySelector('[name=name]'),phoneEl=form.querySelector('[name=phone]'),emailEl=form.querySelector('[name=email]');
+    var okName=validateField(nameEl,nameEl.value.trim().length>0);
+    var okPhone=validateField(phoneEl,phoneEl.value.replace(/[^0-9]/g,'').length>=10);
+    var okEmail=validateField(emailEl,!emailEl.value||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value));
+    if(okName&&okPhone&&okEmail)return true;
+    showFormMsg(fst,!okName?'담당자 성함을 입력해주세요.':!okPhone?'연락처를 정확히 입력해주세요.':'이메일 주소를 확인해주세요.','err',3000);
+    return false;
+  }
+  moreBtn.addEventListener('click',function(){if(checkContact())showStep(3);});
+
+  // Supabase Storage 업로드 (비공개 attachments 버킷, anon은 업로드만 가능)
+  var ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhY3loYW51d3VpemN4d29nZ2VuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTI2NDgsImV4cCI6MjA5MTI4ODY0OH0.oe39KUtwr-mZ4OsqWQT6Y3USpigQpD825IM14mIFEaY';
+  function uploadFile(f){
+    var ext=(f.name.split('.').pop()||'bin').toLowerCase();
+    var path='contact/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    return fetch('https://pacyhanuwuizcxwoggen.supabase.co/storage/v1/object/attachments/'+path,{
+      method:'POST',
+      headers:{'apikey':ANON_KEY,'Authorization':'Bearer '+ANON_KEY,'Content-Type':f.type||'application/octet-stream'},
+      body:f
+    }).then(function(r){
+      if(!r.ok)throw new Error('upload fail');
+      return {path:path,name:f.name,size:f.size};
+    });
+  }
+
+  /* 접수 후: 입력을 모두 비우고 첫 단계로 (같은 문의 재전송 방지, 새 문의는 바로 가능) */
+  function resetForm(){
+    form.reset();
+    selectedTypes=[];selectedDur='';selectedBud='';pickedFiles=[];renderFiles();
+    form.querySelectorAll('.ct-chip-b.sel').forEach(function(b){b.classList.remove('sel');});
+    form.querySelectorAll('.invalid').forEach(function(el){el.classList.remove('invalid');});
+    subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
+    showStep(1);
+  }
+
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(subBtn.disabled)return;
+    if(!selectedTypes.length){showStep(1);showFormMsg(fst,'문의 종류를 하나 이상 선택해주세요.','err',3000);return;}
+    if(!stepValid(2)){if(cur!==2)showStep(2);checkContact();return;}
+    var nameEl=form.querySelector('[name=name]'),phoneEl=form.querySelector('[name=phone]'),emailEl=form.querySelector('[name=email]'),orgEl=form.querySelector('[name=company]'),msgEl=form.querySelector('[name=message]');
+    var name=nameEl.value.trim(),phone=phoneEl.value.trim(),email=emailEl.value.trim(),org=orgEl.value.trim(),message=msgEl.value.trim();
+    var typeStr=selectedTypes.join(', ');
+
+    subBtn.disabled=true;subBtn.querySelector('span').textContent='전송 중...';
+    fst.className='fst';fst.textContent='';
+
+    var metaOk=form.querySelector('[name=meta]').checked; /* 선택 동의: 동의한 문의만 메타로 (브라우저·서버 모두) */
+    var eventId='ix-'+Date.now()+'-'+Math.random().toString(36).slice(2,8); /* 픽셀·CAPI·구글 광고 중복 집계 방지 */
+    var attr=window.muyiAttribution?window.muyiAttribution():{};
+
+    Promise.all(pickedFiles.map(uploadFile))
+      .then(function(uploaded){
+        return fetch('https://pacyhanuwuizcxwoggen.supabase.co/functions/v1/contact',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','apikey':ANON_KEY},
+          body:JSON.stringify({
+            name:name,phone:phone,email:email||undefined,company:org||undefined,message:message,
+            type:typeStr,duration:selectedDur||undefined,budget:selectedBud||undefined,
+            source:'index-b2b-contact',files:uploaded,
+            event_id:eventId,page_url:location.href,utm:attr.utm,click:attr.click,consents:{meta:metaOk}
+          })
+        });
+      })
+      .then(function(r){
+        if(!r.ok)throw new Error('fail');
+        try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
+        try{trackEvent('generate_lead',{event_category:'form',method:'index-b2b-contact'});if(window.MUYI_GADS_B2B_LABEL)trackEvent('conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_B2B_LABEL,transaction_id:eventId});}catch(_){} /* GA4 리드 + 구글 광고 B2B 전환 */
+        try{if(metaOk&&window.fbq)fbq('track','Lead',{content_name:'index-b2b-contact'},{eventID:eventId});}catch(_){}
+        /* 채널톡: 접수된 뒤 문의 종류만 (이름·연락처·내용은 보내지 않음) */
+        try{if(window.ChannelIO)ChannelIO('track','lead_submit',{inquiry_type:typeStr});trackEvent('lead_submit',{inquiry_type:typeStr});}catch(_){}
+        resetForm();
+        showSuccessPopup(name);
+      })
+      .catch(function(){
+        subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
+        showFormMsg(fst,'전송에 실패했습니다. info@muyi.co.kr로 직접 문의해주세요.','err',6000);
+      });
+  });
+
+  showStep(1);
+})();
+
+// Remove invalid state on input
+document.querySelectorAll('.fi,.ft').forEach(function(el){
+  el.addEventListener('input',function(){this.classList.remove('invalid');});
+});
+</script>
+
+<!-- GSAP·Three.js(자체 서버, 버전 고정): 첫 화면 렌더를 막지 않도록 본문 끝에서 로드 -->
+<script src="/assets/vendor/gsap-3.12.2.min.js"></script>
+<script src="/assets/vendor/three-r128.min.js"></script>
 <script>
 /* =========================================
    muyi — Brand Growth Experience
@@ -2303,7 +2699,18 @@ html.lp-only #insights{display:none!important}
    ========================================= */
 
 // ── THREE SETUP ──
-var R = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:false});
+/* 3D를 못 쓰는 환경(파일 차단·WebGL 꺼짐) → 아무 일도 안 하는 빈 객체로 바꾸고 모바일과 같은 세로 스크롤 화면으로 */
+function inert(){
+  return new Proxy(function(){},{
+    get:function(t,k){if(k===Symbol.toPrimitive)return function(){return 0;};if(k===Symbol.iterator||k==='then')return undefined;return k in t&&k!=='name'&&k!=='length'?t[k]:(t[k]=inert());},
+    set:function(t,k,v){t[k]=v;return true;},apply:function(){return inert();},construct:function(){return inert();}
+  });
+}
+var NO3D=!!window.MUYI_STATIC||!window.THREE||!window.gsap,R;
+if(!window.THREE)window.THREE=inert();
+if(!window.gsap)window.gsap=inert();
+try{R=NO3D?inert():new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:false});}catch(e){NO3D=true;R=inert();}
+if(NO3D)document.documentElement.classList.add('no-3d');
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.setSize(innerWidth,innerHeight);
 var CLEAR_COL=new THREE.Color(0.020,0.016,0.055);
@@ -2381,7 +2788,7 @@ document.addEventListener('mouseup',function(){document.body.classList.remove('c
 })();
 
 // ── STATE ──
-var SCROLL_MODE=(window.innerWidth<=767);
+var SCROLL_MODE=NO3D||window.innerWidth<=767;
 var S={HERO:'hero',PROB:'prob',ORBIT:'orbit',CORE:'core',MOM:'mom',ORB:'orb',SVC:'svc',S0:'s0',S1:'s1',S2:'s2',S3:'s3',S4:'s4',S5:'s5',S6:'s6',CASE:'case',CLI:'cli',CT:'ct'};
 var cur=S.HERO,hist=[];
 
@@ -3931,337 +4338,9 @@ document.addEventListener('keydown',function(e){
     io.observe(csPnl);
   }
 })();
-
-// ── FORM ──
-
-// Phone auto-formatting: 000-0000-0000
-(function(){
-  var phoneInput=document.querySelector('[name=phone]');
-  if(!phoneInput)return;
-  phoneInput.addEventListener('input',function(){
-    var v=this.value.replace(/[^0-9]/g,'');
-    if(v.length<=3){this.value=v;}
-    else if(v.length<=7){this.value=v.slice(0,3)+'-'+v.slice(3);}
-    else{this.value=v.slice(0,3)+'-'+v.slice(3,7)+'-'+v.slice(7,11);}
-  });
-})();
-
-// 성공 팝업
-function showSuccessPopup(name){
-  var overlay=document.createElement('div');
-  overlay.id='muyi-success-overlay';
-  overlay.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:rgba(10,10,26,.55);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s';
-
-  var box=document.createElement('div');
-  box.style.cssText='background:#fff;border-radius:24px;padding:3rem 2.5rem 2.5rem;max-width:420px;width:100%;text-align:center;box-shadow:0 32px 80px rgba(10,10,26,.22);transform:translateY(24px) scale(.96);transition:transform .4s cubic-bezier(.34,1.56,.64,1)';
-
-  var icon=document.createElement('div');
-  icon.style.cssText='width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#1E10C7,#5B4DFF);display:flex;align-items:center;justify-content:center;margin:0 auto 1.6rem;font-size:2rem;color:#fff;box-shadow:0 8px 32px rgba(30,16,199,.3)';
-  icon.textContent='✓';
-
-  var ttl=document.createElement('h3');
-  ttl.style.cssText='font-family:Syne,"Noto Sans KR",sans-serif;font-size:1.5rem;font-weight:800;color:#0a0a1a;margin-bottom:.6rem;letter-spacing:-.03em';
-  ttl.textContent='문의가 접수되었습니다';
-
-  var sub=document.createElement('p');
-  sub.style.cssText='font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.92rem;color:rgba(10,10,26,.55);line-height:1.7;margin-bottom:2rem';
-  sub.innerHTML=(name?'<strong style="color:#1E10C7">'+name+'</strong>님, ':'')+'남겨주신 내용을 검토한 뒤 영업일 기준 24시간 이내 담당자가 연락드리겠습니다.<br>빠른 상담이 필요하시면 채널톡으로도 문의하실 수 있습니다.';
-
-  var btnWrap=document.createElement('div');
-  btnWrap.style.cssText='display:flex;flex-direction:column;gap:.75rem';
-
-  var chatBtn=document.createElement('button');
-  chatBtn.style.cssText='width:100%;padding:1rem;border-radius:12px;background:#1E10C7;color:#fff;border:none;cursor:pointer;font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.95rem;font-weight:700;transition:background .2s';
-  chatBtn.textContent='채널톡으로 문의하기';
-  chatBtn.onmouseenter=function(){this.style.background='#3428F0';};
-  chatBtn.onmouseleave=function(){this.style.background='#1E10C7';};
-  chatBtn.onclick=function(){
-    document.body.removeChild(overlay);
-    if(window.ChannelIO)ChannelIO('openChat');
-  };
-
-  var closeBtn=document.createElement('button');
-  closeBtn.style.cssText='width:100%;padding:.85rem;border-radius:12px;background:transparent;color:rgba(10,10,26,.45);border:1px solid rgba(10,10,26,.12);cursor:pointer;font-family:"Noto Sans KR","DM Sans",sans-serif;font-size:.88rem;transition:all .2s';
-  closeBtn.textContent='닫기';
-  closeBtn.onmouseenter=function(){this.style.background='rgba(10,10,26,.04)';};
-  closeBtn.onmouseleave=function(){this.style.background='transparent';};
-  closeBtn.onclick=function(){
-    overlay.style.opacity='0';
-    setTimeout(function(){if(overlay.parentNode)document.body.removeChild(overlay);},300);
-  };
-
-  btnWrap.appendChild(chatBtn);
-  btnWrap.appendChild(closeBtn);
-  box.appendChild(icon);box.appendChild(ttl);box.appendChild(sub);box.appendChild(btnWrap);
-  overlay.appendChild(box);
-  document.body.appendChild(overlay);
-
-  // 애니메이션 진입
-  requestAnimationFrame(function(){
-    overlay.style.opacity='1';
-    box.style.transform='translateY(0) scale(1)';
-  });
-
-  // 오버레이 클릭으로 닫기
-  overlay.addEventListener('click',function(e){
-    if(e.target===overlay)closeBtn.onclick();
-  });
-}
-
-// Form 유효성 검사 헬퍼
-function validateField(el,ok){
-  if(ok){el.classList.remove('invalid');}else{el.classList.add('invalid');}
-  return ok;
-}
-function showFormMsg(st,msg,type,autoClear){
-  st.textContent=msg;
-  st.className='fst '+(type==='ok'?'ok':'err');
-  if(autoClear)setTimeout(function(){st.textContent='';st.className='fst';},autoClear);
-}
-
-// CLIENTS — 분야 카드에 마우스를 올리면 그 분야 로고만 불이 켜진다
-(function(){
-  var rows=document.querySelector('.cl-rows');if(!rows)return;
-  var cards=document.querySelectorAll('.cli-case[data-cat]'),logos=rows.querySelectorAll('.cl-i');
-  var touch=window.matchMedia('(hover:none)').matches;
-  function light(cat){
-    rows.classList.toggle('is-filter',!!cat);
-    logos.forEach(function(l){l.classList.toggle('on',l.getAttribute('data-cat')===cat);});
-    cards.forEach(function(c){c.classList.toggle('on',c.getAttribute('data-cat')===cat);});
-  }
-  cards.forEach(function(c){
-    var cat=c.getAttribute('data-cat');
-    c.addEventListener('mouseenter',function(){if(!touch)light(cat);});
-    c.addEventListener('mouseleave',function(){if(!touch)light(null);});
-    /* 터치는 focus가 click보다 먼저 와서 켜자마자 꺼짐 → click으로만 켜고 끈다 */
-    c.addEventListener('focus',function(){if(!touch)light(cat);});
-    c.addEventListener('blur',function(){if(!touch)light(null);});
-    c.addEventListener('click',function(){if(touch)light(c.classList.contains('on')?null:cat);});
-  });
-  /* 광고 업종별 랜딩: ?cat=fnb|corp|gov|expo → 그 분야 로고를 켠 채로 시작 */
-  var c0=new URLSearchParams(location.search).get('cat');
-  if(c0&&document.querySelector('.cli-case[data-cat="'+c0.replace(/[^a-z]/g,'')+'"]'))light(c0.replace(/[^a-z]/g,''));
-})();
-
-// CONTACT — 스텝 폼 (문의종류 다중선택 → 담당자정보, 여기서 바로 제출 가능 → 기간·예산·첨부는 선택)
-(function(){
-  var form=document.getElementById('form');
-  if(!form)return;
-  var steps=Array.from(form.querySelectorAll('.ct-step'));
-  var stepper=document.querySelectorAll('#ctStepper li'),typeCount=document.getElementById('ctTypeCount');
-  var prevBtn=document.getElementById('ctPrev'),nextBtn=document.getElementById('ctNext'),subBtn=document.getElementById('sbtn'),moreBtn=document.getElementById('ctMore');
-  var fst=document.getElementById('fst');
-  var cur=1;
-  var reqNote=document.getElementById('ctReqNote');
-  var selectedTypes=[],selectedDur='',selectedBud='';
-
-  function stepValid(n){
-    if(n===1)return selectedTypes.length>0;
-    if(n===2){
-      var nm=form.querySelector('[name=name]').value.trim(),ph=form.querySelector('[name=phone]').value.replace(/[^0-9]/g,''),em=form.querySelector('[name=email]').value.trim();
-      return nm.length>0&&ph.length>=10&&(!em||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em));
-    }
-    return true;
-  }
-  function refreshNext(){
-    nextBtn.innerHTML='다음 <i>→</i>';
-    var ok=stepValid(cur);
-    nextBtn.classList.toggle('is-off',!ok);
-    nextBtn.setAttribute('aria-disabled',ok?'false':'true');
-    typeCount.textContent=selectedTypes.length?selectedTypes.length+'개 선택됨':'';
-  }
-  function showStep(n){
-    cur=n;
-    steps.forEach(function(s){s.classList.toggle('is-act',parseInt(s.dataset.step,10)===n);});
-    stepper.forEach(function(li){
-      var k=parseInt(li.getAttribute('data-s'),10);
-      li.classList.toggle('is-cur',k===n);
-      li.classList.toggle('is-done',k<n);
-      if(k===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');
-    });
-    prevBtn.hidden=n===1;
-    if(reqNote)reqNote.style.visibility=n===2?'visible':'hidden';
-    nextBtn.style.display=n===1?'flex':'none';
-    subBtn.style.display=n===1?'none':'block';
-    moreBtn.hidden=n!==2;
-    fst.className='fst';fst.textContent='';
-    refreshNext();
-    if(n===2){var f=form.querySelector('[name=name]');if(f&&!f.value)setTimeout(function(){f.focus({preventScroll:true});},350);}
-  }
-  stepper.forEach(function(li){
-    li.querySelector('button').addEventListener('click',function(){
-      var k=parseInt(li.getAttribute('data-s'),10);
-      if(k<cur)showStep(k);
-    });
-  });
-  ['name','phone','email'].forEach(function(nm){
-    var el=form.querySelector('[name='+nm+']');if(el)el.addEventListener('input',refreshNext);
-  });
-
-  function toggleMulti(btn,list){
-    var v=btn.dataset.val;var i=list.indexOf(v);
-    if(i>=0){list.splice(i,1);btn.classList.remove('sel');}
-    else{list.push(v);btn.classList.add('sel');}
-  }
-  function selectSingle(btn,grid){
-    grid.querySelectorAll('.ct-chip-b').forEach(function(b){b.classList.remove('sel');});
-    btn.classList.add('sel');
-    return btn.dataset.val;
-  }
-  /* 선택 항목: 다시 누르면 해제 */
-  function pickOptional(btn,grid){
-    if(btn.classList.contains('sel')){btn.classList.remove('sel');return '';}
-    return selectSingle(btn,grid);
-  }
-
-  var typeGrid=document.getElementById('ctTypeGrid');
-  typeGrid.addEventListener('click',function(e){
-    var b=e.target.closest('.ct-chip-b');if(!b)return;
-    toggleMulti(b,selectedTypes);
-    refreshNext();
-  });
-  var durGrid=document.getElementById('ctDurGrid');
-  durGrid.addEventListener('click',function(e){
-    var b=e.target.closest('.ct-chip-b');if(!b)return;
-    selectedDur=pickOptional(b,durGrid);
-  });
-  var budGrid=document.getElementById('ctBudGrid');
-  budGrid.addEventListener('click',function(e){
-    var b=e.target.closest('.ct-chip-b');if(!b)return;
-    selectedBud=pickOptional(b,budGrid);
-  });
-
-  // 첨부파일 (선택, 최대 5개 · 총 10MB)
-  var fileInput=document.getElementById('f-file'),fileList=document.getElementById('ctFileList');
-  var ALLOWED_EXT=['png','jpg','jpeg','gif','pptx','xlsx','doc','docx','hwp','mp4'];
-  var MAX_TOTAL=10*1024*1024,MAX_FILES=5;
-  var pickedFiles=[];
-
-  function fmtSize(b){return b<1024*1024?Math.round(b/1024)+'KB':(b/1024/1024).toFixed(1)+'MB';}
-  function totalSize(){return pickedFiles.reduce(function(s,f){return s+f.size;},0);}
-  function renderFiles(){
-    fileList.innerHTML='';
-    pickedFiles.forEach(function(f,i){
-      var li=document.createElement('li');li.className='ct-file-item';
-      var nameSpan=document.createElement('span');nameSpan.textContent=f.name;
-      var sizeB=document.createElement('b');sizeB.textContent=fmtSize(f.size);
-      var rm=document.createElement('button');rm.type='button';rm.className='ct-file-rm';rm.setAttribute('aria-label','삭제');rm.textContent='×';
-      rm.onclick=function(){pickedFiles.splice(i,1);renderFiles();};
-      li.appendChild(nameSpan);li.appendChild(sizeB);li.appendChild(rm);
-      fileList.appendChild(li);
-    });
-  }
-  fileInput.addEventListener('change',function(){
-    var picked=Array.from(fileInput.files);
-    fileInput.value='';
-    for(var i=0;i<picked.length;i++){
-      var f=picked[i];
-      var ext=(f.name.split('.').pop()||'').toLowerCase();
-      if(ALLOWED_EXT.indexOf(ext)<0){showFormMsg(fst,f.name+'은(는) 지원하지 않는 형식입니다.','err',4000);continue;}
-      if(pickedFiles.length>=MAX_FILES){showFormMsg(fst,'첨부파일은 최대 '+MAX_FILES+'개까지 가능합니다.','err',4000);break;}
-      if(totalSize()+f.size>MAX_TOTAL){showFormMsg(fst,'첨부파일 총 용량은 10MB를 넘을 수 없습니다.','err',4000);continue;}
-      pickedFiles.push(f);
-    }
-    renderFiles();
-  });
-
-  prevBtn.addEventListener('click',function(){if(cur>1)showStep(cur-1);});
-  nextBtn.addEventListener('click',function(){
-    if(cur===1&&!selectedTypes.length){showFormMsg(fst,'문의 종류를 하나 이상 선택해주세요.','err',3000);return;}
-    showStep(2);
-  });
-  /* 담당자 정보 확인: 틀린 칸을 표시하고 false */
-  function checkContact(){
-    var nameEl=form.querySelector('[name=name]'),phoneEl=form.querySelector('[name=phone]'),emailEl=form.querySelector('[name=email]');
-    var okName=validateField(nameEl,nameEl.value.trim().length>0);
-    var okPhone=validateField(phoneEl,phoneEl.value.replace(/[^0-9]/g,'').length>=10);
-    var okEmail=validateField(emailEl,!emailEl.value||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value));
-    if(okName&&okPhone&&okEmail)return true;
-    showFormMsg(fst,!okName?'담당자 성함을 입력해주세요.':!okPhone?'연락처를 정확히 입력해주세요.':'이메일 주소를 확인해주세요.','err',3000);
-    return false;
-  }
-  moreBtn.addEventListener('click',function(){if(checkContact())showStep(3);});
-
-  // Supabase Storage 업로드 (비공개 attachments 버킷, anon은 업로드만 가능)
-  var ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhY3loYW51d3VpemN4d29nZ2VuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3MTI2NDgsImV4cCI6MjA5MTI4ODY0OH0.oe39KUtwr-mZ4OsqWQT6Y3USpigQpD825IM14mIFEaY';
-  function uploadFile(f){
-    var ext=(f.name.split('.').pop()||'bin').toLowerCase();
-    var path='contact/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
-    return fetch('https://pacyhanuwuizcxwoggen.supabase.co/storage/v1/object/attachments/'+path,{
-      method:'POST',
-      headers:{'apikey':ANON_KEY,'Authorization':'Bearer '+ANON_KEY,'Content-Type':f.type||'application/octet-stream'},
-      body:f
-    }).then(function(r){
-      if(!r.ok)throw new Error('upload fail');
-      return {path:path,name:f.name,size:f.size};
-    });
-  }
-
-  /* 접수 후: 입력을 모두 비우고 첫 단계로 (같은 문의 재전송 방지, 새 문의는 바로 가능) */
-  function resetForm(){
-    form.reset();
-    selectedTypes=[];selectedDur='';selectedBud='';pickedFiles=[];renderFiles();
-    form.querySelectorAll('.ct-chip-b.sel').forEach(function(b){b.classList.remove('sel');});
-    form.querySelectorAll('.invalid').forEach(function(el){el.classList.remove('invalid');});
-    subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
-    showStep(1);
-  }
-
-  form.addEventListener('submit',function(e){
-    e.preventDefault();
-    if(subBtn.disabled)return;
-    if(!selectedTypes.length){showStep(1);showFormMsg(fst,'문의 종류를 하나 이상 선택해주세요.','err',3000);return;}
-    if(!stepValid(2)){if(cur!==2)showStep(2);checkContact();return;}
-    var nameEl=form.querySelector('[name=name]'),phoneEl=form.querySelector('[name=phone]'),emailEl=form.querySelector('[name=email]'),orgEl=form.querySelector('[name=company]'),msgEl=form.querySelector('[name=message]');
-    var name=nameEl.value.trim(),phone=phoneEl.value.trim(),email=emailEl.value.trim(),org=orgEl.value.trim(),message=msgEl.value.trim();
-    var typeStr=selectedTypes.join(', ');
-
-    subBtn.disabled=true;subBtn.querySelector('span').textContent='전송 중...';
-    fst.className='fst';fst.textContent='';
-
-    // 채널톡으로 문의 정보 전달
-    try{
-      if(window.ChannelIO){
-        ChannelIO('updateUser',{profile:{name:name,mobileNumber:phone.replace(/[^0-9]/g,''),email:email||undefined}});
-        ChannelIO('track','lead_submit',{inquiry_type:typeStr||'기타 문의',message:message,name:name,phone:phone});
-        trackEvent('lead_submit',{inquiry_type:typeStr||'기타 문의'});
-      }
-    }catch(err){}
-
-    Promise.all(pickedFiles.map(uploadFile))
-      .then(function(uploaded){
-        return fetch('https://pacyhanuwuizcxwoggen.supabase.co/functions/v1/contact',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','apikey':ANON_KEY},
-          body:JSON.stringify({
-            name:name,phone:phone,email:email||undefined,company:org||undefined,message:message,
-            type:typeStr,duration:selectedDur||undefined,budget:selectedBud||undefined,
-            source:'index-b2b-contact',files:uploaded
-          })
-        });
-      })
-      .then(function(r){
-        if(!r.ok)throw new Error('fail');
-        try{if(window.muyiNaverConv)muyiNaverConv('lead');}catch(_){} /* 네이버 광고 전환: 신청 */
-        try{trackEvent('generate_lead',{event_category:'form',method:'index-b2b-contact'});if(window.MUYI_GADS_B2B_LABEL)trackEvent('conversion',{send_to:window.MUYI_GADS_ID+'/'+window.MUYI_GADS_B2B_LABEL});}catch(_){} /* GA4 리드 + 구글 광고 B2B 전환 */
-        resetForm();
-        showSuccessPopup(name);
-      })
-      .catch(function(){
-        subBtn.disabled=false;subBtn.querySelector('span').textContent='문의 제출하기';
-        showFormMsg(fst,'전송에 실패했습니다. info@muyi.co.kr로 직접 문의해주세요.','err',6000);
-      });
-  });
-
-  showStep(1);
-})();
-
-// Remove invalid state on input
-document.querySelectorAll('.fi,.ft').forEach(function(el){
-  el.addEventListener('input',function(){this.classList.remove('invalid');});
-});
-
+window.MUYI_READY=true; /* 여기까지 오면 정상 — 못 오면 아래에서 일반 스크롤 화면으로 */
 </script>
+<script>muyiStatic();</script>
 
 <!-- ── muyi 상담 위젯: 채널톡 + 카카오톡 ── -->
 <style>
@@ -4459,10 +4538,10 @@ function trackEvent(name, params) {
 </div>
 <script>
 var _legalData={
-privacy:'<h2>개인정보처리방침</h2><p>주식회사 무이코퍼레이션(이하 "회사")은 상담 문의를 위해 아래와 같은 개인정보를 수집하고 있습니다.</p><h3>1. 수집 항목</h3><ul><li>이름, 연락처</li></ul><h3>2. 수집 및 이용 목적</h3><ul><li>상담 문의 응대 및 서비스 안내</li></ul><h3>3. 보유 및 이용 기간</h3><ul><li>문의 접수일로부터 1년 보관 후 파기</li><li>단, 이용자가 삭제를 요청할 경우 즉시 삭제</li></ul><h3>4. 제3자 제공 여부</h3><ul><li>회사는 이용자의 개인정보를 외부에 제공하지 않습니다.</li></ul><h3>5. 이용자의 권리</h3><ul><li>이용자는 언제든지 개인정보 열람, 수정, 삭제를 요청할 수 있습니다.</li></ul><h3>6. 문의처</h3><ul><li>이메일: info@muyi.co.kr</li></ul><p class="legal-note">본 방침은 법령 및 회사 정책에 따라 변경될 수 있습니다.</p>',
 terms:'<h2>이용약관</h2><p>본 웹사이트는 주식회사 무이코퍼레이션(이하 "회사")이 운영하며, 이용자는 아래의 조건에 동의한 것으로 간주됩니다.</p><h3>1. 서비스 목적</h3><p>본 사이트는 마케팅 상담 및 정보 제공을 목적으로 운영됩니다.</p><h3>2. 서비스 이용</h3><p>이용자는 본 사이트를 통해 상담 요청 및 관련 정보를 제공받을 수 있습니다.</p><h3>3. 책임의 제한</h3><p>회사는 제공되는 정보 및 상담 결과에 대해 특정 성과를 보장하지 않으며, 외부 요인(시장 상황, 광고 플랫폼 정책 등)에 따른 결과에 대해 책임지지 않습니다.</p><h3>4. 금지 행위</h3><p>이용자는 허위 정보 입력, 서비스 운영 방해 등의 행위를 해서는 안 됩니다.</p><h3>5. 지적재산권</h3><p>본 사이트의 모든 콘텐츠는 회사에 귀속되며, 무단 복제 및 사용을 금지합니다.</p><h3>6. 분쟁 해결</h3><p>본 약관과 관련된 분쟁은 대한민국 법을 따르며, 관할 법원은 회사 소재지를 기준으로 합니다.</p><p class="legal-note">본 약관은 필요 시 변경될 수 있습니다.</p>'
 };
-function openLegalModal(t){document.getElementById('legalContent').innerHTML=_legalData[t];document.getElementById('legalModal').classList.add('is-open');document.body.style.overflow='hidden'}
+_legalData.privacy='<h2>개인정보처리방침</h2><p>내용을 불러오지 못했습니다. info@muyi.co.kr로 요청해 주세요.</p>';
+function openLegalModal(t){if(window.MUYI_PRIVACY)_legalData.privacy=MUYI_PRIVACY;document.getElementById('legalContent').innerHTML=_legalData[t];document.getElementById('legalModal').classList.add('is-open');document.body.style.overflow='hidden'}
 function closeLegalModal(){document.querySelectorAll('.legal-modal-overlay.is-open').forEach(function(m){m.classList.remove('is-open')});document.body.style.overflow=''}
 function openFaq(){document.getElementById('faqModal').classList.add('is-open');document.body.style.overflow='hidden'}
 if(location.hash==='#faq')openFaq();
