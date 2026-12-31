@@ -1039,6 +1039,26 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 축하: 오늘 체크리스트를 다 끝내는 순간 한 번 · 오늘 일이 남았거나 다른 날·메모·모두에게·새로고침이면 안 뜸 · 클릭 안 막음',
+    async run({ browser, base }) {
+      const D = '2026-12-21', it = (id, title, s, e = s) => ({ id, title, owner: 'u1', status: '기획', starts_on: s, ends_on: e });
+      const open = async (done = {}) => { const p = await adminPage(browser, base, { hash: '#content', now: D + 'T10:00:00+09:00', data: { ...AS('유기림'),
+        content_items: [it('a', '오늘 하나', D), it('b', '걸친 일', '2026-12-20', '2026-12-23'), it('c', '지난 일', '2026-12-10'), it('d', '전체 공지', D), it('m', '메모 하나', '2000-01-01')],
+        crm_settings: Object.entries({ content_cal: { d: '모두' }, content_done: done }).map(([key, value]) => ({ key, value, updated_at: key })) } }); await p.waitForSelector('.ck-row'); await p.waitForTimeout(400); return p; };
+      const n = (p) => p.locator('.ck-cheer').count(), ck = async (p, t) => { await p.locator('.ck-row, .mm-row', { hasText: t }).locator('.ck').click(); await p.waitForTimeout(900); };
+      const p = await open();
+      await ck(p, '오늘 하나'); assert.equal(await n(p), 0, '오늘 걸친 일이 남음'); await ck(p, '걸친 일'); assert.equal(await n(p), 1, '다 끝냄 (지난 일·모두에게는 안 따짐)');
+      assert.match(await p.locator('.ck-cheer').innerText(), /오늘 할 일 끝!/); assert.equal(await p.locator('.ck-cheer').evaluate((e) => getComputedStyle(e).pointerEvents), 'none');
+      await p.locator('.ck-cheer').waitFor({ state: 'detached', timeout: 4000 });
+      await ck(p, '지난 일'); assert.equal(await n(p), 0, '오늘 일이 아닌 것'); await ck(p, '메모 하나'); assert.equal(await n(p), 0, '메모');
+      await ck(p, '오늘 하나'); assert.equal(await n(p), 0, '완료 풀기'); await ck(p, '오늘 하나'); assert.equal(await n(p), 1, '다시 다 끝내면 또'); await p.locator('.ck-cheer').waitFor({ state: 'detached', timeout: 4000 });
+      // 일정 창의 ✓ 완료 + 저장으로 끝내도 뜸
+      await ck(p, '오늘 하나'); await p.locator('.ct-bar', { hasText: '오늘 하나' }).first().click(); await p.locator('.ct-pm .ct-ok').click(); await p.locator('.ct-pm .btn.primary').click(); await p.locator('.ck-cheer').waitFor({ timeout: 3000 });
+      assert.deepEqual(p.errors, []); await p.context().close();
+      const q = await open({ a: D, b: D }); assert.equal(await n(q), 0, '이미 다 끝난 채로 열면 안 뜸'); await q.locator('.cal-all').click(); await q.waitForTimeout(700); assert.equal(await n(q), 0); assert.deepEqual(q.errors, []); await q.context().close();
+    },
+  },
+  {
     name: '캘린더 체크리스트 접기: 접고 펼치기 · 새로고침·다른 캘린더에서도 그대로 · 모두에게 일정은 달력에만',
     async run({ browser, base }) {
       const D = '2026-12-21', it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });

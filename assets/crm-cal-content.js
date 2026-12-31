@@ -55,13 +55,26 @@
   let done = {};
   const isDone = (x) => !!(x && x.id && done[x.id]);
   const loadDone = async () => { const { data } = await sb.from('crm_settings').select('value').eq('key', DONE_KEY).maybeSingle(); const v = data && data.value; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+  // 오늘 체크리스트를 다 끝내면 축하 (2026-12-31~): 방금 완료한 것(just)이 오늘 일정이고 남은 오늘 일정이 없을 때 한 번 — 다시 그릴 때 확인하므로 새로고침·탭 이동으로는 안 뜸
+  let just = null;
+  function cheer() {
+    if (document.querySelector('.ck-cheer')) return;
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; // 움직임 줄이기를 켠 컴퓨터엔 글만
+    const box = el('div', { className: 'ck-cheer' }, [el('b', { text: '🎉 오늘 할 일 끝!' })]); box.setAttribute('role', 'status');
+    if (!still) for (let i = 0; i < 70; i++) {
+      const p = el('i'), a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 260;
+      Object.entries({ '--x': Math.cos(a) * r + 'px', '--y': Math.sin(a) * r * .7 - 90 + 'px', '--r': Math.random() * 900 - 450 + 'deg', '--d': Math.random() * .15 + 's' }).forEach(([k, v]) => p.style.setProperty(k, v));
+      p.style.background = COLORS[i % (COLORS.length - 1)][0]; box.append(p);
+    }
+    document.body.append(box); setTimeout(() => box.remove(), 2400);
+  }
   let doneQ = Promise.resolve(true); // 빠르게 여러 개 체크해도 하나씩 차례로 저장
   function setDone(ids, on, day) {
     const run = async () => {
       let last; // 저장 직전에 다시 읽고, 그사이 다른 사람이 바꿨으면 다시 시도 (남이 체크한 것을 지우지 않음)
       const ok = await editMap(DONE_KEY, (c) => { ids.forEach((id) => { if (on) c[id] = day || todayKst(); else delete c[id]; }); last = c; });
       if (!ok) { toast('완료를 저장하지 못했습니다. 다시 눌러 주세요'); return false; }
-      done = last; return true;
+      done = last; just = on ? { ids, at: Date.now() } : null; return true;
     };
     return (doneQ = doneQ.then(run, run));
   }
@@ -301,6 +314,11 @@
     };
     // 오른쪽: 이번 달 체크리스트 (할 일 = 날짜 → 시간 순, 완료한 것은 맨 아래 '완료' 묶음 · 색 탭과 상관없이 전부). 빈 곳 두 번 클릭 = 메모 적기
     const mine = inMonth.filter((x) => !isAll(x)); /* 모두에게(전체) 일정은 달력에만 */
+    if (just && Date.now() - just.at > 5000) just = null;
+    if (just && S.month === monthOf(today)) { // 전체 보기에서는 방금 완료한 일정의 캘린더만 따짐
+      const day = mine.filter((x) => x.starts_on <= today && x.ends_on >= today), hit = day.find((x) => just.ids.includes(x.id));
+      if (hit && day.every((x) => isDone(x) || (viewAll() && !inCal(x, calName(hit))))) { just = null; cheer(); }
+    }
     const ckBtn = (x) => {
       const ok = isDone(x), ck = el('button', { type: 'button', className: 'ck', text: ok ? '✓' : '', onclick: async () => { ck.disabled = true; const row = ck.closest('.cs-row'); ck.textContent = ok ? '' : '✓'; row?.classList.toggle('done', !ok); row?.classList.add('flip'); // 먼저 체크 + 줄긋기를 보여 준 뒤 옮김
         if (await setDone([x.id], !ok, today)) setTimeout(() => draw({ quiet: true }), 550); else { ck.disabled = false; ck.textContent = ok ? '✓' : ''; row?.classList.toggle('done', ok); row?.classList.remove('flip'); } } });
