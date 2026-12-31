@@ -1059,6 +1059,27 @@ module.exports = [
     },
   },
   {
+    name: '캘린더 등록 예외: 동환은 지호 [체크리스트]에 등록 가능(버튼·두 번 클릭) · 지호 [캘린더]·다른 사람 캘린더는 안 됨 · 기림은 지호 체크리스트에 못 함',
+    async run({ browser, base }) {
+      const run = async (name, ok) => {
+        const p = await adminPage(browser, base, { hash: '#content', now: '2026-12-21T10:00:00+09:00', data: { ...AS(name), content_items: [], crm_settings: ['content_cal', 'content_color', 'content_done'].map((key) => ({ key, value: {}, updated_at: key })) } });
+        await p.waitForSelector('.ct-grid'); const go = async (l) => { await l.click(); await p.waitForTimeout(500); }, tab = (n) => go(p.locator('.ct-cals button', { hasText: n })), add = p.locator('.cal-side .btn.primary'), li = p.locator('.li-pm');
+        const dbl = async () => { await p.locator('.ct-day[data-d="2026-12-16"]').dblclick({ position: { x: 40, y: 60 } }); await p.waitForTimeout(400); };
+        await tab('지호'); await go(p.locator('.ct-two button').nth(1)); assert.ok(await add.isDisabled(), name + ' → 지호 캘린더'); await dbl(); assert.equal(await p.locator('.ct-pm').count(), 0);
+        await go(p.locator('.ct-two button').nth(0)); assert.equal(await add.isDisabled(), !ok, name + ' → 지호 체크리스트'); await dbl(); assert.equal(await li.count(), ok ? 1 : 0);
+        if (ok) {
+          await li.locator('.li-in').first().fill('부탁한 일'); await go(li.locator('.btn.primary'));
+          const w = (await writes(p, 'content_items')).pop().payload; assert.deepEqual([w.title, w.memo, w.starts_on, w.owner], ['부탁한 일', '[ ] 부탁한 일', '2026-12-16', 'u1']);
+          const c = (await writes(p, 'crm_settings')).filter((x) => (x.filt?.key || x.payload?.key) === 'content_cal').pop().payload.value; assert.deepEqual(Object.values(c), ['지호1']);
+          await go(add); assert.equal(await li.count(), 1, '버튼으로도 열림'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+        }
+        await tab('채원'); assert.ok(await add.isDisabled()); await go(p.locator('.cal-all')); assert.ok(await add.isDisabled(), '전체는 보기만');
+        assert.deepEqual(p.errors, []); await p.context().close();
+      };
+      await Promise.all([run('김동환', true), run('유기림', false)]);
+    },
+  },
+  {
     name: '캘린더 체크리스트 접기: 접고 펼치기 · 새로고침·다른 캘린더에서도 그대로 · 모두에게 일정은 달력에만',
     async run({ browser, base }) {
       const D = '2026-12-21', it = (id, title) => ({ id, title, status: '기획', starts_on: D, ends_on: D });
