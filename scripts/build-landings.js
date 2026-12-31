@@ -412,11 +412,11 @@ var tabs=document.getElementById('bizTabs');if(tabs)tabs.addEventListener('click
     const p = D.INDUSTRIES.find((x) => x.slug === v.slug), c = D.CLIENTS[p.clients];
     return [k, {
       on: v.on || k, g: v.slug, biz: p.industry, ref: v.ref, ph: v.ph, shops: v.shops ? 1 : 0, cp: v.cp,
-      ey: p.eyebrow, h1: p.h1.split('<br>').map((l) => `<span class="ln">${l}</span>`).join(' '), sub: p.sub, cta: `내 ${p.mine || p.label.split('·')[0]} 무료 진단받기`,
+      ey: p.eyebrow, h1: `<span class="ln">${v.nm} 플레이스 진단서,</span> <span class="ln">무료로 보내드립니다</span>`, sm: v.sm, ld: strip(p.h1), sub: p.sub, cta: `내 ${p.mine || p.label.split('·')[0]} 진단서 무료로 받기`,
       ph2: p.pain.h, pi: p.pain.items.map(([h, t], i) => [v.ico[i], h, t]),
       lh: c.h, lg: c.l.map((x) => String(D.LOGO[x][0]).padStart(2, '0')),
       cs: (v.cases || []).map((x) => D.CASES[x].id),
-      rh: p.rules ? p.rulesH : p.checks ? '무료 진단에서 이것부터 봅니다' : undefined, rl: p.rules || (p.checks && p.checks.map(([h, t]) => `<b>${esc(h)}</b> ${esc(t)}`)),
+      rh: p.rules ? p.rulesH : p.checks ? '맡기시면 이것부터 봅니다' : undefined, rl: p.rules || (p.checks && p.checks.map(([h, t]) => `<b>${esc(h)}</b> ${esc(t)}`)),
     }];
   }));
   const biz = `<script>
@@ -424,12 +424,12 @@ window.MUYI_VIEWS=${json(views)};
 window.MUYI_VIEW_ALIAS=${json(D.VIEW_ALIAS)};
 /* 히어로만 먼저: 나머지 구간은 아래 '업종별 화면' 스크립트가 바꿈 */
 window.muyiHero=(function(){
-  var q=function(s){return document.querySelector('#hero '+s);},el={ey:q('.eyebrow'),h1:q('h1'),sub:q('.hero-sub'),cta:q('.hero-cta-t')},base={};
+  var q=function(s){return document.querySelector('#hero '+s);},el={ey:q('.eyebrow'),h1:q('h1')},base={},SM=['○○국밥','○○동 국밥','○○역 맛집','○○동 밥집']; /* 견본 매장 이름·키워드 — 가상, 화면에 '예시' 표시 */
   Object.keys(el).forEach(function(k){base[k]=el[k].innerHTML;});
   function hero(k){var v=window.MUYI_VIEWS[k];
     el.ey.textContent=v?v.ey:'';if(!v)el.ey.innerHTML=base.ey;
     el.h1.innerHTML=v?v.h1:base.h1;
-    if(v){el.sub.textContent=v.sub;el.cta.textContent=v.cta;}else{el.sub.innerHTML=base.sub;el.cta.innerHTML=base.cta;}
+    [].forEach.call(document.querySelectorAll('[data-sm]'),function(e){e.textContent=(v?v.sm:SM)[e.dataset.sm];});
     var on=v?v.on:k;
     [].forEach.call(document.querySelectorAll('#bizTabs .bt-b'),function(b){var s=b.dataset.k===on;b.classList.toggle('sel',s);b.setAttribute('aria-pressed',s);});}
   var k=(new URLSearchParams(location.search).get('biz')||'').toLowerCase();k=window.MUYI_VIEW_ALIAS[k]||k;
